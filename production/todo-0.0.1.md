@@ -30,19 +30,22 @@ the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the ta
 
 ## 2. UI draft, checked in Unity (built)
 - [x] Theme (`UI/Themes/BoardBox.tss`, `UI/Styles/`) with the Style guide tokens; fonts with Vietnamese characters
-- [x] Phone 960x540 and Desktop 1920x1080 profiles, switch at 600 CSS px, Interface size (one PanelSettings, `UIService`
-      changes its reference size)
-- [ ] Safe areas on phones with a notch (needs a real phone)
+- [x] The interface fits any window (`ScreenFit`): phones both ways up, tablets, laptops, desktops, ultrawide; Interface size
+- [x] Safe area: no button, card or text leaves it or covers another (`UiLayoutTests`; every screen also checked at 18
+      window sizes, 2026-12-22)
+- [ ] Safe area on a real phone with a notch (first deploy)
 - [x] Components: buttons, inputs, code input, toggles, sliders, seat plate, toasts, dialogs, side panel, timer ring
-- [x] Table background; Turn your phone screen
+- [x] Table background. The Turn your phone screen is gone: the game now also works upright
 - [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
       voice panel, settings, results
-- [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Desktop cards are larger than the Style
-      guide (220 in hand, 240 on the pile): owner to confirm, then update the design doc
+- [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Card and seat sizes come from the free space
+      (`TableLayout`), up to 230 in hand and 240 on the pile
 - [x] Fake `IRoomLink` with sample chat messages and speaking players
 - [x] UI colour and style: four styles drawn and compared, owner picked Game night (2026-12-22); Style guide and draft
-      updated. Screenshots: `production/qa/evidence/ui-game-night-*.png`
-- [ ] Owner checks it (**next**) in the Game view at 960x540 and 1920x1080, and approves it before the rooms (section 5) start
+      updated; the owner approved the style and colours (2026-12-22)
+- [x] Layout rebuilt after the owner's check (2026-12-22): top bar in its own strip, Start in the game panel, your hand and
+      buttons together in the middle, chat beside or sliding over the screen. Screenshots: `production/qa/evidence/layout-*.png`
+- [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService

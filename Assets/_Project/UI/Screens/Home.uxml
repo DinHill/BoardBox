@@ -3,27 +3,27 @@
         <ui:VisualElement class="home__light" picking-mode="Ignore" />
         <ui:VisualElement class="home__lamp" picking-mode="Ignore" />
         <ui:VisualElement class="home__logo"><ui:VisualElement class="icon icon-package home__logo-icon" /><ui:Label text="Board Box" class="display on-dark" /></ui:VisualElement>
-        <ui:Label text="Board and card games with friends, in your browser" class="body-text on-dark" />
-        <ui:VisualElement class="row home__buttons">
+        <ui:Label text="Board and card games with friends, in your browser" class="body-text on-dark home__line" />
+        <ui:VisualElement class="home__buttons">
             <ui:Button name="create" text="Create room" class="btn btn--primary btn--wide" />
             <ui:Button name="join" text="Join with code" class="btn btn--secondary btn--wide" />
             <ui:Button name="play-now" text="Play now" class="btn btn--secondary btn--wide" />
         </ui:VisualElement>
-        <ui:VisualElement class="row home__games">
-            <ui:VisualElement class="panel game-tile">
-                <ui:VisualElement class="game-tile__art game-tile__art--red cover-last-card" />
-                <ui:VisualElement class="game-tile__text"><ui:Label text="Last Card" class="h3" /><ui:Label text="2 to 8 players" class="small" /></ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement class="panel game-tile">
-                <ui:VisualElement class="game-tile__art game-tile__art--green cover-home-stretch" />
-                <ui:VisualElement class="game-tile__text"><ui:Label text="Home Stretch" class="h3" /><ui:Label text="2 to 4 players" class="small" /></ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement class="panel game-tile">
-                <ui:VisualElement class="game-tile__art game-tile__art--blue cover-billion-street" />
-                <ui:VisualElement class="game-tile__text"><ui:Label text="Billion Street" class="h3" /><ui:Label text="2 to 4 players" class="small" /></ui:VisualElement>
-            </ui:VisualElement>
+        <ui:VisualElement class="home__games">
+            <ui:Button name="game-0" class="panel game-tile">
+                <ui:VisualElement class="game-tile__art game-tile__art--red cover-last-card" picking-mode="Ignore" />
+                <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Last Card" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 8 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:Button>
+            <ui:Button name="game-1" class="panel game-tile">
+                <ui:VisualElement class="game-tile__art game-tile__art--green cover-home-stretch" picking-mode="Ignore" />
+                <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Home Stretch" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 4 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:Button>
+            <ui:Button name="game-2" class="panel game-tile">
+                <ui:VisualElement class="game-tile__art game-tile__art--blue cover-billion-street" picking-mode="Ignore" />
+                <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Billion Street" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 4 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:Button>
         </ui:VisualElement>
-        <ui:VisualElement class="row">
+        <ui:VisualElement class="row home__links">
             <ui:Label text="How to play" class="small on-dark link" /><ui:Label text="Privacy" class="small on-dark link" /><ui:Label text="Terms" class="small on-dark link" />
         </ui:VisualElement>
     </ui:VisualElement>

@@ -122,6 +122,7 @@ namespace BaseGame.UI
         };
 
         public static string TurnOf(string name) => name + "'s turn";
+        public static string PlayerCount(int here, int seats) => here + " of " + seats;
         public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";
         public static string Wins(string name, bool isYou) => isYou ? "You win!" : name + " wins!";
     }

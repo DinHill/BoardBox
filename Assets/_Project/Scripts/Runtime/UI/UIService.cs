@@ -12,8 +12,8 @@ namespace BaseGame.UI
 {
     /// <summary>
     /// Every screen of the game: builds them from the UXML files, shows one at a time, and owns the top
-    /// bar, the chat and voice panel, settings, the dialog and the toast. It also picks the phone or
-    /// desktop profile from the window size.
+    /// bar, the chat and voice panel, settings, the dialog and the toast. It also fits everything to the
+    /// window (<see cref="ScreenFit"/>) and keeps it inside the safe area.
     /// Chat and voice are real when <see cref="OnlineConfig"/> says so. The game itself is still the draft's
     /// pretend one (<see cref="DraftRoom"/>).
     /// Lives on UI/Screens in Game.unity, next to its UIDocument.
@@ -21,13 +21,10 @@ namespace BaseGame.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class UIService : MonoBehaviour, IGameService, ITickService
     {
-        private const float PhoneMaxHeight = 600f;
         private const float WideWindow = 1600f;
-        private const float MinShape = 16f / 9f;
+        private const float NarrowWidth = 1180f;
         private const float MaxShape = 21f / 9f;
         private const float ToastTime = 3f;
-        private static readonly Vector2 PhoneSize = new Vector2(960f, 540f);
-        private static readonly Vector2 DesktopSize = new Vector2(1920f, 1080f);
 
         [Header("Bootstrap")]
         [Tooltip("Lower starts first. Default: ServicePriorities.StartPresentation.")]
@@ -55,7 +52,9 @@ namespace BaseGame.UI
         private VisualElement stage;
         private VisualElement topBar;
         private VisualElement side;
-        private VisualElement rotate;
+        private VisualElement scrim;
+        private VisualElement[] safeLayers;
+        private VisualElement[] atTable;
         private VisualElement voiceIcon;
         private Label toast;
         private Label unreadBadge;
@@ -73,12 +72,14 @@ namespace BaseGame.UI
         private bool holdToTalk;
         private UiScreen current;
         private Vector2 lastView;
+        private Rect lastSafe;
         private float interfaceSize = 1f;
         private float lastInterfaceSize;
         private float toastLeft;
         private int unread;
         private bool isBuilt;
         private string codeToJoin;
+        private BoardGame? gameToOpen;
 
         public int StartPriority => startPriority;
         public int TickPriority => tickPriority;
@@ -89,8 +90,8 @@ namespace BaseGame.UI
         public DialogView Dialog { get; private set; }
         public ScreenId Current { get; private set; }
 
-        /// <summary>True on small windows, where the phone layout is used.</summary>
-        public bool IsPhone { get; private set; }
+        /// <summary>The size of the window and the arrangement it gets.</summary>
+        public ScreenFit Fit { get; private set; }
         public bool IsSideOpen { get; private set; }
 
         /// <summary>The Last Card table, for the screenshot tool.</summary>
@@ -164,14 +165,17 @@ namespace BaseGame.UI
                 link.Close();
             }
             app.EnableInClassList("app--at-table", current.IsAtTable);
+            app.EnableInClassList("app--home", id == ScreenId.Home);
             current.OnShow();
             RelayoutSoon();
         }
 
         /// <summary>Asks for a name and avatar before a new room.</summary>
-        public void AskName()
+        /// <param name="game">The game the room starts with. Null for the usual one.</param>
+        public void AskName(BoardGame? game = null)
         {
             codeToJoin = null;
+            gameToOpen = game;
             Show(ScreenId.Name);
         }
 
@@ -184,14 +188,16 @@ namespace BaseGame.UI
                 return;
             }
             codeToJoin = code;
+            gameToOpen = null;
             Show(ScreenId.Name);
         }
 
         public void EnterRoom(string playerName, string avatar)
         {
             OpenRoom(codeToJoin ?? NewCode(), playerName, avatar, true);
+            if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
-            SetSideOpen(!IsPhone && CssView().x > WideWindow);
+            SetSideOpen(!Fit.IsDrawer && Fit.Size.x > WideWindow);
         }
 
         /// <summary>Straight to a Last Card table with three bots.</summary>
@@ -262,6 +268,8 @@ namespace BaseGame.UI
             bool changed = IsSideOpen != open;
             IsSideOpen = open;
             side.EnableInClassList("side--open", open);
+            scrim.EnableInClassList("scrim--open", open);
+            RefreshWidth();
             if (open) ClearUnread();
             if (changed) RelayoutSoon();
         }
@@ -367,7 +375,9 @@ namespace BaseGame.UI
             stage = app.Q("stage");
             topBar = app.Q("top-bar");
             side = app.Q("side");
-            rotate = app.Q("rotate");
+            scrim = app.Q("scrim");
+            scrim.RegisterCallback<ClickEvent>(_ => SetSideOpen(false));
+            safeLayers = new[] { stage, app.Q("settings"), app.Q("dialog"), app.Q("toast-place") };
             toast = app.Q<Label>("toast");
             unreadBadge = app.Q<Label>("unread");
             voiceIcon = app.Q("voice-icon");
@@ -382,6 +392,7 @@ namespace BaseGame.UI
             screens[ScreenId.Table] = tableScreen = new LastCardScreen(this, Place(lastCard, holder));
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             foreach (UiScreen screen in screens.Values) screen.Root.style.display = DisplayStyle.None;
+            atTable = new[] { roomScreen.Root, tableScreen.Root };
 
             app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
             app.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);
@@ -551,7 +562,7 @@ namespace BaseGame.UI
                 if (Dialog.CanDismiss) Dialog.Hide();
             }
             else if (settingsPanel.IsOpen) settingsPanel.Hide();
-            else if (IsSideOpen && IsPhone) SetSideOpen(false);
+            else if (IsSideOpen && Fit.IsDrawer) SetSideOpen(false);
             else settingsPanel.Show();
         }
 
@@ -576,6 +587,9 @@ namespace BaseGame.UI
             ? new Vector2(panel.targetTexture.width, panel.targetTexture.height)
             : new Vector2(Screen.width, Screen.height);
 
+        // The part of the window without a notch or rounded corners. A browser page already leaves those out.
+        private Rect SafeArea(Vector2 view) => panel.targetTexture != null ? new Rect(Vector2.zero, view) : Screen.safeArea;
+
         // The window in browser pixels. Phones have 2 or 3 real pixels for each one.
         private Vector2 CssView()
         {
@@ -589,36 +603,58 @@ namespace BaseGame.UI
         private void RefreshProfile()
         {
             Vector2 view = View();
-            if (view == lastView && Mathf.Approximately(interfaceSize, lastInterfaceSize)) return;
+            Rect safe = SafeArea(view);
+            if (view == lastView && safe == lastSafe && Mathf.Approximately(interfaceSize, lastInterfaceSize)) return;
             if (view.x < 1f || view.y < 1f) return;
             lastView = view;
+            lastSafe = safe;
             lastInterfaceSize = interfaceSize;
 
             Vector2 css = CssView();
-            float shape = css.x / css.y;
-            bool upright = shape < 1f && css.x < PhoneMaxHeight;
-            bool wasPhone = IsPhone;
-            IsPhone = css.y < PhoneMaxHeight || upright;
+            bool wasDrawer = Fit.IsDrawer;
+            Fit = new ScreenFit(css, interfaceSize);
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.scale = Fit.Scale * view.x / css.x;
 
-            Vector2 reference = (IsPhone ? PhoneSize : DesktopSize) / interfaceSize;
-            bool narrow = shape < MinShape;
-            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            panel.referenceResolution = upright
-                ? new Vector2Int(Mathf.RoundToInt(PhoneSize.y), Mathf.RoundToInt(PhoneSize.x))
-                : new Vector2Int(Mathf.RoundToInt(reference.x), Mathf.RoundToInt(reference.y));
-            panel.match = narrow ? 0f : 1f;
+            // The safe area: our margin, or more where the device has a notch or rounded corners.
+            float pixel = 1f / panel.scale;
+            float left = Mathf.Max(Fit.Margin, safe.xMin * pixel);
+            float right = Mathf.Max(Fit.Margin, (view.x - safe.xMax) * pixel);
+            float top = Mathf.Max(Fit.Margin, (view.y - safe.yMax) * pixel);
+            float bottom = Mathf.Max(Fit.Margin, safe.yMin * pixel);
+            foreach (VisualElement layer in safeLayers)
+            {
+                layer.style.paddingLeft = left;
+                layer.style.paddingRight = right;
+                layer.style.paddingTop = top;
+                layer.style.paddingBottom = bottom;
+            }
+            // On an ultrawide screen the stage stays in the middle, and only the background goes on.
+            stage.style.maxWidth = Fit.Size.y * MaxShape;
+            topBar.style.height = Fit.BarHeight;
+            foreach (VisualElement content in atTable) SetPadding(content, Fit.ClothEdge);
 
-            // Narrower than 16:9 or wider than 21:9: the stage keeps its shape and app fills the rest.
-            stage.style.height = narrow ? reference.y : StyleKeyword.Null;
-            stage.style.flexGrow = narrow ? 0f : 1f;
-            stage.style.maxWidth = reference.y * MaxShape;
-            rotate.style.display = upright ? DisplayStyle.Flex : DisplayStyle.None;
-            stage.style.display = upright ? DisplayStyle.None : DisplayStyle.Flex;
-            app.EnableInClassList("phone", IsPhone);
-            app.EnableInClassList("desktop", !IsPhone);
-            if (IsPhone && !wasPhone && IsSideOpen) SetSideOpen(false);
+            app.EnableInClassList("phone", Fit.IsCompact);
+            app.EnableInClassList("desktop", !Fit.IsCompact);
+            app.EnableInClassList("upright", Fit.IsUpright);
+            app.EnableInClassList("short", Fit.IsShort);
+            app.EnableInClassList("drawer", Fit.IsDrawer);
+            if (Fit.IsDrawer && !wasDrawer && IsSideOpen) SetSideOpen(false);
+            RefreshWidth();
             RelayoutSoon();
+        }
+
+        // Chat at the side leaves less width for the screen next to it.
+        private void RefreshWidth()
+        {
+            float width = Mathf.Min(Fit.Size.x, Fit.Size.y * MaxShape) - (IsSideOpen && !Fit.IsDrawer ? ScreenFit.ChatWidth : 0f);
+            app.EnableInClassList("narrow", !Fit.IsCompact && width < NarrowWidth);
+        }
+
+        private static void SetPadding(VisualElement element, float padding)
+        {
+            element.style.paddingLeft = element.style.paddingRight = padding;
+            element.style.paddingTop = element.style.paddingBottom = padding;
         }
     }
 }

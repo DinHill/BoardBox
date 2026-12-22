@@ -6,7 +6,10 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>The Last Card table: opponents, deck and pile, your hand, and cards flying between them.</summary>
+    /// <summary>
+    /// The Last Card table: opponents, deck and pile, your hand, and cards flying between them.
+    /// <see cref="TableLayout"/> decides where everything goes.
+    /// </summary>
     public sealed class LastCardScreen : UiScreen
     {
         private const int HandSize = 7;
@@ -15,18 +18,23 @@ namespace BaseGame.UI
         private const int PreparedCards = 20;
         private const int FlightCount = 6;
         private const float EndPause = 1.4f;
-        private const float PhoneHandCard = 170f;
-        private const float DesktopHandCard = 220f;
-        private const float PhonePileCard = 150f;
-        private const float DesktopPileCard = 240f;
-        private const float Lift = 24f;
+        private const float FirstCardHeight = 200f;
+        private const float TightPlate = 165f;
 
         private readonly DraftTable table = new DraftTable(HandSize, TurnLength);
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly List<PlayerPlate> plates = new List<PlayerPlate>();
         private readonly List<CardView> cards = new List<CardView>();
         private readonly Flight[] flights = new Flight[FlightCount];
-        private readonly VisualElement opponents;
+        private readonly TableLayout layout = new TableLayout();
+        private readonly VisualElement area;
+        private readonly VisualElement deck;
+        private readonly VisualElement pile;
+        private readonly VisualElement turnPlace;
+        private readonly VisualElement you;
+        private readonly VisualElement actions;
+        private readonly VisualElement leftProp;
+        private readonly VisualElement rightProp;
         private readonly VisualElement hand;
         private readonly VisualElement flightLayer;
         private readonly VisualElement direction;
@@ -46,7 +54,13 @@ namespace BaseGame.UI
 
         public LastCardScreen(UIService ui, VisualElement root) : base(ui, root)
         {
-            opponents = root.Q("opponents");
+            area = root.Q("area");
+            turnPlace = root.Q("turn-place");
+            you = root.Q("you");
+            actions = root.Q("actions");
+            leftProp = root.Q("left-prop");
+            rightProp = root.Q("right-prop");
+            VisualElement opponents = root.Q("opponents");
             hand = root.Q("hand");
             flightLayer = root.Q("flights");
             direction = root.Q("direction");
@@ -56,21 +70,22 @@ namespace BaseGame.UI
             lastCard = root.Q<Button>("last-card");
             draw = root.Q<Button>("draw");
 
-            VisualElement deck = root.Q("deck");
+            deck = root.Q("deck");
             deckCard = new CardView();
             deck.Insert(1, deckCard);
             deck.RegisterCallback<ClickEvent>(_ => DrawCard());
-            VisualElement pile = root.Q("pile");
+            pile = root.Q("pile");
+            VisualElement pileCards = root.Q("pile-cards");
             pileUnder = new CardView();
             pileUnder.AddToClassList("table__pile-under");
             pileTop = new CardView();
             pileTop.AddToClassList("table__pile-top");
-            pile.Insert(1, pileUnder);
-            pile.Insert(2, pileTop);
+            pileCards.Add(pileUnder);
+            pileCards.Add(pileTop);
 
             // Everything that appears during a game is made here, once.
             plates.Add(new PlayerPlate(false));
-            root.Q("you").Add(plates[0]);
+            you.Add(plates[0]);
             for (int place = 1; place < MaxPlayers; place++)
             {
                 var plate = new PlayerPlate(true);
@@ -85,9 +100,8 @@ namespace BaseGame.UI
             }
             colourPicker = MakeColourPicker();
 
-            // Placed by code, so again whenever the room for them changes (first layout, chat panel, window).
-            opponents.RegisterCallback<GeometryChangedEvent>(_ => LayOutOpponents());
-            hand.RegisterCallback<GeometryChangedEvent>(_ => LayOutHand());
+            // Again whenever the space changes: first layout, chat panel, window.
+            area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
 
             draw.clicked += DrawCard;
             lastCard.clicked += () =>
@@ -104,7 +118,6 @@ namespace BaseGame.UI
 
         public override bool HasTopBar => true;
         public override bool IsAtTable => true;
-        private float HandCard => Ui.IsPhone ? PhoneHandCard : DesktopHandCard;
 
         /// <summary>The running game, for tests and the screenshot tool.</summary>
         public DraftTable Table => table;
@@ -163,12 +176,32 @@ namespace BaseGame.UI
 
         public override void OnLayoutChanged()
         {
-            float pileHeight = Ui.IsPhone ? PhonePileCard : DesktopPileCard;
-            deckCard.SetHeight(pileHeight);
-            pileUnder.SetHeight(pileHeight);
-            pileTop.SetHeight(pileHeight);
-            foreach (CardView card in cards) card.SetHeight(HandCard);
-            LayOutOpponents();
+            var size = new Vector2(area.resolvedStyle.width, area.resolvedStyle.height);
+            if (float.IsNaN(size.x) || size.x <= 0f || size.y <= 0f || players.Count == 0) return;
+            layout.Compute(size, players.Count - 1, Ui.Fit.IsCompact);
+
+            deckCard.SetHeight(layout.PileCard);
+            pileUnder.SetHeight(layout.PileCard);
+            pileTop.SetHeight(layout.PileCard);
+            foreach (CardView card in cards) card.SetHeight(layout.HandCard);
+            Place(deck, layout.Deck);
+            Place(direction, layout.Direction);
+            Place(pile, layout.Pile);
+            pileTop.parent.style.width = pileTop.Width;
+            Place(turnPlace, layout.Turn);
+            Place(you, layout.You);
+            Place(hand, layout.Hand);
+            Place(actions, layout.Actions);
+            actions.EnableInClassList("table__actions--row", layout.IsUpright);
+            Place(leftProp, layout.LeftProp);
+            Place(rightProp, layout.RightProp);
+            plates[0].SetAvatarSize(layout.YourAvatar);
+            for (int i = 0; i < layout.OpponentCount; i++)
+            {
+                Place(plates[i + 1], layout.Opponents[i]);
+                plates[i + 1].SetAvatarSize(layout.Avatar);
+                plates[i + 1].EnableInClassList("plate--tight", layout.Opponents[i].width < TightPlate);
+            }
             LayOutHand();
         }
 
@@ -305,58 +338,33 @@ namespace BaseGame.UI
             while (cards.Count < table.Hand.Count) AddHandCard();
             bool yours = table.IsYourTurn;
             int count = table.Hand.Count;
-            float room = hand.resolvedStyle.width;
-            if (float.IsNaN(room) || room <= 0f) room = 600f;
-            float width = HandCard * 5f / 7f;
-            float step = count > 1 ? Mathf.Min(width * 0.82f, (room - width) / (count - 1)) : 0f;
-            float left = (room - (step * (count - 1) + width)) * 0.5f;
-            float bend = Ui.IsPhone ? 1.2f : 1.8f;
-
             for (int i = 0; i < cards.Count; i++)
             {
                 CardView card = cards[i];
                 bool used = i < count;
                 card.style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!used) continue;
-                float offset = i - (count - 1) * 0.5f;
+                Vector2 at = layout.HandCardAt(i, count, out float lean);
                 card.Show(table.Hand[i]);
-                card.style.left = left + i * step;
-                card.style.top = Lift + offset * offset * bend * 0.8f;
-                card.style.rotate = new Rotate(offset * bend);
+                card.style.left = at.x;
+                card.style.top = at.y;
+                card.style.rotate = new Rotate(lean);
                 card.EnableInClassList("card--playable", yours && table.IsPlayable(table.Hand[i]));
             }
         }
 
-        private void LayOutOpponents()
+        private static void Place(VisualElement element, Rect rect)
         {
-            float width = opponents.resolvedStyle.width;
-            float height = opponents.resolvedStyle.height;
-            if (float.IsNaN(width) || width <= 0f || players.Count < 2) return;
-
-            int count = players.Count - 1;
-            for (int i = 0; i < count; i++)
-            {
-                PlayerPlate plate = plates[i + 1];
-                float x = (i + 0.5f) / count * width;
-                float y = 0f;
-                if (!Ui.IsPhone && count > 1)
-                {
-                    // An arc: the players at the ends sit lower, round the table.
-                    float along = i / (count - 1f);
-                    float side = Mathf.Abs(along - 0.5f) * 2f;
-                    float inset = count > 3 ? 0.09f : 0.2f;
-                    x = Mathf.Lerp(inset, 1f - inset, along) * width;
-                    y = side * side * height * (count > 3 ? 0.8f : 0.4f);
-                }
-                plate.style.left = x;
-                plate.style.top = y;
-            }
+            element.style.left = rect.x;
+            element.style.top = rect.y;
+            element.style.width = rect.width;
+            element.style.height = rect.height;
         }
 
         private void AddHandCard()
         {
             int index = cards.Count;
-            var card = new CardView(HandCard) { focusable = true };
+            var card = new CardView(layout.HandCard > 0f ? layout.HandCard : FirstCardHeight) { focusable = true };
             card.AddToClassList("card--hand");
             card.RegisterCallback<ClickEvent>(_ => PlayCard(index));
             card.RegisterCallback<NavigationSubmitEvent>(_ => PlayCard(index));
@@ -372,6 +380,9 @@ namespace BaseGame.UI
             private readonly AvatarView avatar = new AvatarView();
             private readonly Label playerName = new Label();
             private readonly Label count = new Label();
+
+            /// <summary>The portrait's width and height.</summary>
+            public void SetAvatarSize(float size) => avatar.style.width = avatar.style.height = size;
 
             public PlayerPlate(bool isOpponent)
             {

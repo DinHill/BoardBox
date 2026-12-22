@@ -1,4 +1,5 @@
 using BaseGame.Core;
+using BaseGame.Gameplay.Draft;
 using UnityEngine.UIElements;
 
 namespace BaseGame.UI
@@ -6,11 +7,18 @@ namespace BaseGame.UI
     /// <summary>A stand-in for the website's landing page, so the draft can be clicked through in Unity.</summary>
     public sealed class HomeScreen : UiScreen
     {
+        private const int GameCount = 3;
+
         private readonly CodeInput code = new CodeInput();
 
         public HomeScreen(UIService ui, VisualElement root) : base(ui, root)
         {
-            root.Q<Button>("create").clicked += ui.AskName;
+            root.Q<Button>("create").clicked += () => ui.AskName();
+            for (int i = 0; i < GameCount; i++)
+            {
+                var game = (BoardGame)i;
+                root.Q<Button>("game-" + i).clicked += () => ui.AskName(game);
+            }
             root.Q<Button>("play-now").clicked += ui.PlayNow;
             root.Q<Button>("join").clicked += AskCode;
         }

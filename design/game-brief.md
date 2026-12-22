@@ -49,7 +49,7 @@ birth-year question before voice or free text; under 13 gets quick chat only. Th
 
 ## Platform and tech
 
-- **Web only, landscape**, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
+- **Web only**, designed for landscape and also playable upright, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
 - Unity 6.6, WebGL 2. Netcode for GameObjects 2.14 custom messages (the room host's tab runs the rules), Multiplayer
   Services 2.6 sessions over Relay with secure WebSockets, anonymous Unity Authentication (one per tab).
 - Pure rules engines in a `BaseGame.Rules` assembly with no Unity references, covered by EditMode tests.

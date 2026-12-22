@@ -8,12 +8,15 @@ namespace BaseGame.UI
     public sealed class RoomScreen : UiScreen
     {
         private const int SeatCount = 8;
+        private const int SeatsInRow = 4;
 
         private readonly DraftRoom room;
         private readonly SeatTile[] seats = new SeatTile[SeatCount];
         private readonly ScrollView options;
         private readonly Button start;
         private readonly Label waiting;
+        private readonly Label count;
+        private readonly VisualElement[] rows;
         private BoardGame? shownGame;
         private string gameIcon;
         private string gameArt;
@@ -24,13 +27,14 @@ namespace BaseGame.UI
             options = root.Q<ScrollView>("options");
             start = root.Q<Button>("start");
             waiting = root.Q<Label>("waiting");
+            count = root.Q<Label>("count");
 
-            VisualElement grid = root.Q("seats");
+            rows = new[] { root.Q("seats-0"), root.Q("seats-1") };
             for (int i = 0; i < SeatCount; i++)
             {
                 int seat = i;
                 seats[i] = new SeatTile(seat, () => TapSeat(seat));
-                grid.Add(seats[i]);
+                rows[i / SeatsInRow].Add(seats[i]);
             }
 
             root.Q<Button>("lock").clicked += () => ui.SetLocked(!room.IsLocked);
@@ -86,10 +90,13 @@ namespace BaseGame.UI
 
         private void Refresh()
         {
-            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i), i < room.MaxSeats);
+            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i));
+            // Seats this game does not use are left out, so an empty seat always means "someone can sit here".
+            rows[1].style.display = room.MaxSeats > SeatsInRow ? DisplayStyle.Flex : DisplayStyle.None;
+            count.text = UiText.PlayerCount(room.Players.Count, room.MaxSeats);
 
             Root.Q<Label>("game-name").text = UiText.GameName(room.Game);
-            Root.Q<Label>("game-line").text = UiText.GameLine(room.Game);
+            Root.Q<Label>("game-line").text = UiText.GameLine(room.Game).Replace(", ", "\n");
             Swap(Root.Q("game-icon"), ref gameIcon, IconClass(room.Game));
             Swap(Root.Q("game-art"), ref gameArt, ArtClass(room.Game));
 
@@ -100,6 +107,7 @@ namespace BaseGame.UI
 
             string reason = room.WaitingFor();
             waiting.text = reason;
+            waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             start.EnableInClassList("btn--off", reason.Length > 0);
 
             if (shownGame == room.Game) return;
@@ -170,7 +178,7 @@ namespace BaseGame.UI
             element.AddToClassList(next);
         }
 
-        /// <summary>One seat in the room: a person, a bot, an empty chair, or a seat this game does not use.</summary>
+        /// <summary>One seat in the room: a person, a bot or an empty chair.</summary>
         private sealed class SeatTile : Button
         {
             private readonly int seat;
@@ -197,25 +205,28 @@ namespace BaseGame.UI
                 Add(avatar);
                 AddIcon(crown, "icon-crown", "seat-tile__crown");
                 AddIcon(tick, "icon-check", "seat-tile__tick");
-                AddIcon(voice, "icon-microphone", "seat-tile__voice");
                 Add(playerName);
-                Add(status);
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.AddToClassList("row");
+                line.Add(status);
+                Add(line);
+                AddIcon(voice, "icon-microphone", "seat-tile__voice");
+                line.Add(voice);
             }
 
-            public void Show(DraftPlayer who, bool usable)
+            public void Show(DraftPlayer who)
             {
                 player = who;
                 bool taken = who != null;
                 EnableInClassList("seat-tile--empty", !taken);
-                EnableInClassList("seat-tile--closed", !usable);
                 Toggle(avatar, taken);
-                Toggle(edge, !taken && usable);
-                Toggle(plus, !taken && usable);
+                Toggle(edge, !taken);
+                Toggle(plus, !taken);
                 Toggle(crown, taken && who.IsHost);
                 Toggle(tick, taken && who.IsReady);
                 Toggle(voice, taken && who.InVoice);
-                playerName.text = taken ? who.Name : usable ? "Add bot" : string.Empty;
-                status.text = !taken ? (usable ? "Waiting..." : "Not used")
+                playerName.text = taken ? who.Name : "Add bot";
+                status.text = !taken ? "Empty seat"
                     : who.IsYou ? "You" : who.IsBot ? "Tap to remove" : who.IsReady ? "Ready" : "Not ready";
                 if (!taken) return;
                 avatar.Avatar = who.Avatar;

@@ -5,46 +5,43 @@
             <ui:VisualElement class="evening__left" picking-mode="Ignore"><ui:VisualElement class="scene-popcorn" picking-mode="Ignore" /><ui:VisualElement class="scene-pawn" picking-mode="Ignore" /></ui:VisualElement>
             <ui:VisualElement class="evening__right scene-pieces" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:VisualElement class="wood" picking-mode="Ignore">
-            <ui:VisualElement class="cloth" picking-mode="Ignore"><bb:DashedLine class="cloth__stitches" /></ui:VisualElement>
-        </ui:VisualElement>
+        <ui:VisualElement class="wood" picking-mode="Ignore" />
         <ui:VisualElement name="stage" class="stage">
             <ui:VisualElement name="top-bar" class="top-bar">
-                <ui:VisualElement class="top-bar__side">
+                <ui:VisualElement class="row">
+                    <ui:Button name="leave" class="icon-button" tooltip="Leave"><ui:VisualElement class="icon icon-sign-out" /></ui:Button>
                     <ui:VisualElement class="top-bar__pill">
-                    <ui:Label name="code" class="top-bar__code" />
-                    <ui:Button name="copy" class="icon-button icon-button--bar" tooltip="Copy code"><ui:VisualElement class="icon icon-copy" /></ui:Button>
-                    <ui:Button name="invite" class="icon-button icon-button--bar" tooltip="Invite"><ui:VisualElement class="icon icon-share-network" /></ui:Button>
+                        <ui:Label name="code" class="top-bar__code" />
+                        <ui:Button name="copy" class="icon-button icon-button--bar" tooltip="Copy code"><ui:VisualElement class="icon icon-copy" /></ui:Button>
+                        <ui:Button name="invite" class="icon-button icon-button--bar" tooltip="Invite"><ui:VisualElement class="icon icon-share-network" /></ui:Button>
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="top-bar__side top-bar__side--right">
+                <ui:VisualElement class="row top-bar__right">
                     <ui:Button name="voice" class="icon-button" tooltip="Voice"><ui:VisualElement name="voice-icon" class="icon icon-phone-call" /></ui:Button>
                     <ui:Button name="chat" class="icon-button" tooltip="Chat"><ui:VisualElement class="icon icon-chat-circle-dots" /><ui:Label name="unread" class="badge" /></ui:Button>
                     <ui:Button name="settings-button" class="icon-button" tooltip="Settings"><ui:VisualElement class="icon icon-gear" /></ui:Button>
-                    <ui:Button name="leave" class="icon-button" tooltip="Leave"><ui:VisualElement class="icon icon-sign-out" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="body" class="body">
-                <ui:VisualElement name="screens" class="screens" />
+                <ui:VisualElement name="screens" class="screens">
+                    <ui:VisualElement class="cloth" picking-mode="Ignore"><bb:DashedLine class="cloth__stitches" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="scrim" class="scrim" />
                 <ui:VisualElement name="side" class="side" />
             </ui:VisualElement>
-            <ui:VisualElement name="settings" class="veil" />
-            <ui:VisualElement name="dialog" class="veil">
-                <ui:VisualElement class="panel dialog">
-                    <ui:Label name="dialog-title" class="h2" />
-                    <ui:Label name="dialog-text" class="body-text" />
-                    <ui:VisualElement name="dialog-content" class="dialog__content" />
-                    <ui:VisualElement class="dialog__buttons">
-                        <ui:Button name="dialog-secondary" class="btn btn--secondary" />
-                        <ui:Button name="dialog-primary" class="btn btn--primary" />
-                    </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings" class="veil" />
+        <ui:VisualElement name="dialog" class="veil">
+            <ui:VisualElement class="panel dialog">
+                <ui:Label name="dialog-title" class="h2" />
+                <ui:Label name="dialog-text" class="body-text" />
+                <ui:VisualElement name="dialog-content" class="dialog__content" />
+                <ui:VisualElement class="dialog__buttons">
+                    <ui:Button name="dialog-secondary" class="btn btn--secondary" />
+                    <ui:Button name="dialog-primary" class="btn btn--primary" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="toast" class="toast" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:VisualElement name="rotate" class="rotate">
-            <ui:VisualElement class="icon icon-device-rotate rotate__icon" />
-            <ui:Label text="Turn your phone sideways to play" class="h2 on-dark" />
-        </ui:VisualElement>
+        <ui:VisualElement name="toast-place" class="toast-place" picking-mode="Ignore"><ui:Label name="toast" class="toast" picking-mode="Ignore" /></ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

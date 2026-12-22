@@ -7,6 +7,8 @@ namespace BaseGame.UI
     /// <summary>Places from first to last, and what to do next.</summary>
     public sealed class ResultsScreen : UiScreen
     {
+        private const int RowsInColumn = 4;
+
         private readonly ScrollView places;
         private readonly Label winner;
         private readonly ConfettiView confetti;
@@ -24,6 +26,11 @@ namespace BaseGame.UI
         public override bool HasTopBar => true;
 
         public override void OnShow() => confetti.Play();
+
+        // A wide, low window has no height for eight rows: 1 to 4 on the left, 5 to 8 on the right.
+        public override void OnLayoutChanged() =>
+            Root.EnableInClassList("results--two-columns", places.childCount > RowsInColumn && !Ui.Fit.IsUpright && (Ui.Fit.IsCompact || Ui.Fit.IsShort));
+
         public override void OnHide() => confetti.Stop();
 
         /// <summary>Fills the list. Fewest cards left comes first.</summary>
