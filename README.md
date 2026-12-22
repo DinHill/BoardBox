@@ -6,7 +6,7 @@ shares its code; everyone in it plays, chats and talks together. No install and 
 Three games are planned: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
 Street** (a property game for 2 to 4).
 
-![The Last Card table, a draft with sample data](production/qa/evidence/ui-draft-desktop-1920x1080.png)
+![The Last Card table, a draft with sample data](production/qa/evidence/ui-game-night-table-1920x1080.png)
 
 ## Status
 
@@ -17,8 +17,8 @@ In development (0.0.1). There is no playable game yet.
 | Screens and the Last Card table | Draft built in Unity, with sample data |
 | Text chat, quick chat, emotes, age question | Working on one PC |
 | Group voice | Working on one PC in Chrome; not tried on phones or the real Cloudflare service |
-| UI colours and style | Being researched |
-| Last Card rules and bots | Next, after the style |
+| UI colours and style | Game night style chosen and used in the draft |
+| Last Card rules and bots | Next |
 | Online rooms, website | Not started |
 
 ## How it works

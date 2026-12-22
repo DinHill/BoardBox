@@ -103,7 +103,7 @@ namespace BaseGame.UI
         }
 
         public override bool HasTopBar => true;
-        public override string Title => UiText.GameName(BoardGame.LastCard);
+        public override bool IsAtTable => true;
         private float HandCard => Ui.IsPhone ? PhoneHandCard : DesktopHandCard;
 
         /// <summary>The running game, for tests and the screenshot tool.</summary>

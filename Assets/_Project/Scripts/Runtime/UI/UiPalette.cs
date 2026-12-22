@@ -9,16 +9,16 @@ namespace BaseGame.UI
     /// </summary>
     public static class UiPalette
     {
-        public static readonly Color Cream = Hex(0xFFF6E5);
-        public static readonly Color CreamShade = Hex(0xF1E4CC);
-        public static readonly Color Ink = Hex(0x1E2430);
-        public static readonly Color Gold = Hex(0xF2B632);
+        public static readonly Color Cream = Hex(0xFFF4E2);
+        public static readonly Color CreamShade = Hex(0xEFDCC4);
+        public static readonly Color Ink = Hex(0x2B1A33);
+        public static readonly Color Gold = Hex(0xFFB938);
         public static readonly Color Danger = Hex(0xC2373C);
-        public static readonly Color FeltDark = Hex(0x174A3A);
+        public static readonly Color Plate = Hex(0x1D1024);
 
         private static readonly Color[] Seats =
         {
-            Hex(0xE5484D), Hex(0x2F7DE1), Hex(0x2FA84F), Hex(0xF5C518), Hex(0x8E5BD6), Hex(0xF08A24), Hex(0x1FA5A5), Hex(0xE85D9A)
+            Hex(0xEC5050), Hex(0x3C86EA), Hex(0x38B05A), Hex(0xF8C727), Hex(0x9A63E0), Hex(0xF08A24), Hex(0x1FA5A5), Hex(0xE85D9A)
         };
 
         /// <summary>The colour of a seat, 0 to 7.</summary>

@@ -1,20 +1,21 @@
-/* The Style guide's tokens. UiPalette.cs repeats the few that code draws with: keep them the same. */
+/* The Style guide's tokens: Game night. UiPalette.cs repeats the few that code draws with: keep them the same. */
 :root {
-    --felt: #1F5F4A;
-    --felt-dark: #174A3A;
-    --felt-light: #2A7A5F;
-    --wood: #8B5A3C;
-    --wood-dark: #6B4329;
-    --cream: #FFF6E5;
-    --cream-shade: #F1E4CC;
-    --cream-edge: #D9C6A4;
-    --ink: #1E2430;
-    --ink-soft: #5A6170;
-    --gold: #F2B632;
-    --gold-dark: #C98F12;
-    --red: #E5484D;
-    --blue: #2F7DE1;
-    --green: #2FA84F;
+    --night: #2B1A33;
+    --cloth: #4A2B50;
+    --cloth-light: rgba(98, 62, 104, 0.6);
+    --plate: rgba(29, 16, 36, 0.8);
+    --wood: #8C5333;
+    --cream: #FFF4E2;
+    --cream-shade: #EFDCC4;
+    --cream-edge: #D9C3A6;
+    --ink: #2B1A33;
+    --ink-soft: #6D5A72;
+    --gold: #FFB938;
+    --gold-light: #FFC95F;
+    --gold-dark: #D88B14;
+    --red: #EC5050;
+    --blue: #3C86EA;
+    --green: #38B05A;
     --danger: #C2373C;
     --danger-dark: #96252A;
     --success: #23803C;

@@ -7,6 +7,8 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Project setup: web build target and build script, Netcode for GameObjects, Multiplayer Services, Authentication
 - UI draft in Unity, at phone and desktop size: home, name, room, side panel, settings, results and the Last Card table, with
   sample data
+- Game night style for every screen: plum tablecloth on wood, evening room with a lamp, new card design and card back, pictures
+  for the three games, confetti on the results screen
 - Room server on Cloudflare Workers (`web/`): text chat, quick chat, emotes, word filter, rate limit, kick and lock
 - Group voice in the browser: join, mute, volume per player, speaking ring, hold V to talk
 - Age question before free chat or voice; under 13 gets quick chat only

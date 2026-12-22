@@ -9,18 +9,22 @@ namespace BaseGame.UI
     {
         private readonly ScrollView places;
         private readonly Label winner;
+        private readonly ConfettiView confetti;
 
         public ResultsScreen(UIService ui, VisualElement root) : base(ui, root)
         {
             places = root.Q<ScrollView>("places");
             winner = root.Q<Label>("winner");
+            confetti = root.Q<ConfettiView>();
             root.Q<Button>("leave").clicked += ui.AskLeave;
             root.Q<Button>("change").clicked += ui.ChangeGame;
             root.Q<Button>("rematch").clicked += () => ui.StartGame();
         }
 
         public override bool HasTopBar => true;
-        public override string Title => "Results";
+
+        public override void OnShow() => confetti.Play();
+        public override void OnHide() => confetti.Stop();
 
         /// <summary>Fills the list. Fewest cards left comes first.</summary>
         public void Fill(IReadOnlyList<DraftPlayer> players, IReadOnlyList<int> cardsLeft)

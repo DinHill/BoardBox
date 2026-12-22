@@ -1,5 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
     <ui:VisualElement name="table" class="screen table">
+        <ui:VisualElement class="table__thing table__thing--popcorn scene-popcorn" picking-mode="Ignore" />
+        <ui:VisualElement class="table__thing table__thing--mug scene-mug" picking-mode="Ignore" />
+        <ui:VisualElement class="table__thing table__thing--die scene-die" picking-mode="Ignore" />
         <ui:VisualElement name="opponents" class="table__opponents" />
         <ui:VisualElement class="table__centre">
             <ui:VisualElement name="deck" class="table__deck"><ui:VisualElement class="shadow" /><ui:Label name="deck-count" class="table__deck-count" /></ui:VisualElement>

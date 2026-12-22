@@ -40,7 +40,7 @@ namespace BaseGame.UI
         }
 
         public override bool HasTopBar => true;
-        public override string Title => "Room";
+        public override bool IsAtTable => true;
         public override void OnShow() => Refresh();
 
         public override void Tick(float deltaTime)
@@ -181,6 +181,7 @@ namespace BaseGame.UI
             private readonly VisualElement tick = new VisualElement();
             private readonly VisualElement voice = new VisualElement();
             private readonly VisualElement plus = new VisualElement();
+            private readonly DashedLine edge = new DashedLine();
             private DraftPlayer player;
 
             public SeatTile(int seat, System.Action tapped) : base(tapped)
@@ -190,6 +191,8 @@ namespace BaseGame.UI
                 AddToClassList("seat-tile");
                 playerName.AddToClassList("seat-tile__name");
                 status.AddToClassList("seat-tile__status");
+                edge.AddToClassList("seat-tile__edge");
+                Add(edge);
                 AddIcon(plus, "icon-user-plus", "seat-tile__plus");
                 Add(avatar);
                 AddIcon(crown, "icon-crown", "seat-tile__crown");
@@ -206,6 +209,7 @@ namespace BaseGame.UI
                 EnableInClassList("seat-tile--empty", !taken);
                 EnableInClassList("seat-tile--closed", !usable);
                 Toggle(avatar, taken);
+                Toggle(edge, !taken && usable);
                 Toggle(plus, !taken && usable);
                 Toggle(crown, taken && who.IsHost);
                 Toggle(tick, taken && who.IsReady);

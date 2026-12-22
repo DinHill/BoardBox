@@ -1,13 +1,13 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.2, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.3, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
 final architecture. Voice on phones and host migration are proven or replaced here.
 
 **Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
-and voice are built (sections 2, 4 and 6). Next is research on the colours and style of the UI, then
+and voice are built (sections 2, 4 and 6). The UI style is Game night. Next is
 the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the table), then sections 3, 5 and 7 here.
 
 ## 1. Setup
@@ -24,7 +24,7 @@ the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the ta
 - [ ] `BaseGame.Rules` assembly (no engine references) and its test reference; Localization package
 - [ ] `WebBuild` to the self-hosting settings: Brotli, hashed file names, no decompression fallback, data caching,
       multithreading off, debug symbols external, Wasm 2023, memory growth geometric, IL2CPP size, stripping High
-- [ ] Custom page template (from Minimal): felt background, logo, progress bar, absolute `/play/Build/` paths so
+- [ ] Custom page template (from Minimal): evening room background, logo, progress bar, absolute `/play/Build/` paths so
       `/r/CODE` works
 - [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
 
@@ -34,15 +34,15 @@ the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the ta
       changes its reference size)
 - [ ] Safe areas on phones with a notch (needs a real phone)
 - [x] Components: buttons, inputs, code input, toggles, sliders, seat plate, toasts, dialogs, side panel, timer ring
-- [x] Felt table background; Turn your phone screen
+- [x] Table background; Turn your phone screen
 - [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
       voice panel, settings, results
 - [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Desktop cards are larger than the Style
       guide (220 in hand, 240 on the pile): owner to confirm, then update the design doc
 - [x] Fake `IRoomLink` with sample chat messages and speaking players
-- [ ] UI colour and style research: directions compared, owner picks one, Style guide and draft updated (**next**, before
-      any gameplay)
-- [ ] Owner checks it in the Game view at 960x540 and 1920x1080, and approves it before the rooms (section 5) start
+- [x] UI colour and style: four styles drawn and compared, owner picked Game night (2026-12-22); Style guide and draft
+      updated. Screenshots: `production/qa/evidence/ui-game-night-*.png`
+- [ ] Owner checks it (**next**) in the Game view at 960x540 and 1920x1080, and approves it before the rooms (section 5) start
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService

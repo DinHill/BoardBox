@@ -1,8 +1,8 @@
 # Game Brief: Board Box
 
 > Status: in production (2026-12-22). The UI draft, chat and voice are built and work on one PC; not yet tried on phones
-> or on the real Cloudflare service. Next: UI colour and style research, then the Last Card game in Unity. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.2, eight
+> or on the real Cloudflare service. The UI has its style, Game night (owner, 2026-12-22). Next: the Last Card game in Unity. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.3, eight
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -30,7 +30,8 @@ card designs and board art are not. All three names still need a trademark searc
 
 ## Look
 
-Warm tabletop: a green felt table in a wooden frame, cream cards and paper, gold accents. Palette, fonts,
+Game night: a plum tablecloth on a wooden table under a warm lamp, cream cards and paper, gold accents, popcorn and a
+mug of coffee. Picked by the owner from four drawn styles (2026-12-22). Palette, fonts,
 components, layouts and motion are in the doc's Style guide tab.
 
 ## Rooms
@@ -79,7 +80,7 @@ table come before the rest of 0.0.1.
 
 1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice (built), then rooms by code or link, host migration
    spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2 Last Card:** rules, tests, bots and table (after the UI style research), then the first complete game on the live website, with Play
+2. **0.0.2 Last Card:** rules, tests, bots and table, then the first complete game on the live website, with Play
    now against bots.
 3. **0.0.3 Home Stretch:** both rule sets.
 4. **0.0.4 Billion Street:** with a balance pass from bot games.

@@ -5,7 +5,7 @@
             <ui:VisualElement class="row room__bottom">
                 <ui:Button name="lock" class="btn btn--secondary"><ui:VisualElement name="lock-icon" class="icon icon-lock-simple-open btn__icon" /><ui:Label name="lock-text" text="Lock" /></ui:Button>
                 <ui:VisualElement class="grow" />
-                <ui:Label name="waiting" class="body-text on-felt room__waiting" />
+                <ui:Label name="waiting" class="body-text on-dark room__waiting" />
                 <ui:Button name="start" text="Start" class="btn btn--primary btn--wide" />
             </ui:VisualElement>
         </ui:VisualElement>

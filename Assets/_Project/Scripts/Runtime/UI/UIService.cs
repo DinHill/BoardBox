@@ -51,7 +51,7 @@ namespace BaseGame.UI
 
         private readonly Dictionary<ScreenId, UiScreen> screens = new Dictionary<ScreenId, UiScreen>();
         private PanelSettings panel;
-        private VisualElement felt;
+        private VisualElement app;
         private VisualElement stage;
         private VisualElement topBar;
         private VisualElement side;
@@ -103,7 +103,7 @@ namespace BaseGame.UI
         {
             get
             {
-                var focused = felt.panel?.focusController.focusedElement as VisualElement;
+                var focused = app.panel?.focusController.focusedElement as VisualElement;
                 return focused != null && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null);
             }
         }
@@ -135,7 +135,7 @@ namespace BaseGame.UI
                 isBuilt = true;
                 Build();
             }
-            if (felt == null) return;
+            if (app == null) return;
 
             // Pausing sets the time scale to 0, and the interface keeps moving through it.
             float delta = Mathf.Min(Mathf.Max(deltaTime, Time.unscaledDeltaTime), 0.1f);
@@ -158,12 +158,12 @@ namespace BaseGame.UI
             current = screens[id];
             current.Root.style.display = DisplayStyle.Flex;
             topBar.style.display = current.HasTopBar ? DisplayStyle.Flex : DisplayStyle.None;
-            topBar.Q<Label>("title").text = current.Title;
             if (!current.HasTopBar)
             {
                 SetSideOpen(false);
                 link.Close();
             }
+            app.EnableInClassList("app--at-table", current.IsAtTable);
             current.OnShow();
             RelayoutSoon();
         }
@@ -330,7 +330,7 @@ namespace BaseGame.UI
         public void SetReducedMotion(bool reduced)
         {
             UiMotion.Reduced = reduced;
-            felt.EnableInClassList("reduced", reduced);
+            app.EnableInClassList("reduced", reduced);
         }
 
         public void Forget()
@@ -361,21 +361,21 @@ namespace BaseGame.UI
             document.panelSettings = panel;
             VisualElement root = document.rootVisualElement;
             root.Clear();
-            felt = Make(shell).Q("felt");
-            root.Add(felt);
+            app = Make(shell).Q("app");
+            root.Add(app);
 
-            stage = felt.Q("stage");
-            topBar = felt.Q("top-bar");
-            side = felt.Q("side");
-            rotate = felt.Q("rotate");
-            toast = felt.Q<Label>("toast");
-            unreadBadge = felt.Q<Label>("unread");
-            voiceIcon = felt.Q("voice-icon");
-            Dialog = new DialogView(felt.Q("dialog"));
+            stage = app.Q("stage");
+            topBar = app.Q("top-bar");
+            side = app.Q("side");
+            rotate = app.Q("rotate");
+            toast = app.Q<Label>("toast");
+            unreadBadge = app.Q<Label>("unread");
+            voiceIcon = app.Q("voice-icon");
+            Dialog = new DialogView(app.Q("dialog"));
             sideContent = new SidePanel(this, Place(sidePanel, side));
-            settingsPanel = new SettingsPanel(this, felt.Q("settings"), Make(settings));
+            settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
 
-            VisualElement holder = felt.Q("screens");
+            VisualElement holder = app.Q("screens");
             screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
             screens[ScreenId.Name] = nameScreen = new NameScreen(this, Place(nameEntry, holder));
             screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
@@ -383,21 +383,21 @@ namespace BaseGame.UI
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             foreach (UiScreen screen in screens.Values) screen.Root.style.display = DisplayStyle.None;
 
-            felt.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
-            felt.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);
-            felt.Q<Button>("voice").clicked += ToggleVoice;
-            felt.Q<Button>("chat").clicked += () =>
+            app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
+            app.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);
+            app.Q<Button>("voice").clicked += ToggleVoice;
+            app.Q<Button>("chat").clicked += () =>
             {
                 bool showing = IsSideOpen && !sideContent.IsOnVoice;
                 sideContent.ShowVoice(false);
                 SetSideOpen(!showing);
             };
-            felt.Q<Button>("settings-button").clicked += settingsPanel.Show;
-            felt.Q<Button>("leave").clicked += AskLeave;
+            app.Q<Button>("settings-button").clicked += settingsPanel.Show;
+            app.Q<Button>("leave").clicked += AskLeave;
 
             // Focus rings only for people who use the keyboard.
-            felt.RegisterCallback<KeyDownEvent>(key => { if (key.keyCode == KeyCode.Tab) felt.AddToClassList("kbd"); }, TrickleDown.TrickleDown);
-            felt.RegisterCallback<PointerDownEvent>(_ => felt.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
+            app.RegisterCallback<KeyDownEvent>(key => { if (key.keyCode == KeyCode.Tab) app.AddToClassList("kbd"); }, TrickleDown.TrickleDown);
+            app.RegisterCallback<PointerDownEvent>(_ => app.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
             stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
 
             Room.OnChanged += RefreshBar;
@@ -488,7 +488,7 @@ namespace BaseGame.UI
         {
             AgeGroup age = AgeAnswer.Current;
             link.SetGrownUp(age == AgeGroup.GrownUp);
-            felt.Q("voice").style.display = age == AgeGroup.Under13 ? DisplayStyle.None : DisplayStyle.Flex;
+            app.Q("voice").style.display = age == AgeGroup.Under13 ? DisplayStyle.None : DisplayStyle.Flex;
             sideContent.RefreshAge();
         }
 
@@ -519,7 +519,7 @@ namespace BaseGame.UI
 
         private void RefreshBar()
         {
-            felt.Q<Label>("code").text = RoomCode.Format(Room.Code);
+            app.Q<Label>("code").text = RoomCode.Format(Room.Code);
             bool inVoice = Voice.State == VoiceState.On;
             voiceIcon.EnableInClassList("icon-phone-call", !inVoice);
             voiceIcon.EnableInClassList("icon-microphone", inVoice && !Voice.IsMuted);
@@ -609,14 +609,14 @@ namespace BaseGame.UI
                 : new Vector2Int(Mathf.RoundToInt(reference.x), Mathf.RoundToInt(reference.y));
             panel.match = narrow ? 0f : 1f;
 
-            // Narrower than 16:9 or wider than 21:9: the stage keeps its shape and felt fills the rest.
+            // Narrower than 16:9 or wider than 21:9: the stage keeps its shape and app fills the rest.
             stage.style.height = narrow ? reference.y : StyleKeyword.Null;
             stage.style.flexGrow = narrow ? 0f : 1f;
             stage.style.maxWidth = reference.y * MaxShape;
             rotate.style.display = upright ? DisplayStyle.Flex : DisplayStyle.None;
             stage.style.display = upright ? DisplayStyle.None : DisplayStyle.Flex;
-            felt.EnableInClassList("phone", IsPhone);
-            felt.EnableInClassList("desktop", !IsPhone);
+            app.EnableInClassList("phone", IsPhone);
+            app.EnableInClassList("desktop", !IsPhone);
             if (IsPhone && !wasPhone && IsSideOpen) SetSideOpen(false);
             RelayoutSoon();
         }

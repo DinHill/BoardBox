@@ -18,7 +18,7 @@ namespace BaseGame.UI
         private readonly Corner topCorner = new Corner();
         private readonly Corner bottomCorner = new Corner();
         private readonly VisualElement back = new VisualElement();
-        private readonly Label monogram = new Label("B");
+        private readonly VisualElement logo = new VisualElement();
         private string symbolClass;
         private float height;
 
@@ -33,7 +33,9 @@ namespace BaseGame.UI
             symbol.AddToClassList("icon");
             symbol.AddToClassList("card__symbol");
             back.AddToClassList("card__back");
-            monogram.AddToClassList("card__monogram");
+            logo.AddToClassList("icon");
+            logo.AddToClassList("icon-package");
+            logo.AddToClassList("card__logo");
             bottomCorner.AddToClassList("card__corner--bottom");
 
             centre.Add(pinwheel);
@@ -42,7 +44,7 @@ namespace BaseGame.UI
             face.Add(centre);
             face.Add(topCorner);
             face.Add(bottomCorner);
-            back.Add(monogram);
+            back.Add(logo);
             Add(face);
             Add(back);
             foreach (VisualElement child in this.Query<VisualElement>().ToList())
@@ -72,12 +74,16 @@ namespace BaseGame.UI
             style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = border;
 
             float square = Width * 0.6f;
-            centre.style.width = centre.style.height = square;
-            Round(centre, square * 0.22f);
+            centre.style.width = Width * 0.62f;
+            centre.style.height = height * 0.43f;
+            Round(centre, Width * 0.13f);
             pinwheel.style.width = pinwheel.style.height = square * 0.86f;
             symbol.style.width = symbol.style.height = square * 0.74f;
-            value.style.fontSize = square * 0.78f;
-            monogram.style.fontSize = height * 0.36f;
+            value.style.fontSize = square * 0.92f;
+            float ring = Width * 0.46f;
+            logo.style.width = logo.style.height = ring;
+            logo.style.borderLeftWidth = logo.style.borderRightWidth = logo.style.borderTopWidth = logo.style.borderBottomWidth = Mathf.Max(1.5f, ring * 0.045f);
+            Round(logo, ring * 0.5f);
             topCorner.SetSize(height);
             bottomCorner.SetSize(height);
         }
@@ -117,6 +123,7 @@ namespace BaseGame.UI
             if (symbolClass != null) symbol.AddToClassList(symbolClass);
             symbol.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
 
+            EnableInClassList("card--light", card.Colour is CardColour.Green or CardColour.Yellow);
             topCorner.Show(card.Colour, text, icon);
             bottomCorner.Show(card.Colour, text, icon);
         }
@@ -137,7 +144,7 @@ namespace BaseGame.UI
             element.style.borderBottomLeftRadius = element.style.borderBottomRightRadius = radius;
         }
 
-        /// <summary>The small value and colour mark in a card's corner, on a cream plate so both stay readable.</summary>
+        /// <summary>The small value and colour mark in a card's corner.</summary>
         private sealed class Corner : VisualElement
         {
             private readonly Label text = new Label();
@@ -159,11 +166,11 @@ namespace BaseGame.UI
 
             public void SetSize(float cardHeight)
             {
-                float size = cardHeight * 0.115f;
-                text.style.fontSize = size * 1.15f;
+                float size = cardHeight * 0.12f;
+                text.style.fontSize = size * 1.2f;
+                text.style.height = size * 1.15f;
                 icon.style.width = icon.style.height = size;
-                mark.style.width = mark.style.height = size * 0.85f;
-                Round(this, size * 0.35f);
+                mark.style.width = mark.style.height = size * 0.68f;
                 style.minWidth = size * 1.5f;
                 style.display = cardHeight < 60f ? DisplayStyle.None : DisplayStyle.Flex;
             }

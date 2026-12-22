@@ -18,7 +18,9 @@ namespace BaseGame.UI
 
         /// <summary>True for screens inside a room, which show the top bar.</summary>
         public virtual bool HasTopBar => false;
-        public virtual string Title => string.Empty;
+
+        /// <summary>True for screens played on the tablecloth. The others show the room around it in the evening.</summary>
+        public virtual bool IsAtTable => false;
 
         public virtual void OnShow() { }
         public virtual void OnHide() { }

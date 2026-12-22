@@ -100,7 +100,7 @@ namespace BaseGame.UI
             float line = Mathf.Max(3f, size * 0.055f);
             float outer = size * 0.5f;
 
-            // Cream outline, so the seat colour never sits straight on the felt.
+            // Cream outline, so the seat colour never sits straight on the tablecloth.
             Disc(painter, centre, outer - line, UiPalette.Cream);
 
             if (seat >= 0)
@@ -117,7 +117,7 @@ namespace BaseGame.UI
             }
 
             if (timer < 0f) return;
-            Ring(painter, centre, outer - line * 0.5f, line, UiPalette.FeltDark, 1f);
+            Ring(painter, centre, outer - line * 0.5f, line, UiPalette.Plate, 1f);
             Ring(painter, centre, outer - line * 0.5f, line, timer < LowTime ? UiPalette.Danger : UiPalette.Gold, timer);
         }
 

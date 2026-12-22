@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
     <ui:VisualElement class="screen results">
+        <bb:ConfettiView class="results__confetti" />
         <ui:Label name="winner" class="display results__winner" />
         <ui:VisualElement class="panel results__panel"><ui:ScrollView name="places" class="fit " horizontal-scroller-visibility="Hidden" /></ui:VisualElement>
         <ui:VisualElement class="row">
