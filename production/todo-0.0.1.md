@@ -1,10 +1,14 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.1, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.2, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
-final architecture. The UI draft comes first, checked in Unity, before any networking (owner, 2026-12-22). Voice on phones and host migration are proven or replaced here. No game yet.
+final architecture. Voice on phones and host migration are proven or replaced here.
+
+**Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
+and voice are built (sections 2, 4 and 6). Next is research on the colours and style of the UI, then
+the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the table), then sections 3, 5 and 7 here.
 
 ## 1. Setup
 - [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
@@ -14,7 +18,7 @@ final architecture. The UI draft comes first, checked in Unity, before any netwo
 - [x] Web build script: `WebBuild` (Tools > BaseGame > Build Web), `commands.build` targets Web, product name Board Box
 - [x] Chat and voice: our own room server and voice client on Cloudflare, self-hosted LiveKit as the fallback (owner,
       2026-12-22; replaces the LiveKit Cloud and Agora choice). Vivox package and its settings file removed; Unity re-resolves packages on the next Editor focus
-- [x] Design doc v1.0, then v1.1 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
+- [x] Design doc v1.0, v1.1, then v1.2 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
 - [ ] Owner: link the project to a Unity Cloud project (Edit > Project Settings > Services); development and
       production environments; Authentication and Multiplayer Services with Relay on
 - [ ] `BaseGame.Rules` assembly (no engine references) and its test reference; Localization package
@@ -24,7 +28,7 @@ final architecture. The UI draft comes first, checked in Unity, before any netwo
       `/r/CODE` works
 - [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
 
-## 2. UI draft, checked in Unity (do this first)
+## 2. UI draft, checked in Unity (built)
 - [x] Theme (`UI/Themes/BoardBox.tss`, `UI/Styles/`) with the Style guide tokens; fonts with Vietnamese characters
 - [x] Phone 960x540 and Desktop 1920x1080 profiles, switch at 600 CSS px, Interface size (one PanelSettings, `UIService`
       changes its reference size)
@@ -36,14 +40,16 @@ final architecture. The UI draft comes first, checked in Unity, before any netwo
 - [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Desktop cards are larger than the Style
       guide (220 in hand, 240 on the pile): owner to confirm, then update the design doc
 - [x] Fake `IRoomLink` with sample chat messages and speaking players
-- [ ] Owner checks it in the Game view at 960x540 and 1920x1080, and approves it before networking starts
+- [ ] UI colour and style research: directions compared, owner picks one, Style guide and draft updated (**next**, before
+      any gameplay)
+- [ ] Owner checks it in the Game view at 960x540 and 1920x1080, and approves it before the rooms (section 5) start
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
 - [ ] Settings screen: volumes, Reduce motion, Interface size, Forget me, version number
 - [ ] Stats panel: frame rate, ping, data per second, memory, voice quality
 
-## 4. Voice test first (the biggest risk)
+## 4. Voice (built; phone tests at the first deploy)
 - [ ] Owner: free Cloudflare account; check whether Realtime asks for a card
 - [~] Test page (`web/public/voice-test.html`) and room server (`web/`), one Durable Object per room. Works on this PC
       with a local stand-in for Cloudflare Realtime; not yet run against the real service (needs the account)

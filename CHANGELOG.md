@@ -1,6 +1,18 @@
 # Changelog
 
-Changes to the BaseGameUnity template. Versions follow `MAJOR.MINOR.PATCH`.
+Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-0.0.1.md](production/todo-0.0.1.md).
+
+## 0.0.1 (in progress, started 2026-12-22)
+
+- Project setup: web build target and build script, Netcode for GameObjects, Multiplayer Services, Authentication
+- UI draft in Unity, at phone and desktop size: home, name, room, side panel, settings, results and the Last Card table, with
+  sample data
+- Room server on Cloudflare Workers (`web/`): text chat, quick chat, emotes, word filter, rate limit, kick and lock
+- Group voice in the browser: join, mute, volume per player, speaking ring, hold V to talk
+- Age question before free chat or voice; under 13 gets quick chat only
+- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. No playable game yet
+
+# Template history (BaseGameUnity)
 
 ## 1.0.0 (2026-12-08)
 

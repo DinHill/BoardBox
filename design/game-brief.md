@@ -1,8 +1,8 @@
 # Game Brief: Board Box
 
-> Status: ready for production (2026-12-22), the UI draft is next. Research done; packages and a first web build
-> script are in. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.1, eight
+> Status: in production (2026-12-22). The UI draft, chat and voice are built and work on one PC; not yet tried on phones
+> or on the real Cloudflare service. Next: UI colour and style research, then the Last Card game in Unity. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.2, eight
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -44,7 +44,7 @@ rematch in the same room. Turn speeds Relaxed / Normal / Fast / Off.
 Board Box's own system. A room server on Cloudflare (one Durable Object per room) carries text and quick chat, applies
 the profanity filter, and lets players into one opt-in group voice call per room. Our own browser code runs the call
 and Cloudflare Realtime forwards the audio. Self-hosted LiveKit is the fallback if iPhone tests fail. A
-birth-year question before voice or free text; under 13 gets quick chat only.
+birth-year question before voice or free text; under 13 gets quick chat only. The year is typed, used once and never saved.
 
 ## Platform and tech
 
@@ -74,9 +74,13 @@ Accounts, saves across devices, video calls, native mobile apps, itch.io.
 
 The doc's Implementation plan tab has the tasks, "done when" list and evidence for each phase.
 
-1. **0.0.1 Foundation:** a UI draft checked in Unity first, then the voice and chat test page, web build and website,
-   rooms by code or link, chat and the age question, voice, host migration spike. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2 Last Card:** the first complete game on the live website, with Play now against bots.
+The game is built in Unity first; phone tests wait for the first deploy (owner, 2026-12-22). So the Last Card rules, bots and
+table come before the rest of 0.0.1.
+
+1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice (built), then rooms by code or link, host migration
+   spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.
+2. **0.0.2 Last Card:** rules, tests, bots and table (after the UI style research), then the first complete game on the live website, with Play
+   now against bots.
 3. **0.0.3 Home Stretch:** both rule sets.
 4. **0.0.4 Billion Street:** with a balance pass from bot games.
 5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.

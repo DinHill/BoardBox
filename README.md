@@ -1,53 +1,54 @@
-# BaseGameUnity
+# Board Box
 
-A Unity 6.6 starting point for every new game: the project setup, folder structure, service framework and
-development workflow, already wired together. Click **Use this template** (or clone it), run one script to name
-the game, and start building.
+Classic board and card games to play online with friends, in the browser, on a phone or a PC. One player opens a room and
+shares its code; everyone in it plays, chats and talks together. No install and no account.
 
-## What's inside
+Three games are planned: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
+Street** (a property game for 2 to 4).
 
-- **Unity 6000.6.6f1** with URP, the Input System (new only), UI Toolkit and the Test Framework; Force Text
-  serialization and visible meta files
-- **The service framework** (`Scripts/Runtime/Bootstrap/`): one `GameBootstrapper` starts and updates every system
-  in an order you set per service in the Inspector; no `Awake`/`Start`/`Update` in game code; services find each
-  other through a registry, not singletons
-- **Starter code:** `GameSession` (the first service: pausing, and the pattern to copy), `GameInput` (all input in
-  one place), `PoolPrewarm` and `SpatialHashGrid` (for crowds of enemies or bullets), and an editor tool that makes
-  Play always start `Game.unity`
-- **A scene** (`Game.unity`) with the bootstrapper wired up: `Systems/Game`, `Environment/Sun`, `UI`, `Main Camera`
-- **EditMode tests** for the framework, including one that fails if the scene loses a service
-- **The folder structure** under `Assets/_Project/` (Scenes, Scripts by layer, Tests, ScriptableObjects, Prefabs,
-  Art, UI)
-- **[Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) v1.3.0** in `.claude/`:
-  49 specialist agents, skills, hooks and rules, configured for Unity in `project.yaml`
-- **Git setup:** a Unity `.gitignore`, Git LFS for binaries, and Unity Smart Merge for scenes and prefabs
-- **One workflow** for every game: [docs/unity-guide.md](docs/unity-guide.md)
+![The Last Card table, a draft with sample data](production/qa/evidence/ui-draft-desktop-1920x1080.png)
 
-## Make a new game
+## Status
 
-1. On GitHub, click **Use this template > Create a new repository** and name it after the game (or clone this repo
-   into a new folder and point it at a new remote).
-2. Clone the new repo, then from its folder, in Git Bash, with Unity closed:
+In development (0.0.1). There is no playable game yet.
 
-   ```sh
-   bash tools/new-game.sh MyGame "My Game"
-   ```
+| Part | State |
+|---|---|
+| Screens and the Last Card table | Draft built in Unity, with sample data |
+| Text chat, quick chat, emotes, age question | Working on one PC |
+| Group voice | Working on one PC in Chrome; not tried on phones or the real Cloudflare service |
+| UI colours and style | Being researched |
+| Last Card rules and bots | Next, after the style |
+| Online rooms, website | Not started |
 
-   `MyGame` becomes the namespaces and assemblies (`MyGame.Runtime`, `MyGame.Core`, …); `"My Game"` is the product
-   name. The script also gives the project its own Unity project ID, writes a starter README and CHANGELOG, and
-   deletes itself.
-3. Follow the steps it prints: the one-time Git setup, open in Unity Hub, commit, then `/start` in Claude Code.
+## How it works
 
-## Requirements
+- **Game:** Unity 6.6 (6000.6.6f1), WebGL, UI Toolkit, C#. One bootstrapper starts and updates every system in order.
+- **Chat and voice:** our own system in [web/](web/README.md). Each room is a small server on Cloudflare (a Durable Object)
+  that runs chat and sets up the call. The browser sends voice over WebRTC, and Cloudflare Realtime forwards it.
+- **Multiplayer (planned):** Unity Multiplayer Services rooms over Relay; the host's browser runs the rules.
 
-- Unity 6000.6.6f1 (Unity 6.6) via Unity Hub
-- [Git for Windows](https://git-scm.com/downloads/win) (Git Bash, Git LFS): the studio hooks run in Git Bash
-- [Python 3](https://www.python.org/): the studio tooling reads `project.yaml` with it
+## Run it on your PC
 
-## Keeping games in sync
+You need Unity 6000.6.6f1 through Unity Hub, Git LFS, and Node.js for the website part.
 
-Improvements to the framework or workflow go here first, in BaseGameUnity, then into each game by hand (copy the
-changed files and rename `BaseGame` to the game's name). Record template changes in [CHANGELOG.md](CHANGELOG.md).
+- **In Unity:** open the project and press Play. Rooms, chat and voice use sample data.
+- **In a browser, with chat and voice:** build with **Tools > BaseGame > Build Web**, then:
+
+  ```sh
+  cd web
+  npm install
+  npm start
+  ```
+
+  Open http://127.0.0.1:8787/play/ in two windows and join the same room code.
+- **Tests:** the EditMode tests in Unity's Test Runner, and `npm test` in `web/` (needs Chrome).
+
+## Documents
+
+- [Game brief](design/game-brief.md): the short version of the design, with links to the full design document
+- [Tasks for 0.0.1](production/todo-0.0.1.md) and the [changelog](CHANGELOG.md)
+- [Unity guide](docs/unity-guide.md): the workflow and code structure, from the BaseGameUnity template
 
 ## License
 
