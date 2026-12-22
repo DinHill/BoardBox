@@ -15,7 +15,8 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Room server on Cloudflare Workers (`web/`): text chat, quick chat, emotes, word filter, rate limit, kick and lock
 - Group voice in the browser: join, mute, volume per player, speaking ring, hold V to talk
 - Age question before free chat or voice; under 13 gets quick chat only
-- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. No playable game yet
+- Last Card is playable against bots: all rules and house rules, turn timers, calling and catching, challenges and points race
+- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Playing with other people comes later
 
 # Template history (BaseGameUnity)
 

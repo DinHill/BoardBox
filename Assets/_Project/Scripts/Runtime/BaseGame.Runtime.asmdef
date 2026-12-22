@@ -2,7 +2,8 @@
     "name": "BaseGame.Runtime",
     "rootNamespace": "BaseGame",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "BaseGame.Rules"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

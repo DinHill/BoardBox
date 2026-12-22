@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BaseGame.Core;
+using BaseGame.Data;
 
 namespace BaseGame.Gameplay.Draft
 {
@@ -34,6 +35,23 @@ namespace BaseGame.Gameplay.Draft
         public string[] Choices;
         public int Selected;
         public bool IsOn;
+    }
+
+    /// <summary>The names of the room settings, as players see them.</summary>
+    public static class RoomOptions
+    {
+        public const string GameLength = "Game length";
+        public const string TurnSpeed = "Turn speed";
+        public const string Stacking = "Stacking";
+        public const string Mix = "Mix";
+        public const string DoublePlay = "Double play";
+        public const string DrawUntilPlay = "Draw until play";
+        public const string SevenZero = "7-0";
+        public const string JumpIn = "Jump-in";
+        public const string NoChallenge = "No challenge";
+        public const string RuleSet = "Rule set";
+        public const string Horses = "Horses each";
+        public const string Match = "Match";
     }
 
     /// <summary>
@@ -89,26 +107,26 @@ namespace BaseGame.Gameplay.Draft
         {
             options[BoardGame.LastCard] = new List<DraftOption>
             {
-                new DraftOption { Label = "Game length", Choices = new[] { "One round", "Points race" } },
-                TurnSpeed(),
-                new DraftOption { Label = "Stacking", IsOn = true },
-                new DraftOption { Label = "Mix" },
-                new DraftOption { Label = "Double play" },
-                new DraftOption { Label = "Draw until play" },
-                new DraftOption { Label = "7-0" },
-                new DraftOption { Label = "Jump-in" },
-                new DraftOption { Label = "No challenge" }
+                new DraftOption { Label = RoomOptions.GameLength, Choices = new[] { "One round", "Points race" } },
+                SpeedOption(),
+                new DraftOption { Label = RoomOptions.Stacking, IsOn = true },
+                new DraftOption { Label = RoomOptions.Mix },
+                new DraftOption { Label = RoomOptions.DoublePlay },
+                new DraftOption { Label = RoomOptions.DrawUntilPlay },
+                new DraftOption { Label = RoomOptions.SevenZero },
+                new DraftOption { Label = RoomOptions.JumpIn },
+                new DraftOption { Label = RoomOptions.NoChallenge }
             };
             options[BoardGame.HomeStretch] = new List<DraftOption>
             {
-                new DraftOption { Label = "Rule set", Choices = new[] { "International", "Vietnamese" } },
-                TurnSpeed(),
-                new DraftOption { Label = "Horses each", Choices = new[] { "4", "2" } }
+                new DraftOption { Label = RoomOptions.RuleSet, Choices = new[] { "International", "Vietnamese" } },
+                SpeedOption(),
+                new DraftOption { Label = RoomOptions.Horses, Choices = new[] { "4", "2" } }
             };
             options[BoardGame.BillionStreet] = new List<DraftOption>
             {
-                new DraftOption { Label = "Match", Choices = new[] { "Quick", "Classic" } },
-                TurnSpeed()
+                new DraftOption { Label = RoomOptions.Match, Choices = new[] { "Quick", "Classic" } },
+                SpeedOption()
             };
         }
 
@@ -208,6 +226,15 @@ namespace BaseGame.Gameplay.Draft
             OnNotice?.Invoke("Host turned " + (on ? "on " : "off ") + option.Label);
         }
 
+        /// <summary>True when a switch of the chosen game is on.</summary>
+        public bool IsOn(string label) => options[Game].Find(option => option.Label == label)?.IsOn ?? false;
+
+        /// <summary>The number of the choice picked for a setting of the chosen game.</summary>
+        public int Choice(string label) => options[Game].Find(option => option.Label == label)?.Selected ?? 0;
+
+        /// <summary>The turn speed the host picked.</summary>
+        public TurnSpeed Speed => (TurnSpeed)Choice(RoomOptions.TurnSpeed);
+
         public void SetLocked(bool locked)
         {
             if (IsLocked == locked) return;
@@ -280,8 +307,8 @@ namespace BaseGame.Gameplay.Draft
             return notReady == 0 ? string.Empty : "Waiting for " + notReady + " to be ready";
         }
 
-        private static DraftOption TurnSpeed() =>
-            new DraftOption { Label = "Turn speed", Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };
+        private static DraftOption SpeedOption() =>
+            new DraftOption { Label = RoomOptions.TurnSpeed, Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };
 
         private static bool Contains(IReadOnlyList<RoomPerson> people, string id)
         {

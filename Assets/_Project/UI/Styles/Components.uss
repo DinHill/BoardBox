@@ -15,6 +15,7 @@
 
 /* ---- Layout ---- */
 .row { flex-direction: row; align-items: center; }
+.fill { flex-grow: 1; flex-basis: 0; }
 .grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .fit { flex-grow: 0; flex-shrink: 1; }
 
@@ -85,10 +86,15 @@
     position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center;
     background-color: rgba(29, 16, 36, 0.72); opacity: 0; visibility: hidden; transition: opacity 220ms;
 }
+/* Over the game table only: the table stays easy to read behind it. */
+.veil--table { border-radius: 72px; background-color: rgba(29, 16, 36, 0.45); padding: 12px; }
+.short .veil--table, .upright .veil--table { border-radius: 48px; }
+.phone .veil--table { border-radius: 32px; padding: 6px; }
 .veil--open { opacity: 1; visibility: visible; }
 
 .dialog { min-width: 480px; max-width: 780px; max-height: 100%; padding: 24px; align-items: center; }
 .phone .dialog { padding: 20px 16px; }
+.phone.upright .dialog { min-width: 0; }
 .dialog > .h2 { -unity-text-align: middle-center; }
 .dialog > .body-text { margin-top: 8px; -unity-text-align: middle-center; }
 .dialog__content { margin-top: 24px; align-items: center; }
@@ -185,4 +191,4 @@
 .card--flying { position: absolute; left: 0; top: 0; }
 
 /* ---- Reduce motion ---- */
-.reduced .game-tile, .reduced .avatar__emote, .reduced .veil, .reduced .toast, .reduced .card--hand, .reduced .btn, .reduced .icon-button, .reduced .switch__knob { transition-duration: 0s; }
+.reduced .game-tile, .reduced .avatar__emote, .reduced .veil, .reduced .toast, .reduced .card--hand, .reduced .btn, .reduced .icon-button, .reduced .plate__say, .reduced .switch__knob { transition-duration: 0s; }

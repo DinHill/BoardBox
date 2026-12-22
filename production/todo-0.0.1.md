@@ -21,7 +21,8 @@ the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the ta
 - [x] Design doc v1.0, v1.1, then v1.2 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
 - [ ] Owner: link the project to a Unity Cloud project (Edit > Project Settings > Services); development and
       production environments; Authentication and Multiplayer Services with Relay on
-- [ ] `BaseGame.Rules` assembly (no engine references) and its test reference; Localization package
+- [x] `BaseGame.Rules` assembly (no engine references) and its test reference (2026-12-22)
+- [ ] Localization package
 - [ ] `WebBuild` to the self-hosting settings: Brotli, hashed file names, no decompression fallback, data caching,
       multithreading off, debug symbols external, Wasm 2023, memory growth geometric, IL2CPP size, stripping High
 - [ ] Custom page template (from Minimal): evening room background, logo, progress bar, absolute `/play/Build/` paths so
@@ -38,14 +39,25 @@ the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the ta
 - [x] Table background. The Turn your phone screen is gone: the game now also works upright
 - [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
       voice panel, settings, results
-- [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Card and seat sizes come from the free space
-      (`TableLayout`), up to 230 in hand and 240 on the pile
+- [x] Last Card table: hand, piles, seats, turn timer. Card and seat sizes come from the free space (`TableLayout`), up to
+      230 in hand and 240 on the pile
 - [x] Fake `IRoomLink` with sample chat messages and speaking players
 - [x] UI colour and style: four styles drawn and compared, owner picked Game night (2026-12-22); Style guide and draft
       updated; the owner approved the style and colours (2026-12-22)
 - [x] Layout rebuilt after the owner's check (2026-12-22): top bar in its own strip, Start in the game panel, your hand and
       buttons together in the middle, chat beside or sliding over the screen. Screenshots: `production/qa/evidence/layout-*.png`
 - [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
+
+## 2b. The three games against bots, before the rooms (owner, 2026-12-22)
+Rules engines in `Scripts/Rules/`, one match class per game for timers and bots in `Scripts/Runtime/Gameplay/`, numbers in
+`ScriptableObjects/`. Design doc tabs: Last Card, Home Stretch, Billion Street.
+- [x] Last Card: every rule and house rule, bots, turn timers with safe moves, points race; table with stacking, challenge,
+      Catch, swap and score questions (2026-12-22). Tests: `LastCardRulesTests`, `LastCardMatchTests`. Screenshots:
+      `production/qa/evidence/last-card-*.png`
+- [ ] Last Card, later: dragging a card to the pile, sounds, dealing animation
+- [ ] Home Stretch
+- [ ] Billion Street
+- [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService

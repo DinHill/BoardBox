@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34e2bb8773a8c5b4c9f66d052422f666, type: 3}
+  m_Name: LastCardRules
+  m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Data.LastCardRules
+  handSize: 7
+  drawTwo: 2
+  wildDrawFour: 4
+  lostChallengeExtra: 2
+  missedCall: 2
+  raceTarget: 500
+  maxTurns: 400
+  deck:
+  - Kind: 0
+    Number: 0
+    Copies: 1
+    Points: 0
+  - Kind: 0
+    Number: 1
+    Copies: 2
+    Points: 1
+  - Kind: 0
+    Number: 2
+    Copies: 2
+    Points: 2
+  - Kind: 0
+    Number: 3
+    Copies: 2
+    Points: 3
+  - Kind: 0
+    Number: 4
+    Copies: 2
+    Points: 4
+  - Kind: 0
+    Number: 5
+    Copies: 2
+    Points: 5
+  - Kind: 0
+    Number: 6
+    Copies: 2
+    Points: 6
+  - Kind: 0
+    Number: 7
+    Copies: 2
+    Points: 7
+  - Kind: 0
+    Number: 8
+    Copies: 2
+    Points: 8
+  - Kind: 0
+    Number: 9
+    Copies: 2
+    Points: 9
+  - Kind: 1
+    Number: 0
+    Copies: 2
+    Points: 20
+  - Kind: 2
+    Number: 0
+    Copies: 2
+    Points: 20
+  - Kind: 3
+    Number: 0
+    Copies: 2
+    Points: 20
+  - Kind: 4
+    Number: 0
+    Copies: 4
+    Points: 50
+  - Kind: 5
+    Number: 0
+    Copies: 4
+    Points: 50

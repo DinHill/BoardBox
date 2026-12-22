@@ -513,6 +513,8 @@ MonoBehaviour:
   startPriority: 200
   tickPriority: 200
   online: {fileID: 11400000, guid: 260ec43a353c31d4e8a866c32a68e465, type: 2}
+  timing: {fileID: 11400000, guid: 2df73af56e655c44d84d719bfb34f99e, type: 2}
+  lastCardRules: {fileID: 11400000, guid: 9fda7dc971d735a4abe7393bb19fe556, type: 2}
   shell: {fileID: 9197481963319205126, guid: 3c671277531f95d49bd74b5c37beeacb, type: 3}
   home: {fileID: 9197481963319205126, guid: d9965b142e831774ca9d75fafb8eb9ac, type: 3}
   nameEntry: {fileID: 9197481963319205126, guid: a18447b554a49e64f9204252d2824d4d, type: 3}

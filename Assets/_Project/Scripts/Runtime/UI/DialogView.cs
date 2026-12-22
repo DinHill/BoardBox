@@ -4,7 +4,10 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>The one dialog: a title, a line of text, anything extra, and at most two buttons.</summary>
+    /// <summary>
+    /// A dialog: a title, a line of text, anything extra, and at most two buttons. There are two: one over
+    /// the whole window, and one over the game table for the game's own questions, which leaves the top bar free.
+    /// </summary>
     public sealed class DialogView
     {
         private const string OpenClass = "veil--open";
@@ -16,18 +19,19 @@ namespace BaseGame.UI
         private readonly Button primary;
         private readonly Button secondary;
         private Action onPrimary;
+        private Action onSecondary;
         private Func<bool> canConfirm;
 
         public DialogView(VisualElement veil)
         {
             this.veil = veil;
-            title = veil.Q<Label>("dialog-title");
-            text = veil.Q<Label>("dialog-text");
-            content = veil.Q("dialog-content");
-            primary = veil.Q<Button>("dialog-primary");
-            secondary = veil.Q<Button>("dialog-secondary");
+            title = veil.Q<Label>(className: "dialog__title");
+            text = veil.Q<Label>(className: "dialog__text");
+            content = veil.Q(className: "dialog__content");
+            primary = veil.Q<Button>(className: "dialog__primary");
+            secondary = veil.Q<Button>(className: "dialog__secondary");
             primary.clicked += Confirm;
-            secondary.clicked += Hide;
+            secondary.clicked += Cancel;
             veil.RegisterCallback<KeyDownEvent>(key =>
             {
                 // Enter in a text field confirms. On a focused button, Unity already turns Enter into a click.
@@ -41,11 +45,12 @@ namespace BaseGame.UI
         public bool CanDismiss { get; private set; }
 
         /// <param name="primaryText">The main button, on the right. Null for none.</param>
-        /// <param name="secondaryText">The button that only closes the dialog. Null for a dialog that needs a choice.</param>
+        /// <param name="secondaryText">The button that closes the dialog, also with Esc. Null for a dialog that needs a choice.</param>
         /// <param name="canConfirm">While this returns false, the main button is disabled. Call <see cref="Refresh"/> when it may have changed.</param>
+        /// <param name="onSecondary">What closing it does. Null for nothing.</param>
         /// <param name="danger">Makes the main button red, for actions that cannot be undone.</param>
         public void Show(string titleText, string bodyText, string primaryText, Action onPrimary, string secondaryText,
-            VisualElement content = null, Func<bool> canConfirm = null, bool danger = false)
+            VisualElement content = null, Func<bool> canConfirm = null, bool danger = false, Action onSecondary = null)
         {
             title.text = titleText;
             text.text = bodyText;
@@ -63,6 +68,7 @@ namespace BaseGame.UI
             SetShown(primary.parent, primaryText != null || secondaryText != null);
 
             this.onPrimary = onPrimary;
+            this.onSecondary = onSecondary;
             this.canConfirm = canConfirm;
             CanDismiss = secondaryText != null;
             IsOpen = true;
@@ -78,7 +84,16 @@ namespace BaseGame.UI
             veil.RemoveFromClassList(OpenClass);
         }
 
-        private void Confirm()
+        /// <summary>Closes the dialog the way its second button does.</summary>
+        public void Cancel()
+        {
+            if (!IsOpen || !CanDismiss) return;
+            Hide();
+            onSecondary?.Invoke();
+        }
+
+        /// <summary>Presses the main button.</summary>
+        public void Confirm()
         {
             if (!IsOpen || onPrimary == null || !primary.enabledSelf) return;
             Hide();

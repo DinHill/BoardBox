@@ -25,6 +25,18 @@
             <ui:VisualElement name="body" class="body">
                 <ui:VisualElement name="screens" class="screens">
                     <ui:VisualElement class="cloth" picking-mode="Ignore"><bb:DashedLine class="cloth__stitches" /></ui:VisualElement>
+                    <ui:VisualElement name="screen-list" class="fill" picking-mode="Ignore" />
+                    <ui:VisualElement name="prompt" class="veil veil--table">
+                        <ui:VisualElement class="panel dialog">
+                            <ui:Label class="h2 dialog__title" />
+                            <ui:Label class="body-text dialog__text" />
+                            <ui:VisualElement class="dialog__content" />
+                            <ui:VisualElement class="dialog__buttons">
+                                <ui:Button class="btn btn--secondary dialog__secondary" />
+                                <ui:Button class="btn btn--primary dialog__primary" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="scrim" class="scrim" />
                 <ui:VisualElement name="side" class="side" />
@@ -33,12 +45,12 @@
         <ui:VisualElement name="settings" class="veil" />
         <ui:VisualElement name="dialog" class="veil">
             <ui:VisualElement class="panel dialog">
-                <ui:Label name="dialog-title" class="h2" />
-                <ui:Label name="dialog-text" class="body-text" />
-                <ui:VisualElement name="dialog-content" class="dialog__content" />
+                <ui:Label class="h2 dialog__title" />
+                <ui:Label class="body-text dialog__text" />
+                <ui:VisualElement class="dialog__content" />
                 <ui:VisualElement class="dialog__buttons">
-                    <ui:Button name="dialog-secondary" class="btn btn--secondary" />
-                    <ui:Button name="dialog-primary" class="btn btn--primary" />
+                    <ui:Button class="btn btn--secondary dialog__secondary" />
+                    <ui:Button class="btn btn--primary dialog__primary" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

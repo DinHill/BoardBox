@@ -1,10 +1,10 @@
-using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.LastCard;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>A Last Card card drawn from its data at any height. No card art is needed for the draft.</summary>
+    /// <summary>A Last Card card drawn from its data at any height.</summary>
     [UxmlElement]
     public sealed partial class CardView : VisualElement
     {
@@ -56,7 +56,7 @@ namespace BaseGame.UI
             ShowBack();
         }
 
-        public DraftCard Card { get; private set; }
+        public PlayingCard Card { get; private set; }
         public float Height => height;
         public float Width => height * Shape;
 
@@ -94,7 +94,7 @@ namespace BaseGame.UI
             face.style.display = DisplayStyle.None;
         }
 
-        public void Show(DraftCard card)
+        public void Show(PlayingCard card)
         {
             Card = card;
             back.style.display = DisplayStyle.None;

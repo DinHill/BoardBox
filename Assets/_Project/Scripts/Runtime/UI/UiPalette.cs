@@ -1,4 +1,4 @@
-using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.LastCard;
 using UnityEngine;
 
 namespace BaseGame.UI

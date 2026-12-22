@@ -60,6 +60,12 @@ namespace BaseGame.Core
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
 
+        /// <summary>D: draw a card.</summary>
+        public static bool DrawPressed => Keyboard.current != null && Keyboard.current.dKey.wasPressedThisFrame;
+
+        /// <summary>L: call Last card.</summary>
+        public static bool CallPressed => Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame;
+
         /// <summary>V is held down: push to talk.</summary>
         public static bool TalkHeld => Keyboard.current != null && Keyboard.current.vKey.isPressed;
 

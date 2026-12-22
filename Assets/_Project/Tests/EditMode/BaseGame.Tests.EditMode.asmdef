@@ -3,6 +3,7 @@
     "rootNamespace": "BaseGame.Tests",
     "references": [
         "BaseGame.Runtime",
+        "BaseGame.Rules",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

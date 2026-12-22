@@ -4,6 +4,25 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
+    /// <summary>One player's line on the results screen.</summary>
+    public readonly struct ResultLine
+    {
+        /// <param name="colour">The seat colour the player had in the game.</param>
+        /// <param name="detail">What they ended with, for example "3 cards left".</param>
+        public ResultLine(DraftPlayer player, int place, int colour, string detail)
+        {
+            Player = player;
+            Place = place;
+            Colour = colour;
+            Detail = detail;
+        }
+
+        public DraftPlayer Player { get; }
+        public int Place { get; }
+        public int Colour { get; }
+        public string Detail { get; }
+    }
+
     /// <summary>Places from first to last, and what to do next.</summary>
     public sealed class ResultsScreen : UiScreen
     {
@@ -33,26 +52,24 @@ namespace BaseGame.UI
 
         public override void OnHide() => confetti.Stop();
 
-        /// <summary>Fills the list. Fewest cards left comes first.</summary>
-        public void Fill(IReadOnlyList<DraftPlayer> players, IReadOnlyList<int> cardsLeft)
+        /// <summary>Fills the list, first place at the top.</summary>
+        public void Fill(List<ResultLine> lines)
         {
-            var order = new List<int>();
-            for (int i = 0; i < players.Count; i++) order.Add(i);
-            order.Sort((a, b) => cardsLeft[a] != cardsLeft[b] ? cardsLeft[a].CompareTo(cardsLeft[b]) : a.CompareTo(b));
-
-            winner.text = UiText.Wins(players[order[0]].Name, players[order[0]].IsYou);
+            lines.Sort((a, b) => a.Place != b.Place ? a.Place.CompareTo(b.Place) : a.Player.Seat.CompareTo(b.Player.Seat));
+            bool isTie = lines.Count > 1 && lines[1].Place == 1;
+            winner.text = isTie ? UiText.Tie : UiText.Wins(lines[0].Player.Name, lines[0].Player.IsYou);
             places.Clear();
-            for (int place = 0; place < order.Count; place++)
+            foreach (ResultLine line in lines)
             {
-                DraftPlayer player = players[order[place]];
+                DraftPlayer player = line.Player;
                 var row = new VisualElement();
                 row.AddToClassList("row");
                 row.AddToClassList("place");
-                row.EnableInClassList("place--first", place == 0);
-                row.Add(Text((place + 1).ToString(), "place__number"));
-                row.Add(new AvatarView { Avatar = player.Avatar, Seat = player.Seat });
+                row.EnableInClassList("place--first", line.Place == 1);
+                row.Add(Text(line.Place.ToString(), "place__number"));
+                row.Add(new AvatarView { Avatar = player.Avatar, Seat = line.Colour });
                 row.Add(Text(player.IsYou ? player.Name + " (you)" : player.Name, "h3", "grow"));
-                row.Add(Text(place == 0 ? "Winner" : UiText.Cards(cardsLeft[order[place]]) + " left", "body-text"));
+                row.Add(Text(line.Detail, "body-text"));
                 places.Add(row);
             }
         }

@@ -29,6 +29,25 @@ namespace BaseGame.UI
         public const string TableFull = "The table is full";
         public const string YourTurn = "Your turn";
         public const string PickColour = "Pick a colour";
+        public const string PickSwap = "Swap with who?";
+        public const string PlayIt = "Play it";
+        public const string KeepIt = "Keep it";
+        public const string DrewCard = "You drew a card that fits";
+        public const string PlayTwo = "You have two of these";
+        public const string BothCards = "Play both";
+        public const string OneCard = "Play one";
+        public const string ChallengeTitle = "Challenge it?";
+        public const string Challenge = "Challenge";
+        public const string Catch = "Catch!";
+        public const string Caught = "Caught!";
+        public const string Skipped = "Skipped";
+        public const string Reversed = "Reversed";
+        public const string Swapped = "Swapped";
+        public const string Passed = "No cards left";
+        public const string Reshuffled = "The pile was shuffled into the deck";
+        public const string HandsPassed = "Everyone passed their hand on";
+        public const string NextRound = "Next round";
+        public const string RoundTie = "Nobody wins this round";
         public const string NotYourTurn = "Wait for your turn";
         public const string NoMatch = "That card does not match the pile";
         public const string LastCard = "Last card!";
@@ -121,9 +140,21 @@ namespace BaseGame.UI
             _ => "Something went wrong with the connection. Join again with the room code."
         };
 
+        public static string Draw(int cards) => cards > 0 ? "Draw " + cards : "Draw";
+        public static string Drew(int cards) => "+" + cards;
+        public static string Answer(int cards) => "Stack or draw " + cards;
+        public static string MustDraw(int cards) => "You draw " + cards;
+        public static string TurnOf(string name, int cards) => name + "'s turn, +" + cards;
+        public static string ChallengeText(string name, int cards, int wrong) =>
+            name + " played a Wild Draw Four. If they could have played the colour, they draw " + cards + ". If not, you draw " + wrong + ".";
+        public static string ChallengeWon(string name, int cards) => name + " was bluffing and draws " + cards;
+        public static string ChallengeLost(string name, int cards) => "No bluff: " + name + " draws " + cards;
+        public static string RoundWon(string name, bool isYou, int points) => (isYou ? "You win" : name + " wins") + " the round: " + Points(points);
+        public static string Points(int points) => points == 1 ? "1 point" : points + " points";
         public static string TurnOf(string name) => name + "'s turn";
         public static string PlayerCount(int here, int seats) => here + " of " + seats;
         public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";
         public static string Wins(string name, bool isYou) => isYou ? "You win!" : name + " wins!";
+        public const string Tie = "It's a tie!";
     }
 }

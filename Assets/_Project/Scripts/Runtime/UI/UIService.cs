@@ -14,8 +14,8 @@ namespace BaseGame.UI
     /// Every screen of the game: builds them from the UXML files, shows one at a time, and owns the top
     /// bar, the chat and voice panel, settings, the dialog and the toast. It also fits everything to the
     /// window (<see cref="ScreenFit"/>) and keeps it inside the safe area.
-    /// Chat and voice are real when <see cref="OnlineConfig"/> says so. The game itself is still the draft's
-    /// pretend one (<see cref="DraftRoom"/>).
+    /// Chat and voice are real when <see cref="OnlineConfig"/> says so. The games run on this
+    /// device against bots until the networking step; the seats are still <see cref="DraftRoom"/>.
     /// Lives on UI/Screens in Game.unity, next to its UIDocument.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -35,6 +35,10 @@ namespace BaseGame.UI
         [Header("Online")]
         [Tooltip("The room server. Empty: the pretend room.")]
         [SerializeField] private OnlineConfig online;
+
+        [Header("Games")]
+        [SerializeField] private MatchTiming timing;
+        [SerializeField] private LastCardRules lastCardRules;
 
         [Header("Layouts (UI/Screens)")]
         [SerializeField] private VisualTreeAsset shell;
@@ -88,6 +92,12 @@ namespace BaseGame.UI
         public IRoomLink Link => link;
         public IVoiceService Voice { get; private set; }
         public DialogView Dialog { get; private set; }
+
+        /// <summary>The game's own questions, over the table only.</summary>
+        public DialogView Prompt { get; private set; }
+
+        public MatchTiming Timing => timing;
+        public LastCardRules LastCardRules => lastCardRules;
         public ScreenId Current { get; private set; }
 
         /// <summary>The size of the window and the arrangement it gets.</summary>
@@ -227,12 +237,12 @@ namespace BaseGame.UI
                 return;
             }
             Show(ScreenId.Table);
-            tableScreen.Begin(Room, Environment.TickCount);
+            tableScreen.Begin(Room, (ulong)DateTime.UtcNow.Ticks);
         }
 
-        public void ShowResults(IReadOnlyList<DraftPlayer> players, IReadOnlyList<int> cardsLeft)
+        public void ShowResults(List<ResultLine> lines)
         {
-            resultsScreen.Fill(players, cardsLeft);
+            resultsScreen.Fill(lines);
             Show(ScreenId.Results);
         }
 
@@ -358,9 +368,9 @@ namespace BaseGame.UI
             UiMotion.Reduced = false;
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || results == null || sidePanel == null || settings == null)
+                || lastCard == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null)
             {
-                Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings and the layouts on UI/Screens in Game.unity.", this);
+                Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
                 return;
             }
 
@@ -382,10 +392,11 @@ namespace BaseGame.UI
             unreadBadge = app.Q<Label>("unread");
             voiceIcon = app.Q("voice-icon");
             Dialog = new DialogView(app.Q("dialog"));
+            Prompt = new DialogView(app.Q("prompt"));
             sideContent = new SidePanel(this, Place(sidePanel, side));
             settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
 
-            VisualElement holder = app.Q("screens");
+            VisualElement holder = app.Q("screen-list");
             screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
             screens[ScreenId.Name] = nameScreen = new NameScreen(this, Place(nameEntry, holder));
             screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
@@ -559,10 +570,11 @@ namespace BaseGame.UI
         {
             if (Dialog.IsOpen)
             {
-                if (Dialog.CanDismiss) Dialog.Hide();
+                Dialog.Cancel();
             }
             else if (settingsPanel.IsOpen) settingsPanel.Hide();
             else if (IsSideOpen && Fit.IsDrawer) SetSideOpen(false);
+            else if (Prompt.IsOpen && Prompt.CanDismiss) Prompt.Cancel();
             else settingsPanel.Show();
         }
 
