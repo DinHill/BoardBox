@@ -1,0 +1,50 @@
+using System;
+
+namespace BaseGame.Core.Online
+{
+    /// <summary>
+    /// Every message that can arrive, in one shape, because JsonUtility needs a fixed one. <see cref="t"/> says
+    /// which it is, and only that message's fields are set. See web/src/protocol.ts and web/public/room-client.js.
+    /// </summary>
+    [Serializable]
+    internal sealed class RoomEvent
+    {
+        public string t;
+        public string id;
+        public string secret;
+        public RoomPerson[] people;
+        public RoomPerson person;
+        public bool joined;
+        public bool kicked;
+        public bool locked;
+        public bool on;
+        public string from;
+        public string text;
+        public int phrase = -1;
+        public bool hidden;
+        public string code;
+
+        // Added on this side: the connection, voice, microphone and sound.
+        public string state;
+        public int reason;
+        public bool muted;
+        public string problem;
+        public bool ok;
+        public bool needed;
+    }
+
+    /// <summary>Every message the game sends, in one shape.</summary>
+    [Serializable]
+    internal sealed class RoomCommand
+    {
+        public string t;
+        public string name;
+        public string avatar;
+        public bool grownUp;
+        public string id;
+        public string secret;
+        public string text;
+        public int phrase;
+        public bool on;
+    }
+}

@@ -461,9 +461,89 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1981873370}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1981873369
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1981873370}
+  - component: {fileID: 1981873372}
+  - component: {fileID: 1981873371}
+  m_Layer: 0
+  m_Name: Screens
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1981873370
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981873369}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1406758703}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1981873371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981873369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c0279d12a3e072458c45fba745661a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.UI.UIService
+  startPriority: 200
+  tickPriority: 200
+  online: {fileID: 11400000, guid: 260ec43a353c31d4e8a866c32a68e465, type: 2}
+  shell: {fileID: 9197481963319205126, guid: 3c671277531f95d49bd74b5c37beeacb, type: 3}
+  home: {fileID: 9197481963319205126, guid: d9965b142e831774ca9d75fafb8eb9ac, type: 3}
+  nameEntry: {fileID: 9197481963319205126, guid: a18447b554a49e64f9204252d2824d4d, type: 3}
+  room: {fileID: 9197481963319205126, guid: 4489549cdabb0164d954f1e777d8ce79, type: 3}
+  lastCard: {fileID: 9197481963319205126, guid: 5d48f1479e10b1545b790dc8d9ac234e, type: 3}
+  results: {fileID: 9197481963319205126, guid: d491171858ff1c94191991d6af87bfdd, type: 3}
+  sidePanel: {fileID: 9197481963319205126, guid: 44d0f7b37733d904e93ce2316eb91588, type: 3}
+  settings: {fileID: 9197481963319205126, guid: 336b2bb9d32850343befc4d89c0f2016, type: 3}
+--- !u!114 &1981873372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981873369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: af84e4a586edc69449355d01c05eea12, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

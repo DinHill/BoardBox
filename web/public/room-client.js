@@ -1,0 +1,505 @@
+// The browser's side of a room: the connection, chat messages and voice.
+// The game (Plugins/WebGL/RoomBridge.jslib) and voice-test.html both use this one file. It keeps working while the
+// tab is in the background, when the game itself is paused.
+//
+// Everything that happens comes out of `onEvent` as one object. Server messages (src/protocol.ts) pass straight
+// through, except voice setup. This file adds:
+//   { t: "status", state: "connecting" | "open" | "reconnecting" | "closed", reason }   reason: the close code
+//   { t: "voice", state: "off" | "joining" | "on", muted, problem }   problem: "", or why voice ended
+//   { t: "mic", ok }        the microphone was refused or unplugged (false), or opened (true)
+//   { t: "tap", needed }    the browser blocks sound until the player taps the page
+(() => {
+  "use strict";
+
+  const PING_MS = 25_000;
+  const PONG_LIMIT_MS = 8_000;
+  const RETRY_MS = [500, 1000, 2000, 4000, 8000];
+  const BYE = 4000;
+  const VOICE_TRIES = 4;
+  const VOICE_LIMIT_MS = 20_000;
+  const ICE_LIMIT_MS = 2_000;
+  const LOST_LIMIT_MS = 5_000;
+  /** How loud counts as speaking (0 to 1), and how long the ring stays on after the last loud moment. */
+  const SPEAKING_LEVEL = 0.012;
+  const SPEAKING_HOLD_MS = 400;
+
+  class Room {
+    constructor(onEvent) {
+      this.onEvent = onEvent;
+      this.socket = null;
+      this.voice = new Voice(this);
+      addEventListener("online", () => this.wake());
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) this.wake();
+      });
+    }
+
+    /** server: "https://site" or "" for this site. hello: { name, avatar, grownUp, token }. */
+    open(server, code, hello) {
+      this.close();
+      this.url = new URL(`/api/room/${encodeURIComponent(code)}`, server || location.origin).href.replace(/^http/, "ws");
+      this.memory = "boardbox.room." + code;
+      this.hello = hello;
+      this.tries = 0;
+      this.connect("connecting");
+    }
+
+    /** Leaves the room for good. */
+    close() {
+      clearTimeout(this.retry);
+      this.voice.leave();
+      const socket = this.socket;
+      this.drop();
+      if (socket) socket.close(BYE);
+      this.hello = null;
+    }
+
+    send(message) {
+      // Said again by itself after a reconnect.
+      if (message.t === "age" && this.hello) this.hello.grownUp = message.grownUp;
+      if (this.socket?.readyState !== WebSocket.OPEN) return false;
+      this.socket.send(JSON.stringify(message));
+      return true;
+    }
+
+    connect(state) {
+      this.onEvent({ t: "status", state, reason: 0 });
+      const socket = new WebSocket(this.url);
+      this.socket = socket;
+      this.watch(socket);
+      socket.onopen = () => {
+        // A guest who refreshes the page comes back as the same person.
+        this.send({ t: "hello", ...this.hello, ...recall(this.memory) });
+        this.pinger = setInterval(() => this.ping(), PING_MS);
+      };
+      socket.onmessage = (event) => {
+        if (socket !== this.socket) return;
+        clearTimeout(this.watchdog);
+        if (event.data !== "pong") this.receive(JSON.parse(event.data));
+      };
+      socket.onclose = (event) => {
+        if (socket === this.socket) this.lost(event.code);
+      };
+    }
+
+    receive(message) {
+      if (message.t === "welcome") {
+        this.tries = 0;
+        remember(this.memory, { id: message.id, secret: message.secret });
+        this.onEvent({ t: "status", state: "open", reason: 0 });
+        this.onEvent(message);
+        this.voice.back();
+      } else if (message.t.startsWith("voice-")) {
+        this.voice.receive(message);
+      } else {
+        this.onEvent(message);
+      }
+    }
+
+    ping() {
+      if (this.socket?.readyState !== WebSocket.OPEN) return;
+      this.socket.send("ping");
+      this.watch(this.socket);
+    }
+
+    /** A dead connection can look open for minutes: no answer in time counts as lost. */
+    watch(socket) {
+      clearTimeout(this.watchdog);
+      this.watchdog = setTimeout(() => {
+        if (socket !== this.socket) return;
+        socket.close();
+        this.lost(0);
+      }, PONG_LIMIT_MS);
+    }
+
+    lost(code) {
+      this.drop();
+      this.voice.pause();
+      if (code > BYE && code < 5000) {
+        this.voice.leave();
+        this.hello = null;
+        this.onEvent({ t: "status", state: "closed", reason: code });
+        return;
+      }
+      this.onEvent({ t: "status", state: "reconnecting", reason: code });
+      const wait = RETRY_MS[Math.min(this.tries++, RETRY_MS.length - 1)];
+      this.retry = setTimeout(() => this.connect("reconnecting"), wait * (0.75 + Math.random() / 2));
+    }
+
+    drop() {
+      clearInterval(this.pinger);
+      clearTimeout(this.watchdog);
+      this.socket = null;
+    }
+
+    /** The network is back or the tab is in front again: check now instead of waiting. */
+    wake() {
+      if (!this.hello) return;
+      if (this.socket) return this.ping();
+      clearTimeout(this.retry);
+      this.connect("reconnecting");
+    }
+  }
+
+  class Voice {
+    constructor(room) {
+      this.room = room;
+      this.state = "off";
+      /** The player asked to be in voice. Stays true through reconnects. */
+      this.wanted = false;
+      this.muted = true;
+      this.holdToTalk = false;
+      this.talkHeld = false;
+      this.attempt = 0;
+      this.tries = 0;
+      this.pc = null;
+      this.mic = null;
+      /** Player ID to the <audio> element playing them. */
+      this.players = new Map();
+      this.volumes = new Map();
+      this.work = Promise.resolve();
+      this.tapNeeded = false;
+      this.onTap = () => this.unblock();
+      // The key can come up while another window is in front, where nobody sees it.
+      addEventListener("blur", () => this.setHoldToTalk(this.holdToTalk, false));
+    }
+
+    /** Joins voice. Call it from a tap or click, or the browser may block sound until one. */
+    join(muted) {
+      if (this.wanted) return;
+      if (!window.RTCPeerConnection || !navigator.mediaDevices) return this.end("unsupported");
+      this.wanted = true;
+      this.muted = muted;
+      this.tries = 0;
+      this.audio ??= new AudioContext();
+      this.audio.resume().catch(() => {});
+      this.start();
+    }
+
+    leave() {
+      if (!this.wanted) return;
+      this.room.send({ t: "voice-leave" });
+      this.end("");
+    }
+
+    async setMuted(muted) {
+      this.muted = muted;
+      if (!this.wanted) return;
+      this.report();
+      await this.useMic();
+      this.tellMuted();
+    }
+
+    /** Push to talk: the microphone is open, but only sound made while the key is held is sent. */
+    setHoldToTalk(on, held) {
+      this.holdToTalk = on;
+      this.talkHeld = held;
+      this.gate();
+    }
+
+    /** 0 is silent for this listener only, 1 is as sent. iPhones only support those two. */
+    setVolume(id, volume) {
+      this.volumes.set(id, Math.max(0, Math.min(1, volume)));
+      const player = this.players.get(id);
+      if (player) this.applyVolume(id, player);
+    }
+
+    // ---- Connecting ----
+
+    back() {
+      if (this.wanted) this.start();
+    }
+
+    pause() {
+      if (!this.wanted) return;
+      this.hangUp();
+      this.set("joining");
+    }
+
+    async start() {
+      this.hangUp();
+      const attempt = ++this.attempt;
+      this.set("joining");
+      // May wait a long time for the player to answer the browser's question.
+      await this.useMic();
+      if (attempt !== this.attempt || !this.wanted) return;
+      this.limit = setTimeout(() => this.again(attempt), VOICE_LIMIT_MS);
+      this.room.send({ t: "voice-start", attempt });
+    }
+
+    again(attempt) {
+      if (attempt !== this.attempt || !this.wanted) return;
+      this.room.send({ t: "voice-leave" });
+      this.hangUp();
+      if (++this.tries >= VOICE_TRIES) return this.end("retry");
+      this.set("joining");
+      this.limit = setTimeout(() => this.start(), 500 * 2 ** this.tries);
+    }
+
+    receive(message) {
+      if (message.attempt !== this.attempt || !this.wanted) return;
+      if (message.t === "voice-gone") return this.unplug(message.id);
+      if (message.t === "voice-failed") return message.code === "retry" ? this.again(message.attempt) : this.end(message.code);
+      // One change to the call at a time, in the order they came.
+      const attempt = this.attempt;
+      this.work = this.work
+        .then(() => attempt === this.attempt && this.wanted && this.negotiate(message))
+        .catch((error) => {
+          console.warn("[BaseGame] Voice setup failed", error);
+          this.again(attempt);
+        });
+    }
+
+    async negotiate(message) {
+      const { attempt } = message;
+      if (message.t === "voice-go") {
+        const pc = new RTCPeerConnection({ iceServers: message.iceServers, bundlePolicy: "max-bundle" });
+        this.pc = pc;
+        pc.onconnectionstatechange = () => pc === this.pc && this.onConnection(pc, attempt);
+        this.sender = pc.addTransceiver(this.currentTrack(), { direction: "sendonly" });
+        await pc.setLocalDescription(await pc.createOffer());
+        await iceGathered(pc);
+        if (pc !== this.pc) return;
+        this.room.send({ t: "voice-publish", attempt, sdp: pc.localDescription.sdp, mid: this.sender.mid, muted: this.muted });
+      } else if (message.t === "voice-published") {
+        await this.pc.setRemoteDescription({ type: "answer", sdp: smallOpus(message.sdp) });
+      } else if (message.t === "voice-offer") {
+        const pc = this.pc;
+        await pc.setRemoteDescription({ type: "offer", sdp: message.sdp });
+        await pc.setLocalDescription(await pc.createAnswer());
+        if (pc !== this.pc) return;
+        this.room.send({ t: "voice-answer", attempt, sdp: pc.localDescription.sdp });
+        for (const { mid, id } of message.tracks) {
+          const track = pc.getTransceivers().find((transceiver) => transceiver.mid === mid)?.receiver.track;
+          if (track) this.plug(id, track);
+        }
+      }
+    }
+
+    onConnection(pc, attempt) {
+      clearTimeout(this.lostTimer);
+      if (pc.connectionState === "connected" && this.state !== "on") {
+        clearTimeout(this.limit);
+        this.tries = 0;
+        this.room.send({ t: "voice-ready", attempt });
+        this.set("on");
+        this.tellMuted();
+      } else if (pc.connectionState === "disconnected") {
+        this.lostTimer = setTimeout(() => this.again(attempt), LOST_LIMIT_MS);
+      } else if (pc.connectionState === "failed") {
+        this.again(attempt);
+      }
+    }
+
+    hangUp() {
+      clearTimeout(this.limit);
+      clearTimeout(this.lostTimer);
+      this.attempt++;
+      const pc = this.pc;
+      this.pc = null;
+      this.sender = null;
+      pc?.close();
+      for (const id of [...this.players.keys()]) this.unplug(id);
+    }
+
+    end(problem) {
+      this.wanted = false;
+      this.hangUp();
+      this.closeMic();
+      this.needTap(false);
+      if (navigator.audioSession) navigator.audioSession.type = "auto";
+      this.audio?.suspend().catch(() => {});
+      this.set("off", problem);
+    }
+
+    set(state, problem = "") {
+      this.state = state;
+      this.report(problem);
+    }
+
+    report(problem = "") {
+      this.room.onEvent({ t: "voice", state: this.state, muted: this.muted, problem });
+    }
+
+    tellMuted() {
+      if (this.state === "on") this.room.send({ t: "mute", on: this.muted });
+    }
+
+    // ---- The microphone. Open only while it is on, so the browser's recording mark tells the truth. ----
+
+    async useMic() {
+      if (this.muted) {
+        this.closeMic();
+      } else if (!this.mic) {
+        try {
+          const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+          if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+          const stream = await navigator.mediaDevices.getUserMedia({ audio });
+          // The player may have muted or left while the browser was asking.
+          if (this.muted || !this.wanted || this.mic) return stream.getTracks().forEach((track) => track.stop());
+          this.mic = stream.getAudioTracks()[0];
+          this.mic.onended = () => this.micLost();
+          this.gate();
+          this.listen(stream);
+          this.room.onEvent({ t: "mic", ok: true });
+        } catch (error) {
+          console.warn("[BaseGame] No microphone:", error.name);
+          return this.micLost();
+        }
+      }
+      await this.sender?.sender.replaceTrack(this.currentTrack()).catch(() => {});
+    }
+
+    /** Refused or unplugged: stay in voice and keep listening. */
+    micLost() {
+      this.muted = true;
+      this.closeMic();
+      this.sender?.sender.replaceTrack(this.currentTrack()).catch(() => {});
+      this.room.onEvent({ t: "mic", ok: false });
+      this.report();
+      this.tellMuted();
+    }
+
+    closeMic() {
+      clearInterval(this.meter);
+      this.meterSource?.disconnect();
+      this.meterSource = null;
+      this.setSpeaking(false);
+      if (!this.mic) return;
+      this.mic.onended = null;
+      this.mic.stop();
+      this.mic = null;
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    }
+
+    /**
+     * While muted, silence is sent: Cloudflare throws away a track that sends nothing for 30 seconds.
+     * It needs a source that plays zeros. With no source at all, Chrome sends no packets.
+     */
+    currentTrack() {
+      if (!this.silence) {
+        const output = this.audio.createMediaStreamDestination();
+        const zeros = this.audio.createConstantSource();
+        zeros.offset.value = 0;
+        zeros.connect(output);
+        zeros.start();
+        this.silence = output.stream.getAudioTracks()[0];
+      }
+      return this.mic ?? this.silence;
+    }
+
+    gate() {
+      if (this.mic) this.mic.enabled = !this.holdToTalk || this.talkHeld;
+    }
+
+    listen(stream) {
+      const analyser = this.audio.createAnalyser();
+      analyser.fftSize = 1024;
+      this.meterSource = this.audio.createMediaStreamSource(stream);
+      this.meterSource.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      let loudAt = -Infinity;
+      this.meter = setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const level = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+        const now = performance.now();
+        if (level > SPEAKING_LEVEL) loudAt = now;
+        this.setSpeaking(now - loudAt < SPEAKING_HOLD_MS);
+      }, 60);
+    }
+
+    setSpeaking(on) {
+      on = on && this.state === "on";
+      if (on === !!this.speaking) return;
+      this.speaking = on;
+      this.room.send({ t: "speaking", on });
+    }
+
+    // ---- Everyone else's sound ----
+
+    plug(id, track) {
+      this.unplug(id);
+      const player = document.createElement("audio");
+      player.autoplay = true;
+      player.setAttribute("playsinline", "");
+      player.dataset.voice = id;
+      player.srcObject = new MediaStream([track]);
+      this.applyVolume(id, player);
+      document.body.append(player);
+      this.players.set(id, player);
+      this.play(player);
+    }
+
+    unplug(id) {
+      const player = this.players.get(id);
+      if (!player) return;
+      this.players.delete(id);
+      player.srcObject = null;
+      player.remove();
+    }
+
+    applyVolume(id, player) {
+      const volume = this.volumes.get(id) ?? 1;
+      player.volume = volume;
+      player.muted = volume === 0;
+    }
+
+    play(player) {
+      return player.play().catch((error) => {
+        if (error.name === "NotAllowedError") this.needTap(true);
+      });
+    }
+
+    needTap(needed) {
+      if (needed === this.tapNeeded) return;
+      this.tapNeeded = needed;
+      const change = needed ? addEventListener : removeEventListener;
+      for (const type of ["pointerup", "keydown"]) change(type, this.onTap, true);
+      this.room.onEvent({ t: "tap", needed });
+    }
+
+    unblock() {
+      this.needTap(false);
+      this.audio?.resume().catch(() => {});
+      for (const player of this.players.values()) this.play(player);
+    }
+  }
+
+  // Some browsers block storage. Then a refresh simply makes a new guest.
+  function recall(key) {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function remember(key, value) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Nothing to do.
+    }
+  }
+
+  /** The server takes one complete offer, so wait until the browser has listed its addresses. */
+  function iceGathered(pc) {
+    return new Promise((resolve) => {
+      if (pc.iceGatheringState === "complete") return resolve();
+      setTimeout(resolve, ICE_LIMIT_MS);
+      pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && resolve());
+    });
+  }
+
+  /** Asks the browser to send voice at 32 kbps and almost nothing during silence. */
+  function smallOpus(sdp) {
+    const type = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)?.[1];
+    if (!type) return sdp;
+    const wish = "minptime=10;useinbandfec=1;usedtx=1;maxaveragebitrate=32000";
+    const line = new RegExp(`a=fmtp:${type} .*`);
+    if (line.test(sdp)) return sdp.replace(line, `a=fmtp:${type} ${wish}`);
+    return sdp.replace(new RegExp(`(a=rtpmap:${type} .*\r\n)`), `$1a=fmtp:${type} ${wish}\r\n`);
+  }
+
+  window.BoardBoxRoom = Room;
+})();

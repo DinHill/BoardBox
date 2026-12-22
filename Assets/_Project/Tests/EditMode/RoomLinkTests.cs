@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BaseGame.Core;
+using BaseGame.Core.Online;
+using BaseGame.Gameplay.Draft;
+using BaseGame.UI;
+using NUnit.Framework;
+
+namespace BaseGame.Tests
+{
+    public class RoomLinkTests
+    {
+        /// <summary>A connection that says only what a test tells it to.</summary>
+        private sealed class ScriptedTransport : IRoomTransport
+        {
+            private readonly Queue<string> inbox = new Queue<string>();
+            private Func<string> makeHello;
+
+            public List<string> Sent { get; } = new List<string>();
+            public bool IsOpen { get; private set; }
+            public string Hello => makeHello();
+
+            public void Open(string server, string code, Func<string> hello)
+            {
+                makeHello = hello;
+                IsOpen = true;
+            }
+
+            public void Send(string json) => Sent.Add(json);
+            public void Close() => IsOpen = false;
+            public bool TryRead(out string json) => inbox.TryDequeue(out json);
+            public void Arrive(string json) => inbox.Enqueue(json.Replace('\'', '"'));
+        }
+
+        private const string Welcome = "{'t':'welcome','id':'me','secret':'s1','people':[{'id':'an','name':'An','avatar':'cat','host':true,'voice':true,'muted':false},"
+            + "{'id':'me','name':'Lucky Fox','avatar':'fox','host':false,'voice':false,'muted':false}],'locked':false,'voice':true}";
+
+        private ScriptedTransport transport;
+        private RoomLink link;
+        private List<RoomMessage> lines;
+
+        [SetUp]
+        public void SetUp()
+        {
+            transport = new ScriptedTransport();
+            link = new RoomLink(transport, "http://localhost");
+            lines = new List<RoomMessage>();
+            link.OnMessage += lines.Add;
+            link.Open("KTM482", "Lucky Fox", "fox", true);
+        }
+
+        private void Arrive(params string[] messages)
+        {
+            foreach (string message in messages) transport.Arrive(message);
+            link.Tick(0f);
+        }
+
+        private void Enter() => Arrive("{'t':'status','state':'open','reason':0}", Welcome);
+
+        [Test]
+        public void Link_WelcomeFillsTheRoomWithoutJoinLines()
+        {
+            Enter();
+            Assert.AreEqual(RoomStatus.Open, link.Status);
+            Assert.AreEqual("me", link.YourId);
+            CollectionAssert.AreEqual(new[] { "An", "Lucky Fox" }, link.People.Select(p => p.name));
+            Assert.IsEmpty(lines);
+        }
+
+        [Test]
+        public void Link_HelloSaysWhoYouAreAndWhoYouWere()
+        {
+            StringAssert.Contains("\"name\":\"Lucky Fox\"", transport.Hello);
+            StringAssert.Contains("\"grownUp\":true", transport.Hello);
+            Enter();
+            StringAssert.Contains("\"id\":\"me\"", transport.Hello);
+            StringAssert.Contains("\"secret\":\"s1\"", transport.Hello);
+        }
+
+        [Test]
+        public void Link_ChatArrivesAsTextQuickOrHidden()
+        {
+            Enter();
+            Arrive("{'t':'chat','from':'an','text':'Chào cả nhà','phrase':-1,'hidden':false}",
+                "{'t':'chat','from':'an','text':'','phrase':12,'hidden':false}",
+                "{'t':'chat','from':'an','text':'','phrase':-1,'hidden':true}");
+            CollectionAssert.AreEqual(new[] { RoomMessageKind.Text, RoomMessageKind.Quick, RoomMessageKind.Hidden }, lines.Select(l => l.Kind));
+            Assert.AreEqual("Chào cả nhà", lines[0].Text);
+            Assert.AreEqual("laugh", UiText.EmoteOf(lines[1].Quick));
+            Assert.AreEqual(UiText.MessageHidden, UiText.LineOf(lines[2]));
+        }
+
+        [Test]
+        public void Link_SaysWhoCameLeftAndIsHost()
+        {
+            Enter();
+            Arrive("{'t':'person','person':{'id':'b','name':'Bình','avatar':'owl','host':false,'voice':false,'muted':false},'joined':true}",
+                "{'t':'left','id':'an','kicked':false}",
+                "{'t':'person','person':{'id':'me','name':'Lucky Fox','avatar':'fox','host':true,'voice':false,'muted':false},'joined':false}",
+                "{'t':'left','id':'b','kicked':true}");
+            CollectionAssert.AreEqual(new[] { "Bình joined", "An left", "You are the host now", "Bình was kicked" }, lines.Select(l => l.Text));
+            Assert.AreEqual(1, link.People.Count);
+        }
+
+        [Test]
+        public void Link_SendsOnlyWhileOpen()
+        {
+            link.SendText("too early");
+            Assert.IsEmpty(transport.Sent);
+            Enter();
+            link.SendText("  hi  ");
+            link.SendText("   ");
+            Assert.AreEqual(1, transport.Sent.Count);
+            StringAssert.Contains("\"text\":\"hi\"", transport.Sent[0]);
+        }
+
+        [Test]
+        public void Link_ClosedByTheServerSaysWhy()
+        {
+            var ends = new List<RoomEnd>();
+            link.OnEnded += ends.Add;
+            Enter();
+            Arrive("{'t':'status','state':'closed','reason':4003}");
+            CollectionAssert.AreEqual(new[] { RoomEnd.Kicked }, ends);
+            Assert.AreEqual(RoomStatus.Closed, link.Status);
+            Assert.IsEmpty(link.People);
+        }
+
+        [Test]
+        public void Link_NothingFromTheOldRoomIsReadAfterLeaving()
+        {
+            Enter();
+            transport.Arrive("{'t':'chat','from':'an','text':'late','phrase':-1,'hidden':false}");
+            link.Close();
+            Assert.IsFalse(transport.IsOpen);
+            link.Open("ABC234", "Lucky Fox", "fox", true);
+            link.Tick(0f);
+            Assert.IsEmpty(lines);
+        }
+
+        // ---- The age question ----
+
+        [TestCase(2012, AgeGroup.GrownUp)]
+        [TestCase(2013, AgeGroup.Under13)]
+        [TestCase(2020, AgeGroup.Under13)]
+        public void Age_TurningThirteenThisYearStillCountsAsUnder(int birthYear, AgeGroup expected) =>
+            Assert.AreEqual(expected, AgeAnswer.GroupOf(birthYear, 2026));
+
+        [TestCase(2027, false)]
+        [TestCase(2026, true)]
+        [TestCase(1906, true)]
+        [TestCase(1905, false)]
+        public void Age_ImpossibleYearsAreRefused(int birthYear, bool expected) =>
+            Assert.AreEqual(expected, AgeAnswer.IsPossible(birthYear, 2026));
+
+        // ---- Real people at the table ----
+
+        private static RoomPerson Person(string id, bool host = false) => new RoomPerson { id = id, name = id, avatar = "cat", host = host };
+
+        [Test]
+        public void Room_SyncKeepsYouAndBotsAndFollowsThePeople()
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.AddBot();
+            DraftPlayer you = room.You;
+
+            room.Sync(new[] { Person("an", true), Person("me") }, "me", false);
+            Assert.AreSame(you, room.ById("me"));
+            Assert.IsFalse(you.IsHost);
+            Assert.IsTrue(room.ById("an").IsHost);
+            Assert.AreEqual(3, room.Players.Count);
+            Assert.AreEqual(3, room.Players.Select(p => p.Seat).Distinct().Count());
+
+            room.Sync(new[] { Person("me", true) }, "me", true);
+            Assert.IsNull(room.ById("an"));
+            Assert.IsTrue(you.IsHost);
+            Assert.IsTrue(room.IsLocked);
+            Assert.AreEqual(2, room.Players.Count);
+        }
+
+        [Test]
+        public void Room_PeopleWithoutASeatWatchAndSitDownLater()
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "me", "fox", false);
+            List<RoomPerson> people = Enumerable.Range(0, 9).Select(i => Person("p" + i)).Prepend(Person("me", true)).ToList();
+            room.Sync(people, "me", false);
+            Assert.AreEqual(10, room.Players.Count);
+            Assert.AreEqual(2, room.Players.Count(p => p.Seat < 0));
+
+            people.RemoveAt(1);
+            room.Sync(people, "me", false);
+            Assert.AreEqual(1, room.Players.Count(p => p.Seat < 0));
+        }
+
+        [Test]
+        public void Quick_EveryNumberHasALineOrAnEmote()
+        {
+            Assert.AreEqual(12, UiText.QuickPhrases.Length);
+            Assert.AreEqual(12, UiText.Emotes.Length);
+            for (int quick = 0; quick <= UiText.LastCardQuick; quick++)
+            {
+                var message = new RoomMessage("me", string.Empty, RoomMessageKind.Quick, quick);
+                Assert.IsTrue(UiText.LineOf(message).Length > 0 || UiText.EmoteOf(quick) != null, "Quick chat " + quick);
+            }
+        }
+    }
+}

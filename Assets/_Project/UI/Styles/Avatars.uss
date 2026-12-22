@@ -1,0 +1,25 @@
+/* Generated from Avatars/: one class per picture. */
+.avatar-bear { background-image: url("../Avatars/avatar-bear.png"); }
+.avatar-cat { background-image: url("../Avatars/avatar-cat.png"); }
+.avatar-chicken { background-image: url("../Avatars/avatar-chicken.png"); }
+.avatar-cow { background-image: url("../Avatars/avatar-cow.png"); }
+.avatar-dog { background-image: url("../Avatars/avatar-dog.png"); }
+.avatar-duck { background-image: url("../Avatars/avatar-duck.png"); }
+.avatar-elephant { background-image: url("../Avatars/avatar-elephant.png"); }
+.avatar-fox { background-image: url("../Avatars/avatar-fox.png"); }
+.avatar-frog { background-image: url("../Avatars/avatar-frog.png"); }
+.avatar-hamster { background-image: url("../Avatars/avatar-hamster.png"); }
+.avatar-hedgehog { background-image: url("../Avatars/avatar-hedgehog.png"); }
+.avatar-koala { background-image: url("../Avatars/avatar-koala.png"); }
+.avatar-lion { background-image: url("../Avatars/avatar-lion.png"); }
+.avatar-monkey { background-image: url("../Avatars/avatar-monkey.png"); }
+.avatar-mouse { background-image: url("../Avatars/avatar-mouse.png"); }
+.avatar-octopus { background-image: url("../Avatars/avatar-octopus.png"); }
+.avatar-owl { background-image: url("../Avatars/avatar-owl.png"); }
+.avatar-panda { background-image: url("../Avatars/avatar-panda.png"); }
+.avatar-penguin { background-image: url("../Avatars/avatar-penguin.png"); }
+.avatar-pig { background-image: url("../Avatars/avatar-pig.png"); }
+.avatar-rabbit { background-image: url("../Avatars/avatar-rabbit.png"); }
+.avatar-tiger { background-image: url("../Avatars/avatar-tiger.png"); }
+.avatar-turtle { background-image: url("../Avatars/avatar-turtle.png"); }
+.avatar-wolf { background-image: url("../Avatars/avatar-wolf.png"); }

@@ -1,9 +1,11 @@
 # Game Brief: Board Box
 
-> Status: pre-production (2026-12-22): packages and the web build are set up; nothing playable yet. This brief is
-> the short version. The full design is the GDD Google Doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit)), written
-> before anything is built; the numbers will live in a balance sheet (Google Sheet) once a game needs them.
+> Status: ready for production (2026-12-22), the UI draft is next. Research done; packages and a first web build
+> script are in. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.1, eight
+> tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Technology,
+> Implementation plan). Every number is in the
+> [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
 
 ## In your words
 
@@ -11,30 +13,58 @@ A box of classic board and card games played online with friends, in the browser
 opens a room and shares its code or link; everyone in the room plays, chats and talks together. No install, no
 account, nothing kept after the session.
 
+It is also a portfolio project: it shows multiplayer, live chat and voice, performance and running a web game, so it
+must be easy to try alone (**Play now** starts Last Card against bots) and show its engineering (a stats panel and a
+How it's made page).
+
 ## Games
 
 | Game | Family | Players | Notes |
 |---|---|---|---|
-| Card game (name to choose) | Shedding cards, the UNO family (Crazy Eights) | 2 to 8 | House rules as host switches |
-| Race game (name to choose) | Ludo, Cờ cá ngựa | 2 to 4 | Cờ cá ngựa rules as an option |
-| Property game (name to choose) | The Monopoly family, Cờ tỷ phú | 2 to 6 | Timed mode by default; numbers in the balance sheet |
+| **Last Card** | Shedding card game | 2 to 8 | 108-card deck; One round or a Points race to 500; house rules Stacking (on), Mix, Double play, Draw until play, 7-0, Jump-in, No challenge; "Last card!" and Catch buttons |
+| **Home Stretch** | Race game | 2 to 4 | One 15 by 15 board, 52-square track, home column H1 to H6; the host picks International (default) or Vietnamese rules every game (Vietnamese: leave on 1 or 6, no passing, exact-number climb one step at a time) |
+| **Billion Street** | Property game, Vietnamese mobile style | 2 to 4 | Vietnam Journey board of 32 tiles (Hanoi, Saigon, Ha Long Bay and others); Lunar New Year Festival, Deserted Island, Travel; buyouts; instant wins; Quick (20 rounds) or Classic (30 rounds, 25 minutes) |
 
-Rules are free to use; the commercial names, card designs and board art are not. Every game gets its own name and art.
+English everywhere, including place and rule names. Rules are free to use; the UNO, Monopoly and Ludo King names,
+card designs and board art are not. All three names still need a trademark search before launch.
+
+## Look
+
+Warm tabletop: a green felt table in a wooden frame, cream cards and paper, gold accents. Palette, fonts,
+components, layouts and motion are in the doc's Style guide tab.
+
+## Rooms
+
+6-character codes (`ABC-234`, no look-alike letters), links `/r/CODE`, nickname and avatar only (remembered on the
+device, with Forget me), bots in empty seats and in place of dropped players (seat held 120 s), host migration,
+rematch in the same room. Turn speeds Relaxed / Normal / Fast / Off.
+
+## Chat, voice and safety
+
+Board Box's own system. A room server on Cloudflare (one Durable Object per room) carries text and quick chat, applies
+the profanity filter, and lets players into one opt-in group voice call per room. Our own browser code runs the call
+and Cloudflare Realtime forwards the audio. Self-hosted LiveKit is the fallback if iPhone tests fail. A
+birth-year question before voice or free text; under 13 gets quick chat only.
 
 ## Platform and tech
 
-- **Web only**, one build for phone and desktop browsers, 2D, English. Deployed to Board Box's own website (not itch.io).
-- Unity 6.6, Netcode for GameObjects 2.14 (the room host's tab is the authority), Multiplayer Services 2.6
-  (Sessions: room code, player list, host migration) over Relay with secure WebSockets, anonymous Unity
-  Authentication (one profile per tab), Vivox 16.13 for voice, text chat over the game's own connection.
+- **Web only, landscape**, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
+- Unity 6.6, WebGL 2. Netcode for GameObjects 2.14 custom messages (the room host's tab runs the rules), Multiplayer
+  Services 2.6 sessions over Relay with secure WebSockets, anonymous Unity Authentication (one per tab).
+- Pure rules engines in a `BaseGame.Rules` assembly with no Unity references, covered by EditMode tests.
+- **Own website on Cloudflare Workers** (static assets plus the room server for chat and voice), on its
+  free address until a domain is bought. GitHub Actions:
+  test, build, deploy; version branches get preview addresses.
+- Budgets: under 20 MB first download, under 300 MB memory on an iPhone, game traffic under 1.2 KB per second per
+  player on average (Unity Relay's free allowance). Voice stops itself at 90% of Cloudflare's free 1,000 GB a month.
 - Web build: **Tools > BaseGame > Build Web** or `commands.build` in `project.yaml`, to `Builds/Web`.
 
 ## Pillars
 
 - Seconds to the table: a link or code goes straight to the room.
 - Together, not alone: chat and voice in every game, free.
-- Familiar rules, house rules as options.
-- Phone first.
+- Familiar rules, house rules and Vietnamese rules as options.
+- Short sessions: every game has a quick mode.
 
 ## Out of scope
 
@@ -42,9 +72,11 @@ Accounts, saves across devices, video calls, native mobile apps, itch.io.
 
 ## Build order
 
-1. **0.0.1 Foundation:** web build, home screen, create and join a room, room screen, text chat, a voice test on
-   real phones, first deploy to the website. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2:** the card game.
-3. **0.0.3:** the race game.
-4. **0.0.4:** the property game, with its balance sheet.
-5. **0.1:** polish and public launch.
+The doc's Implementation plan tab has the tasks, "done when" list and evidence for each phase.
+
+1. **0.0.1 Foundation:** a UI draft checked in Unity first, then the voice and chat test page, web build and website,
+   rooms by code or link, chat and the age question, voice, host migration spike. Checklist: `production/todo-0.0.1.md`.
+2. **0.0.2 Last Card:** the first complete game on the live website, with Play now against bots.
+3. **0.0.3 Home Stretch:** both rule sets.
+4. **0.0.4 Billion Street:** with a balance pass from bot games.
+5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.

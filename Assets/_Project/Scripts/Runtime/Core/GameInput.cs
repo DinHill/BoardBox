@@ -60,6 +60,9 @@ namespace BaseGame.Core
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
 
+        /// <summary>V is held down: push to talk.</summary>
+        public static bool TalkHeld => Keyboard.current != null && Keyboard.current.vKey.isPressed;
+
         /// <summary>
         /// Picks choice <paramref name="index"/> (0-based): number keys 1–9 or the numpad.
         /// With <paramref name="includeGamepad"/>, choices 0, 1 and 2 are also West, North and East.

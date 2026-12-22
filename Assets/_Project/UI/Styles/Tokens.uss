@@ -1,0 +1,27 @@
+/* The Style guide's tokens. UiPalette.cs repeats the few that code draws with: keep them the same. */
+:root {
+    --felt: #1F5F4A;
+    --felt-dark: #174A3A;
+    --felt-light: #2A7A5F;
+    --wood: #8B5A3C;
+    --wood-dark: #6B4329;
+    --cream: #FFF6E5;
+    --cream-shade: #F1E4CC;
+    --cream-edge: #D9C6A4;
+    --ink: #1E2430;
+    --ink-soft: #5A6170;
+    --gold: #F2B632;
+    --gold-dark: #C98F12;
+    --red: #E5484D;
+    --blue: #2F7DE1;
+    --green: #2FA84F;
+    --danger: #C2373C;
+    --danger-dark: #96252A;
+    --success: #23803C;
+
+    --title-font: url("../Fonts/Baloo2-Bold.ttf");
+    --display-font: url("../Fonts/Baloo2-ExtraBold.ttf");
+    --text-font: url("../Fonts/Nunito-Regular.ttf");
+    --bold-font: url("../Fonts/Nunito-Bold.ttf");
+    --heavy-font: url("../Fonts/Nunito-ExtraBold.ttf");
+}

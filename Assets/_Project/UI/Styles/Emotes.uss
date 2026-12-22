@@ -1,0 +1,13 @@
+/* The 12 quick emotes. Pictures: Noto Emoji, see UI/Emotes/NotoEmoji-LICENSE.txt. */
+.emote-angry { background-image: url("../Emotes/emote-angry.png"); }
+.emote-clap { background-image: url("../Emotes/emote-clap.png"); }
+.emote-cool { background-image: url("../Emotes/emote-cool.png"); }
+.emote-cry { background-image: url("../Emotes/emote-cry.png"); }
+.emote-laugh { background-image: url("../Emotes/emote-laugh.png"); }
+.emote-love { background-image: url("../Emotes/emote-love.png"); }
+.emote-party { background-image: url("../Emotes/emote-party.png"); }
+.emote-sleep { background-image: url("../Emotes/emote-sleep.png"); }
+.emote-think { background-image: url("../Emotes/emote-think.png"); }
+.emote-thumbs-down { background-image: url("../Emotes/emote-thumbs-down.png"); }
+.emote-thumbs-up { background-image: url("../Emotes/emote-thumbs-up.png"); }
+.emote-wow { background-image: url("../Emotes/emote-wow.png"); }

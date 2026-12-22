@@ -1,0 +1,159 @@
+// Real voice between Chrome tabs. Chrome's pretend microphone beeps once a second, so sound that arrives can be measured.
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { chromium } from "playwright-core";
+import { startServer } from "../tools/server.mjs";
+
+let server;
+let browser;
+before(async () => {
+  server = await startServer({ forceLocal: true, persist: false });
+  browser = await chromium.launch({
+    channel: "chrome",
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=user-gesture-required"],
+  });
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+async function enter(room, name, prepare) {
+  const page = await (await browser.newContext()).newPage();
+  if (prepare) await page.addInitScript(prepare);
+  await page.goto(server.url + "/voice-test.html");
+  await page.fill("#code", room);
+  await page.fill("#name", name);
+  await page.click("#enter button");
+  await page.waitForFunction(() => document.getElementById("status").textContent === "open");
+  return page;
+}
+
+async function join(page) {
+  await page.click("#join");
+  await voiceIs(page, "on");
+}
+
+const voiceIs = (page, state) => page.waitForFunction((s) => document.getElementById("voice").textContent === s, state, { timeout: 10_000 });
+const hears = (page, count) => page.waitForFunction((n) => document.querySelectorAll("audio").length === n, count, { timeout: 10_000 });
+
+/** How much sound each live incoming voice brought during `ms`. */
+async function soundIn(page, ms = 1500) {
+  const read = () =>
+    page.evaluate(async () => {
+      const stats = [...(await window.room.voice.pc.getStats()).values()];
+      return Object.fromEntries(stats.filter((s) => s.type === "inbound-rtp").map((s) => [s.mid, { energy: s.totalAudioEnergy ?? 0, packets: s.packetsReceived }]));
+    });
+  const first = await read();
+  await page.waitForTimeout(ms);
+  const second = await read();
+  return Object.keys(second).map((mid) => ({
+    energy: second[mid].energy - (first[mid]?.energy ?? 0),
+    packets: second[mid].packets - (first[mid]?.packets ?? 0),
+  }));
+}
+
+// Every test has its own room, so they run side by side.
+describe("voice", { concurrency: true }, () => {
+  test("three people hear each other; mute, leave and reconnect work", async () => {
+    const pages = await Promise.all(["An", "Binh", "Chi"].map((name) => enter("VOICE1", name)));
+    await Promise.all(pages.map(join));
+    await Promise.all(pages.map((page) => hears(page, 2)));
+    for (const voices of await Promise.all(pages.map((page) => soundIn(page)))) {
+      assert.equal(voices.length, 2);
+      for (const voice of voices) assert.ok(voice.energy > 1e-4, "sound arrives: " + JSON.stringify(voice));
+    }
+    const [an, binh, chi] = pages;
+    await binh.waitForSelector("li.speaking", { timeout: 5000 });
+
+    // Muted: silence arrives, the track stays alive, and the microphone is closed.
+    await an.click("#mute");
+    await binh.waitForFunction(() => document.getElementById("people").textContent.includes("muted"));
+    await binh.waitForTimeout(1500); // the last beep fades out first
+    const quiet = (await soundIn(binh)).sort((a, b) => a.energy - b.energy);
+    assert.ok(quiet[0].energy < 1e-6, "muted is silent: " + JSON.stringify(quiet));
+    assert.ok(quiet[0].packets > 0, "muted still sends something");
+    assert.ok(quiet[1].energy > 1e-4, "the other voice goes on");
+    assert.equal(await an.evaluate(() => window.room.voice.mic), null);
+    await an.click("#mute");
+    await an.waitForFunction(() => !!window.room.voice.mic);
+    await binh.waitForTimeout(500);
+    for (const voice of await soundIn(binh)) assert.ok(voice.energy > 1e-4, "unmuted again: " + JSON.stringify(voice));
+
+    // Push to talk: nothing is sent until the key is held.
+    await an.evaluate(() => window.room.voice.setHoldToTalk(true, false));
+    await binh.waitForTimeout(1500); // the last beep fades out first
+    const held = await soundIn(binh);
+    assert.ok(held.some((voice) => voice.energy < 1e-6), "not held: silent: " + JSON.stringify(held));
+    await an.evaluate(() => window.room.voice.setHoldToTalk(true, true));
+    await binh.waitForTimeout(500);
+    assert.ok((await soundIn(binh)).every((voice) => voice.energy > 1e-4), "held: heard");
+
+    await chi.click("#leave");
+    await Promise.all([hears(an, 1), hears(binh, 1), hears(chi, 0), voiceIs(chi, "off")]);
+    await join(chi);
+    await Promise.all(pages.map((page) => hears(page, 2)));
+
+    // The connection drops for a moment: everyone ends up hearing everyone again.
+    await an.evaluate(() => window.room.socket.close());
+    await voiceIs(an, "joining");
+    await voiceIs(an, "on");
+    await Promise.all(pages.map((page) => hears(page, 2)));
+    await an.waitForTimeout(500);
+    const again = (await soundIn(binh)).filter((voice) => voice.packets > 0);
+    assert.equal(again.length, 2);
+    for (const voice of again) assert.ok(voice.energy > 1e-4, "after reconnect: " + JSON.stringify(voice));
+    await Promise.all(pages.map((page) => page.context().close()));
+  });
+
+  test("a refused microphone still lets you listen", async () => {
+    const an = await enter("VOICE2", "An");
+    await join(an);
+    const binh = await enter("VOICE2", "Binh", () => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException("No", "NotAllowedError");
+      };
+    });
+    await join(binh);
+    await hears(binh, 1);
+    assert.match(await binh.textContent("#log"), /needs the microphone/);
+    assert.equal(await binh.textContent("#mute"), "Unmute");
+    const [voice] = await soundIn(binh);
+    assert.ok(voice.energy > 1e-4);
+    await Promise.all([an, binh].map((page) => page.context().close()));
+  });
+
+  test("sound the browser blocked starts with one tap", async () => {
+    const an = await enter("VOICE3", "An");
+    await join(an);
+    // Blocked the way a browser does it, for a player who joined without a tap.
+    const binh = await enter("VOICE3", "Binh", () => {
+      const play = HTMLMediaElement.prototype.play;
+      let tapped = false;
+      addEventListener("pointerdown", (event) => (tapped ||= event.target.id === "log"), true);
+      HTMLMediaElement.prototype.play = function () {
+        return tapped ? play.call(this) : Promise.reject(new DOMException("No", "NotAllowedError"));
+      };
+    });
+    await binh.evaluate(() => window.room.voice.join(true));
+    await binh.waitForFunction(() => document.getElementById("note").textContent.includes("Tap"));
+    await binh.click("#log");
+    await binh.waitForFunction(() => document.getElementById("note").textContent === "");
+    assert.equal(await binh.evaluate(() => window.room.voice.tapNeeded), false);
+    await Promise.all([an, binh].map((page) => page.context().close()));
+  });
+
+  test("the ninth talker is told voice is full, and others can take a free place", async () => {
+    const pages = await Promise.all(Array.from({ length: 9 }, (_, i) => enter("VOICE4", "P" + i)));
+    for (const page of pages.slice(0, 8)) await page.click("#join");
+    await Promise.all(pages.slice(0, 8).map((page) => voiceIs(page, "on")));
+    await Promise.all(pages.slice(0, 8).map((page) => hears(page, 7)));
+    await pages[8].click("#join");
+    await pages[8].waitForFunction(() => document.getElementById("note").textContent === "Voice is full.");
+    await pages[0].click("#leave");
+    await hears(pages[1], 6);
+    await join(pages[8]);
+    await Promise.all(pages.slice(1).map((page) => hears(page, 7)));
+    await Promise.all(pages.map((page) => page.context().close()));
+  });
+});

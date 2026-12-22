@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement class="panel side-panel">
+        <ui:VisualElement class="row side-panel__header">
+            <bb:SegmentedChoice name="tabs" class="grow" />
+            <ui:Button name="close" class="icon-button" tooltip="Close"><ui:VisualElement class="icon icon-x" /></ui:Button>
+        </ui:VisualElement>
+        <ui:VisualElement name="chat-page" class="grow">
+            <ui:ScrollView name="messages" class="grow side-panel__messages" horizontal-scroller-visibility="Hidden" />
+            <ui:VisualElement class="row side-panel__quick">
+                <ui:Button name="quick-switch" class="quick-switch" tooltip="Emotes"><ui:VisualElement name="quick-icon" class="quick-switch__icon emote-laugh" /></ui:Button>
+                <ui:ScrollView name="phrases" mode="Horizontal" class="grow side-panel__phrases" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+                <ui:ScrollView name="emotes" mode="Horizontal" class="grow side-panel__phrases" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+            </ui:VisualElement>
+            <ui:Label name="chat-status" class="side-panel__status" />
+            <ui:VisualElement name="entry-row" class="row side-panel__entry">
+                <ui:Button name="ask-age" text="Say something" class="grow entry-ask" />
+                <ui:TextField name="entry" max-length="200" class="input grow" />
+                <ui:Button name="send" class="icon-button icon-button--gold" tooltip="Send"><ui:VisualElement class="icon icon-paper-plane-right" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="voice-page" class="grow">
+            <ui:ScrollView name="people" class="grow side-panel__people" horizontal-scroller-visibility="Hidden" />
+            <ui:VisualElement name="voice-row" class="row side-panel__entry">
+                <ui:Button name="voice-main" text="Join voice" class="btn btn--primary grow" />
+                <ui:Button name="voice-leave" class="icon-button icon-button--danger" tooltip="Leave voice"><ui:VisualElement class="icon icon-phone-disconnect" /></ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

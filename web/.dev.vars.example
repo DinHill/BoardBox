@@ -1,0 +1,7 @@
+# Copy to .dev.vars to use Cloudflare's real voice service on your own PC. .dev.vars is never committed.
+# Without it, `npm start` uses the local stand-in and needs no account.
+REALTIME_APP_ID=
+REALTIME_APP_SECRET=
+# Optional: helps people on strict networks (a TURN key from the same Realtime page).
+TURN_KEY_ID=
+TURN_KEY_SECRET=

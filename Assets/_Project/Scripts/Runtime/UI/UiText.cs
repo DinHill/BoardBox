@@ -1,0 +1,128 @@
+using BaseGame.Core;
+using BaseGame.Gameplay.Draft;
+
+namespace BaseGame.UI
+{
+    /// <summary>
+    /// Player-facing text that code sets, in one place. It moves to string tables, with the text in
+    /// the UXML files, when the Localization package is added.
+    /// </summary>
+    public static class UiText
+    {
+        public const string VoiceJoined = "You're in voice. Your microphone is on";
+        public const string VoiceJoinedMuted = "You're in voice, muted. Tap the microphone to talk";
+        public const string VoiceLeft = "You left voice";
+        public const string TapToHear = "Tap anywhere to hear voice";
+        public const string ChatReconnecting = "Chat is reconnecting...";
+        public const string MessageHidden = "Message hidden";
+        public const string AgeTitle = "What year were you born?";
+        public const string AgeText = "This decides which kinds of chat you can use. The year itself is never sent or saved.";
+        public const string AgeUnder13 = "You can use quick chat and emotes";
+        public const string OnlyHost = "Only the host can do that";
+        public const string PlayTogetherLater = "Playing together comes with the next step. Chat and voice work now.";
+        public const string RoomEnded = "You're out of the room";
+        public const string VoiceMuted = "You're muted";
+        public const string VoiceUnmuted = "Your microphone is on";
+        public const string CodeCopied = "Room code copied";
+        public const string LinkCopied = "Invite link copied";
+        public const string NoRoom = "No room with that code. Check the letters and try again.";
+        public const string TableFull = "The table is full";
+        public const string YourTurn = "Your turn";
+        public const string PickColour = "Pick a colour";
+        public const string NotYourTurn = "Wait for your turn";
+        public const string NoMatch = "That card does not match the pile";
+        public const string LastCard = "Last card!";
+        public const string InviteLink = "https://example.com/r/";
+        public const string LeaveTitle = "Leave the room?";
+        public const string LeaveText = "Your seat is freed for someone else.";
+        public const string ForgetTitle = "Forget me?";
+        public const string ForgetText = "This clears your name, avatar and settings from this device.";
+        public const string Forgotten = "Forgotten. You start fresh next time.";
+        public const string TableLater = "'s table comes in its own version. Last Card is ready to try.";
+
+        public static readonly string[] QuickPhrases =
+        {
+            "Hi!", "Good game!", "Your turn!", "Nice move!", "Oops!", "Hurry up!", "Thanks!", "Sorry!", "Well played!", "One more?", "Be right back", "Wait for me!"
+        };
+
+        /// <summary>The emotes' picture names. They follow the phrases in quick chat numbers.</summary>
+        public static readonly string[] Emotes =
+        {
+            "laugh", "wow", "cool", "cry", "angry", "love", "clap", "think", "party", "sleep", "thumbs-up", "thumbs-down"
+        };
+
+        /// <summary>The quick chat number the Last card button sends.</summary>
+        public static int LastCardQuick => QuickPhrases.Length + Emotes.Length;
+
+        public static readonly string[] Avatars =
+        {
+            "fox", "cat", "dog", "panda", "owl", "frog", "bear", "rabbit", "turtle", "duck", "elephant", "tiger",
+            "lion", "koala", "monkey", "pig", "cow", "chicken", "penguin", "wolf", "mouse", "hamster", "octopus", "hedgehog"
+        };
+
+        public static readonly string[] NameAdjectives = { "Lucky", "Sleepy", "Brave", "Clever", "Jolly", "Quiet", "Speedy", "Sunny" };
+
+        public static string GameName(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch => "Home Stretch",
+            BoardGame.BillionStreet => "Billion Street",
+            _ => "Last Card"
+        };
+
+        public static string GameLine(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch => "2 to 4 players, 15 to 35 min",
+            BoardGame.BillionStreet => "2 to 4 players, 20 to 30 min",
+            _ => "2 to 8 players, 5 to 15 min"
+        };
+
+        /// <summary>The emote for a quick chat number, or null when it is a phrase.</summary>
+        public static string EmoteOf(int quick)
+        {
+            int emote = quick - QuickPhrases.Length;
+            return emote >= 0 && emote < Emotes.Length ? Emotes[emote] : null;
+        }
+
+        /// <summary>What a chat line says. Empty for emotes.</summary>
+        public static string LineOf(RoomMessage message) => message.Kind switch
+        {
+            RoomMessageKind.Hidden => MessageHidden,
+            RoomMessageKind.Quick when message.Quick >= 0 && message.Quick < QuickPhrases.Length => QuickPhrases[message.Quick],
+            RoomMessageKind.Quick when message.Quick == LastCardQuick => LastCard,
+            RoomMessageKind.Quick => string.Empty,
+            _ => message.Text
+        };
+
+        public static string Notice(ChatNotice notice) => notice switch
+        {
+            ChatNotice.TooFast => "Slow down a little",
+            ChatNotice.Shortened => "Your message was too long, so it was cut",
+            _ => "Answer the age question to chat"
+        };
+
+        public static string Problem(VoiceProblem problem) => problem switch
+        {
+            VoiceProblem.NoMicrophone => "Board Box needs the microphone for voice. You can still listen.",
+            VoiceProblem.Full => "Voice is full: 8 people can talk at once",
+            VoiceProblem.NotSetUp => "Voice is not set up on this server. Chat still works.",
+            VoiceProblem.ClosedThisMonth => "Voice is closed for the rest of this month. Chat still works.",
+            VoiceProblem.NotSupported => "Voice only works in the browser version",
+            VoiceProblem.NeedsAge => "Answer the age question to use voice",
+            _ => "Voice isn't working right now. Chat still works."
+        };
+
+        public static string Ended(RoomEnd reason) => reason switch
+        {
+            RoomEnd.OpenedElsewhere => "You opened this room in another tab or window.",
+            RoomEnd.Kicked => "The host removed you. You can come back in 10 minutes.",
+            RoomEnd.Full => "This room is full.",
+            RoomEnd.Locked => "The host locked this room.",
+            RoomEnd.SignIn => "Your sign-in did not work. Refresh the page and try again.",
+            _ => "Something went wrong with the connection. Join again with the room code."
+        };
+
+        public static string TurnOf(string name) => name + "'s turn";
+        public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";
+        public static string Wins(string name, bool isYou) => isYou ? "You win!" : name + " wins!";
+    }
+}

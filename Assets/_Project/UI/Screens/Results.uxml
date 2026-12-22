@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement class="screen results">
+        <ui:Label name="winner" class="display results__winner" />
+        <ui:VisualElement class="panel results__panel"><ui:ScrollView name="places" class="fit " horizontal-scroller-visibility="Hidden" /></ui:VisualElement>
+        <ui:VisualElement class="row">
+            <ui:Button name="leave" text="Leave" class="btn btn--danger" />
+            <ui:Button name="change" text="Change game" class="btn btn--secondary" />
+            <ui:Button name="rematch" text="Rematch" class="btn btn--primary btn--wide" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

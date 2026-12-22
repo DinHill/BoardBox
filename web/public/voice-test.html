@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board Box voice test</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+  button, input { font: inherit; padding: 8px 12px; margin: 4px 4px 4px 0; }
+  li.speaking { font-weight: 700; color: #16794c; }
+  #log { height: 220px; overflow: auto; border: 1px solid #bbb; padding: 8px; overflow-wrap: anywhere; }
+</style>
+<h1>Voice test</h1>
+<p>Open this page twice, or on two devices, with the same room code. Use headphones when both are in one room.</p>
+<form id="enter">
+  <input id="code" aria-label="Room code" value="TEST22" size="8">
+  <input id="name" aria-label="Your name" value="Tester" size="12">
+  <button>Enter</button>
+</form>
+<p>Room: <b id="status">not connected</b>. Voice: <b id="voice">off</b>. <span id="note"></span></p>
+<p>
+  <button id="join">Join voice</button>
+  <button id="mute">Mute</button>
+  <button id="leave">Leave voice</button>
+</p>
+<ul id="people"></ul>
+<div id="log" aria-live="polite"></div>
+<form id="chat"><input id="line" aria-label="Message" size="36"><button>Send</button></form>
+<script src="room-client.js"></script>
+<script>
+  const el = (id) => document.getElementById(id);
+  const people = new Map();
+  const problems = {
+    age: "Voice needs the age answer.", full: "Voice is full.", off: "Voice is not set up on this server.",
+    budget: "Voice is closed for this month.", retry: "Voice isn't working right now. Chat still works.",
+    unsupported: "This browser can't do voice.",
+  };
+  let muted = false;
+
+  const room = new BoardBoxRoom((event) => {
+    if (event.t === "status") el("status").textContent = event.state + (event.reason ? ` (${event.reason})` : "");
+    if (event.t === "welcome") { people.clear(); event.people.forEach((p) => people.set(p.id, p)); draw(); }
+    if (event.t === "person") { people.set(event.person.id, event.person); if (event.joined) say(`${event.person.name} joined.`); draw(); }
+    if (event.t === "left") { say(`${people.get(event.id)?.name} left.`); people.delete(event.id); draw(); }
+    if (event.t === "speaking") document.querySelector(`[data-id="${event.id}"]`)?.classList.toggle("speaking", event.on);
+    if (event.t === "chat") say(`${people.get(event.from)?.name}: ${event.hidden ? "Message hidden" : event.text || "quick phrase " + event.phrase}`);
+    if (event.t === "notice") say({ slow: "Slow down a little.", cut: "Your message was cut.", age: "Chat needs the age answer." }[event.code]);
+    if (event.t === "voice") {
+      muted = event.muted;
+      el("voice").textContent = event.state;
+      el("mute").textContent = muted ? "Unmute" : "Mute";
+      el("note").textContent = problems[event.problem] ?? "";
+    }
+    if (event.t === "mic" && !event.ok) say("Board Box needs the microphone for voice. You can still listen.");
+    if (event.t === "tap") el("note").textContent = event.needed ? "Tap anywhere to hear voice." : "";
+  });
+  window.room = room;
+
+  function say(text) {
+    const line = document.createElement("div");
+    line.textContent = text;
+    el("log").append(line);
+    el("log").scrollTop = el("log").scrollHeight;
+  }
+
+  function draw() {
+    el("people").replaceChildren(...[...people.values()].map((person) => {
+      const row = document.createElement("li");
+      row.dataset.id = person.id;
+      row.textContent = person.name + (person.host ? " (host)" : "") + (person.voice ? (person.muted ? ", in voice, muted" : ", in voice") : "");
+      return row;
+    }));
+  }
+
+  el("enter").onsubmit = (event) => {
+    event.preventDefault();
+    room.open("", el("code").value, { name: el("name").value, avatar: "fox", grownUp: true });
+  };
+  el("chat").onsubmit = (event) => {
+    event.preventDefault();
+    room.send({ t: "chat", text: el("line").value });
+    el("line").value = "";
+  };
+  el("join").onclick = () => room.voice.join(false);
+  el("mute").onclick = () => room.voice.setMuted(!muted);
+  el("leave").onclick = () => room.voice.leave();
+</script>
+</html>

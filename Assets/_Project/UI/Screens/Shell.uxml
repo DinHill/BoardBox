@@ -1,0 +1,41 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="felt" class="felt">
+        <ui:VisualElement name="stage" class="stage">
+            <ui:VisualElement name="top-bar" class="top-bar">
+                <ui:VisualElement class="top-bar__side">
+                    <ui:Label name="code" class="top-bar__code" />
+                    <ui:Button name="copy" class="icon-button icon-button--bar" tooltip="Copy code"><ui:VisualElement class="icon icon-copy" /></ui:Button>
+                    <ui:Button name="invite" class="icon-button icon-button--bar" tooltip="Invite"><ui:VisualElement class="icon icon-share-network" /></ui:Button>
+                </ui:VisualElement>
+                <ui:Label name="title" class="top-bar__title" />
+                <ui:VisualElement class="top-bar__side top-bar__side--right">
+                    <ui:Button name="voice" class="icon-button" tooltip="Voice"><ui:VisualElement name="voice-icon" class="icon icon-phone-call" /></ui:Button>
+                    <ui:Button name="chat" class="icon-button" tooltip="Chat"><ui:VisualElement class="icon icon-chat-circle-dots" /><ui:Label name="unread" class="badge" /></ui:Button>
+                    <ui:Button name="settings-button" class="icon-button" tooltip="Settings"><ui:VisualElement class="icon icon-gear" /></ui:Button>
+                    <ui:Button name="leave" class="icon-button" tooltip="Leave"><ui:VisualElement class="icon icon-sign-out" /></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="body" class="body">
+                <ui:VisualElement name="screens" class="screens" />
+                <ui:VisualElement name="side" class="side" />
+            </ui:VisualElement>
+            <ui:VisualElement name="settings" class="veil" />
+            <ui:VisualElement name="dialog" class="veil">
+                <ui:VisualElement class="panel dialog">
+                    <ui:Label name="dialog-title" class="h2" />
+                    <ui:Label name="dialog-text" class="body-text" />
+                    <ui:VisualElement name="dialog-content" class="dialog__content" />
+                    <ui:VisualElement class="dialog__buttons">
+                        <ui:Button name="dialog-secondary" class="btn btn--secondary" />
+                        <ui:Button name="dialog-primary" class="btn btn--primary" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="toast" class="toast" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="rotate" class="rotate">
+            <ui:VisualElement class="icon icon-device-rotate rotate__icon" />
+            <ui:Label text="Turn your phone sideways to play" class="h2 on-felt" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

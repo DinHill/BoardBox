@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement class="screen name">
+        <ui:VisualElement class="panel name__panel">
+            <ui:Label text="Who's playing?" class="h1" />
+            <ui:VisualElement class="row name__row">
+                <bb:AvatarView name="preview" class="name__preview" />
+                <ui:VisualElement class="grow">
+                    <ui:Label text="Your name" class="small" />
+                    <ui:VisualElement class="row">
+                        <ui:TextField name="nickname" max-length="16" class="input grow" />
+                        <ui:Button name="random" class="icon-button name__random" tooltip="Another name"><ui:VisualElement class="icon icon-shuffle" /></ui:Button>
+                    </ui:VisualElement>
+                    <ui:Label name="hint" text="2 to 16 letters, numbers or spaces" class="caption" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="avatars" class="name__avatars" />
+            <ui:VisualElement class="row name__buttons">
+                <ui:Button name="back" text="Back" class="btn btn--text" />
+                <ui:Button name="join" text="Join" class="btn btn--primary btn--wide" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

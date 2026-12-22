@@ -1,0 +1,624 @@
+using System;
+using System.Collections.Generic;
+using BaseGame.Bootstrap;
+using BaseGame.Core;
+using BaseGame.Core.Online;
+using BaseGame.Data;
+using BaseGame.Gameplay.Draft;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BaseGame.UI
+{
+    /// <summary>
+    /// Every screen of the game: builds them from the UXML files, shows one at a time, and owns the top
+    /// bar, the chat and voice panel, settings, the dialog and the toast. It also picks the phone or
+    /// desktop profile from the window size.
+    /// Chat and voice are real when <see cref="OnlineConfig"/> says so. The game itself is still the draft's
+    /// pretend one (<see cref="DraftRoom"/>).
+    /// Lives on UI/Screens in Game.unity, next to its UIDocument.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class UIService : MonoBehaviour, IGameService, ITickService
+    {
+        private const float PhoneMaxHeight = 600f;
+        private const float WideWindow = 1600f;
+        private const float MinShape = 16f / 9f;
+        private const float MaxShape = 21f / 9f;
+        private const float ToastTime = 3f;
+        private static readonly Vector2 PhoneSize = new Vector2(960f, 540f);
+        private static readonly Vector2 DesktopSize = new Vector2(1920f, 1080f);
+
+        [Header("Bootstrap")]
+        [Tooltip("Lower starts first. Default: ServicePriorities.StartPresentation.")]
+        [SerializeField] private int startPriority = ServicePriorities.StartPresentation;
+        [Tooltip("Lower updates first. Default: ServicePriorities.TickPresentation.")]
+        [SerializeField] private int tickPriority = ServicePriorities.TickPresentation;
+
+        [Header("Online")]
+        [Tooltip("The room server. Empty: the pretend room.")]
+        [SerializeField] private OnlineConfig online;
+
+        [Header("Layouts (UI/Screens)")]
+        [SerializeField] private VisualTreeAsset shell;
+        [SerializeField] private VisualTreeAsset home;
+        [SerializeField] private VisualTreeAsset nameEntry;
+        [SerializeField] private VisualTreeAsset room;
+        [SerializeField] private VisualTreeAsset lastCard;
+        [SerializeField] private VisualTreeAsset results;
+        [SerializeField] private VisualTreeAsset sidePanel;
+        [SerializeField] private VisualTreeAsset settings;
+
+        private readonly Dictionary<ScreenId, UiScreen> screens = new Dictionary<ScreenId, UiScreen>();
+        private PanelSettings panel;
+        private VisualElement felt;
+        private VisualElement stage;
+        private VisualElement topBar;
+        private VisualElement side;
+        private VisualElement rotate;
+        private VisualElement voiceIcon;
+        private Label toast;
+        private Label unreadBadge;
+        private NameScreen nameScreen;
+        private RoomScreen roomScreen;
+        private LastCardScreen tableScreen;
+        private ResultsScreen resultsScreen;
+        private SidePanel sideContent;
+        private SettingsPanel settingsPanel;
+        private IRoomLink link;
+        private FakeRoomLink pretend;
+        private VoiceState lastVoice;
+        private bool lastMuted;
+        private float voiceVolume = 1f;
+        private bool holdToTalk;
+        private UiScreen current;
+        private Vector2 lastView;
+        private float interfaceSize = 1f;
+        private float lastInterfaceSize;
+        private float toastLeft;
+        private int unread;
+        private bool isBuilt;
+        private string codeToJoin;
+
+        public int StartPriority => startPriority;
+        public int TickPriority => tickPriority;
+
+        public DraftRoom Room { get; } = new DraftRoom();
+        public IRoomLink Link => link;
+        public IVoiceService Voice { get; private set; }
+        public DialogView Dialog { get; private set; }
+        public ScreenId Current { get; private set; }
+
+        /// <summary>True on small windows, where the phone layout is used.</summary>
+        public bool IsPhone { get; private set; }
+        public bool IsSideOpen { get; private set; }
+
+        /// <summary>The Last Card table, for the screenshot tool.</summary>
+        public LastCardScreen Table => tableScreen;
+
+        /// <summary>True while a dialog, settings or a text field takes the keyboard.</summary>
+        public bool IsBusy => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
+
+        private bool IsTyping
+        {
+            get
+            {
+                var focused = felt.panel?.focusController.focusedElement as VisualElement;
+                return focused != null && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null);
+            }
+        }
+
+        public void Initialize(ServiceRegistry services)
+        {
+            if (online == null || !online.IsOnline)
+            {
+                pretend = new FakeRoomLink(Room);
+                link = pretend;
+                Voice = pretend;
+                return;
+            }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var real = new RoomLink(new WebTransport(), online.Server);
+            Voice = new WebVoice(real);
+#else
+            var real = new RoomLink(new SocketTransport(), online.Server);
+            Voice = new NullVoice();
+#endif
+            link = real;
+        }
+
+        public void Tick(float deltaTime)
+        {
+            // Built on the first update: the UIDocument is not ready while the bootstrapper starts the services.
+            if (!isBuilt)
+            {
+                isBuilt = true;
+                Build();
+            }
+            if (felt == null) return;
+
+            // Pausing sets the time scale to 0, and the interface keeps moving through it.
+            float delta = Mathf.Min(Mathf.Max(deltaTime, Time.unscaledDeltaTime), 0.1f);
+            RefreshProfile();
+            if (GameInput.PausePressed) GoBack();
+            link.Tick(delta);
+            Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
+            if (IsSideOpen) sideContent.Tick();
+            current.Tick(delta);
+            if (toastLeft > 0f && (toastLeft -= delta) <= 0f) EndToast();
+        }
+
+        // ---- Moving between screens ----
+
+        public void Show(ScreenId id)
+        {
+            current?.OnHide();
+            if (current != null) current.Root.style.display = DisplayStyle.None;
+            Current = id;
+            current = screens[id];
+            current.Root.style.display = DisplayStyle.Flex;
+            topBar.style.display = current.HasTopBar ? DisplayStyle.Flex : DisplayStyle.None;
+            topBar.Q<Label>("title").text = current.Title;
+            if (!current.HasTopBar)
+            {
+                SetSideOpen(false);
+                link.Close();
+            }
+            current.OnShow();
+            RelayoutSoon();
+        }
+
+        /// <summary>Asks for a name and avatar before a new room.</summary>
+        public void AskName()
+        {
+            codeToJoin = null;
+            Show(ScreenId.Name);
+        }
+
+        /// <summary>Joins a room by code. The pretend room accepts every code except ones starting with XXX, to show the error.</summary>
+        public void JoinRoom(string code)
+        {
+            if (pretend != null && code.StartsWith("XXX", StringComparison.Ordinal))
+            {
+                Toast(UiText.NoRoom);
+                return;
+            }
+            codeToJoin = code;
+            Show(ScreenId.Name);
+        }
+
+        public void EnterRoom(string playerName, string avatar)
+        {
+            OpenRoom(codeToJoin ?? NewCode(), playerName, avatar, true);
+            Show(ScreenId.Room);
+            SetSideOpen(!IsPhone && CssView().x > WideWindow);
+        }
+
+        /// <summary>Straight to a Last Card table with three bots.</summary>
+        public void PlayNow()
+        {
+            OpenRoom(NewCode(), nameScreen.Nickname, nameScreen.Avatar, false);
+            for (int i = 0; i < 3; i++) Room.AddBot();
+            StartGame();
+        }
+
+        public void StartGame()
+        {
+            string reason = Room.WaitingFor();
+            if (reason.Length > 0)
+            {
+                Toast(reason);
+                return;
+            }
+            if (pretend == null && HasFriends())
+            {
+                Toast(UiText.PlayTogetherLater);
+                return;
+            }
+            if (Room.Game != BoardGame.LastCard)
+            {
+                Toast(UiText.GameName(Room.Game) + UiText.TableLater);
+                return;
+            }
+            Show(ScreenId.Table);
+            tableScreen.Begin(Room, Environment.TickCount);
+        }
+
+        public void ShowResults(IReadOnlyList<DraftPlayer> players, IReadOnlyList<int> cardsLeft)
+        {
+            resultsScreen.Fill(players, cardsLeft);
+            Show(ScreenId.Results);
+        }
+
+        public void ChangeGame()
+        {
+            Show(ScreenId.Room);
+            roomScreen.PickGame();
+        }
+
+        public void AskLeave() => Dialog.Show(UiText.LeaveTitle, UiText.LeaveText, "Leave", () => Show(ScreenId.Home), "Stay", danger: true);
+
+        /// <summary>What you can do about another player.</summary>
+        public void ShowPlayer(DraftPlayer player)
+        {
+            var actions = new VisualElement();
+            actions.AddToClassList("player-actions");
+            actions.Add(ActionButton(player.IsMutedForMe ? "Hear them again" : "Mute for me", "btn--secondary", () => SetMutedForMe(player, !player.IsMutedForMe)));
+            if (Room.You.IsHost) actions.Add(ActionButton("Kick", "btn--danger", () => link.Kick(player.Id)));
+            Dialog.Show(player.Name, string.Empty, null, null, "Close", content: actions);
+        }
+
+        // ---- Panels ----
+
+        public void Toast(string text)
+        {
+            toast.text = text;
+            toast.AddToClassList("toast--open");
+            toastLeft = ToastTime;
+        }
+
+        public void SetSideOpen(bool open)
+        {
+            bool changed = IsSideOpen != open;
+            IsSideOpen = open;
+            side.EnableInClassList("side--open", open);
+            if (open) ClearUnread();
+            if (changed) RelayoutSoon();
+        }
+
+        // ---- Chat and voice ----
+
+        /// <summary>The voice button: joins first, then mutes and unmutes. Phones join muted, because they are often in a quiet place.</summary>
+        public void ToggleVoice()
+        {
+            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(Application.isMobilePlatform));
+            else if (Voice.State == VoiceState.Joining) Voice.Leave();
+            else Voice.SetMuted(!Voice.IsMuted);
+        }
+
+        /// <summary>Asks the age question once, then runs <paramref name="allowed"/> for people of 13 and older.</summary>
+        public void WithAge(Action allowed)
+        {
+            if (AgeAnswer.Current == AgeGroup.GrownUp) allowed();
+            if (AgeAnswer.Current != AgeGroup.NotAsked) return;
+
+            var year = new TextField { maxLength = 4, keyboardType = TouchScreenKeyboardType.NumberPad };
+            year.AddToClassList("input");
+            year.AddToClassList("year");
+            year.textEdition.placeholder = "Year";
+            year.RegisterValueChangedCallback(_ => Dialog.Refresh());
+            Dialog.Show(UiText.AgeTitle, UiText.AgeText, "OK", () =>
+            {
+                AgeAnswer.Save(AgeAnswer.GroupOf(int.Parse(year.value), DateTime.Now.Year));
+                RefreshAge();
+                if (AgeAnswer.Current == AgeGroup.GrownUp) allowed();
+                else Toast(UiText.AgeUnder13);
+            }, "Cancel", content: year, canConfirm: () => year.value.Length == 4 && int.TryParse(year.value, out int typed) && AgeAnswer.IsPossible(typed, DateTime.Now.Year));
+            year.schedule.Execute(() => year.Focus());
+        }
+
+        public void SetLocked(bool locked)
+        {
+            if (Room.You.IsHost) link.SetLocked(locked);
+            else Toast(UiText.OnlyHost);
+        }
+
+        public void SetMutedForMe(DraftPlayer player, bool muted)
+        {
+            Room.SetMutedForMe(player, muted);
+            ApplyVolume(player);
+        }
+
+        /// <summary>How loud you hear one player, from 0 to 1.</summary>
+        public void SetPlayerVolume(DraftPlayer player, float volume)
+        {
+            player.Volume = volume;
+            ApplyVolume(player);
+        }
+
+        /// <summary>How loud you hear everyone, from 0 to 1.</summary>
+        public void SetVoiceVolume(float volume)
+        {
+            voiceVolume = volume;
+            foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
+        }
+
+        public void SetHoldToTalk(bool on) => holdToTalk = on;
+
+        public void SetInterfaceSize(float size) => interfaceSize = size;
+
+        public void SetReducedMotion(bool reduced)
+        {
+            UiMotion.Reduced = reduced;
+            felt.EnableInClassList("reduced", reduced);
+        }
+
+        public void Forget()
+        {
+            settingsPanel.Hide();
+            nameScreen.Randomize();
+            AgeAnswer.Forget();
+            Show(ScreenId.Home);
+            RefreshAge();
+            Toast(UiText.Forgotten);
+        }
+
+        // ---- Building ----
+
+        private void Build()
+        {
+            UiMotion.Reduced = false;
+            var document = GetComponent<UIDocument>();
+            if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
+                || lastCard == null || results == null || sidePanel == null || settings == null)
+            {
+                Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings and the layouts on UI/Screens in Game.unity.", this);
+                return;
+            }
+
+            // A copy, so switching between phone and desktop never changes the asset.
+            panel = Instantiate(document.panelSettings);
+            document.panelSettings = panel;
+            VisualElement root = document.rootVisualElement;
+            root.Clear();
+            felt = Make(shell).Q("felt");
+            root.Add(felt);
+
+            stage = felt.Q("stage");
+            topBar = felt.Q("top-bar");
+            side = felt.Q("side");
+            rotate = felt.Q("rotate");
+            toast = felt.Q<Label>("toast");
+            unreadBadge = felt.Q<Label>("unread");
+            voiceIcon = felt.Q("voice-icon");
+            Dialog = new DialogView(felt.Q("dialog"));
+            sideContent = new SidePanel(this, Place(sidePanel, side));
+            settingsPanel = new SettingsPanel(this, felt.Q("settings"), Make(settings));
+
+            VisualElement holder = felt.Q("screens");
+            screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
+            screens[ScreenId.Name] = nameScreen = new NameScreen(this, Place(nameEntry, holder));
+            screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
+            screens[ScreenId.Table] = tableScreen = new LastCardScreen(this, Place(lastCard, holder));
+            screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
+            foreach (UiScreen screen in screens.Values) screen.Root.style.display = DisplayStyle.None;
+
+            felt.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
+            felt.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);
+            felt.Q<Button>("voice").clicked += ToggleVoice;
+            felt.Q<Button>("chat").clicked += () =>
+            {
+                bool showing = IsSideOpen && !sideContent.IsOnVoice;
+                sideContent.ShowVoice(false);
+                SetSideOpen(!showing);
+            };
+            felt.Q<Button>("settings-button").clicked += settingsPanel.Show;
+            felt.Q<Button>("leave").clicked += AskLeave;
+
+            // Focus rings only for people who use the keyboard.
+            felt.RegisterCallback<KeyDownEvent>(key => { if (key.keyCode == KeyCode.Tab) felt.AddToClassList("kbd"); }, TrickleDown.TrickleDown);
+            felt.RegisterCallback<PointerDownEvent>(_ => felt.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
+            stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
+
+            Room.OnChanged += RefreshBar;
+            link.OnMessage += ReadMessage;
+            link.OnSpeakingChanged += Room.SetSpeaking;
+            link.OnPeopleChanged += SyncPeople;
+            link.OnNotice += notice => Toast(UiText.Notice(notice));
+            link.OnEnded += EndRoom;
+            Voice.OnChanged += RefreshVoice;
+            Voice.OnProblem += problem => Toast(UiText.Problem(problem));
+            ClearUnread();
+            RefreshAge();
+            RefreshProfile();
+            Show(ScreenId.Home);
+        }
+
+        private void OnDestroy()
+        {
+            link?.Close();
+            if (panel != null) Destroy(panel);
+        }
+
+        // Skips the wrapper element that Instantiate adds, so styles see the screen itself.
+        private static VisualElement Make(VisualTreeAsset asset)
+        {
+            VisualElement made = asset.Instantiate()[0];
+            made.RemoveFromHierarchy();
+            // Unity's own button look has stronger hover rules than ours.
+            made.Query<Button>().ForEach(button => button.RemoveFromClassList(Button.ussClassName));
+            return made;
+        }
+
+        private static VisualElement Place(VisualTreeAsset asset, VisualElement parent)
+        {
+            VisualElement made = Make(asset);
+            parent.Add(made);
+            return made;
+        }
+
+        private Button ActionButton(string text, string look, Action action)
+        {
+            var button = new Button(() => { Dialog.Hide(); action(); }) { text = text };
+            button.RemoveFromClassList(Button.ussClassName);
+            button.AddToClassList("btn");
+            button.AddToClassList(look);
+            return button;
+        }
+
+        // ---- Details ----
+
+        private void OpenRoom(string code, string playerName, string avatar, bool withFriends)
+        {
+            sideContent.ClearChat();
+            sideContent.ShowVoice(false);
+            ClearUnread();
+            if (pretend != null) pretend.FriendsJoin = withFriends;
+            else Room.Open(code, playerName, avatar, false);
+            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp);
+        }
+
+        private void SyncPeople()
+        {
+            Room.Sync(link.People, link.YourId, link.IsLocked);
+            foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
+        }
+
+        private void EndRoom(RoomEnd reason)
+        {
+            Show(ScreenId.Home);
+            Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
+        }
+
+        private bool HasFriends()
+        {
+            foreach (DraftPlayer player in Room.Players)
+            {
+                if (!player.IsYou && !player.IsBot) return true;
+            }
+            return false;
+        }
+
+        private void ApplyVolume(DraftPlayer player)
+        {
+            if (!player.IsYou && !player.IsBot) Voice.SetVolume(player.Id, player.IsMutedForMe ? 0f : player.Volume * voiceVolume);
+        }
+
+        private void RefreshAge()
+        {
+            AgeGroup age = AgeAnswer.Current;
+            link.SetGrownUp(age == AgeGroup.GrownUp);
+            felt.Q("voice").style.display = age == AgeGroup.Under13 ? DisplayStyle.None : DisplayStyle.Flex;
+            sideContent.RefreshAge();
+        }
+
+        // Says what changed, because voice can also change by itself.
+        private void RefreshVoice()
+        {
+            bool isOn = Voice.State == VoiceState.On;
+            if (isOn && lastVoice != VoiceState.On) Toast(Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
+            else if (isOn && Voice.IsMuted != lastMuted) Toast(Voice.IsMuted ? UiText.VoiceMuted : UiText.VoiceUnmuted);
+            else if (Voice.State == VoiceState.Off && lastVoice == VoiceState.On) Toast(UiText.VoiceLeft);
+            lastVoice = Voice.State;
+            lastMuted = Voice.IsMuted;
+            if (Voice.NeedsTap) Toast(UiText.TapToHear);
+            else if (toast.text == UiText.TapToHear) EndToast();
+            if (Room.You != null) RefreshBar();
+        }
+
+        // The tap hint stays until the player taps.
+        private void EndToast()
+        {
+            if (Voice.NeedsTap) Toast(UiText.TapToHear);
+            else
+            {
+                toastLeft = 0f;
+                toast.RemoveFromClassList("toast--open");
+            }
+        }
+
+        private void RefreshBar()
+        {
+            felt.Q<Label>("code").text = RoomCode.Format(Room.Code);
+            bool inVoice = Voice.State == VoiceState.On;
+            voiceIcon.EnableInClassList("icon-phone-call", !inVoice);
+            voiceIcon.EnableInClassList("icon-microphone", inVoice && !Voice.IsMuted);
+            voiceIcon.EnableInClassList("icon-microphone-slash", inVoice && Voice.IsMuted);
+            voiceIcon.parent.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
+        }
+
+        private void ReadMessage(RoomMessage message)
+        {
+            string emote = message.Kind == RoomMessageKind.Quick ? UiText.EmoteOf(message.Quick) : null;
+            if (emote != null) current.ShowEmote(message.SenderId, emote);
+            if (IsSideOpen || message.Kind == RoomMessageKind.System || message.SenderId == link.YourId) return;
+            unread++;
+            unreadBadge.text = unread > 9 ? "9+" : unread.ToString();
+            unreadBadge.style.display = DisplayStyle.Flex;
+        }
+
+        private void ClearUnread()
+        {
+            unread = 0;
+            unreadBadge.style.display = DisplayStyle.None;
+        }
+
+        // Esc: closes the top thing, or opens settings when nothing is open.
+        private void GoBack()
+        {
+            if (Dialog.IsOpen)
+            {
+                if (Dialog.CanDismiss) Dialog.Hide();
+            }
+            else if (settingsPanel.IsOpen) settingsPanel.Hide();
+            else if (IsSideOpen && IsPhone) SetSideOpen(false);
+            else settingsPanel.Show();
+        }
+
+        // Works in the Editor and in desktop builds. A web build needs a browser call for this: it comes with the invite link.
+        private void Copy(string text, string message)
+        {
+            GUIUtility.systemCopyBuffer = text;
+            Toast(message);
+        }
+
+        private static string NewCode()
+        {
+            var code = new char[RoomCode.Length];
+            for (int i = 0; i < code.Length; i++) code[i] = RoomCode.Alphabet[UnityEngine.Random.Range(0, RoomCode.Alphabet.Length)];
+            return new string(code);
+        }
+
+        // Code-placed parts need the sizes of the next layout pass.
+        private void RelayoutSoon() => stage.schedule.Execute(() => current?.OnLayoutChanged());
+
+        private Vector2 View() => panel.targetTexture != null
+            ? new Vector2(panel.targetTexture.width, panel.targetTexture.height)
+            : new Vector2(Screen.width, Screen.height);
+
+        // The window in browser pixels. Phones have 2 or 3 real pixels for each one.
+        private Vector2 CssView()
+        {
+            Vector2 view = View();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (Screen.dpi > 0f) view /= Screen.dpi / 96f;
+#endif
+            return view;
+        }
+
+        private void RefreshProfile()
+        {
+            Vector2 view = View();
+            if (view == lastView && Mathf.Approximately(interfaceSize, lastInterfaceSize)) return;
+            if (view.x < 1f || view.y < 1f) return;
+            lastView = view;
+            lastInterfaceSize = interfaceSize;
+
+            Vector2 css = CssView();
+            float shape = css.x / css.y;
+            bool upright = shape < 1f && css.x < PhoneMaxHeight;
+            bool wasPhone = IsPhone;
+            IsPhone = css.y < PhoneMaxHeight || upright;
+
+            Vector2 reference = (IsPhone ? PhoneSize : DesktopSize) / interfaceSize;
+            bool narrow = shape < MinShape;
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.referenceResolution = upright
+                ? new Vector2Int(Mathf.RoundToInt(PhoneSize.y), Mathf.RoundToInt(PhoneSize.x))
+                : new Vector2Int(Mathf.RoundToInt(reference.x), Mathf.RoundToInt(reference.y));
+            panel.match = narrow ? 0f : 1f;
+
+            // Narrower than 16:9 or wider than 21:9: the stage keeps its shape and felt fills the rest.
+            stage.style.height = narrow ? reference.y : StyleKeyword.Null;
+            stage.style.flexGrow = narrow ? 0f : 1f;
+            stage.style.maxWidth = reference.y * MaxShape;
+            rotate.style.display = upright ? DisplayStyle.Flex : DisplayStyle.None;
+            stage.style.display = upright ? DisplayStyle.None : DisplayStyle.Flex;
+            felt.EnableInClassList("phone", IsPhone);
+            felt.EnableInClassList("desktop", !IsPhone);
+            if (IsPhone && !wasPhone && IsSideOpen) SetSideOpen(false);
+            RelayoutSoon();
+        }
+    }
+}

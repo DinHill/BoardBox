@@ -19,6 +19,9 @@ the game grows: add each new service to the start and update order table.
 | `Assets/_Project/Scenes/` | `Game.unity` (first in the build list) and any other scenes |
 | `Assets/_Project/Scripts/Runtime/Bootstrap/` | The service framework: `GameBootstrapper`, `ServiceRunner`, `ServiceRegistry`, `ServicePriorities`, `IGameService` |
 | `Assets/_Project/Scripts/Runtime/Core/` | Session and rules with no scene dependencies: `GameSession`, `GameInput`, config, save data |
+| `Assets/_Project/Scripts/Runtime/Core/Online/` | The room connection and voice: `RoomLink`, `WebTransport` and `WebVoice` in the browser, `SocketTransport` and `NullVoice` in the Editor |
+| `Assets/_Project/Plugins/WebGL/` | `RoomBridge.jslib`, the calls between the game and the page's room client |
+| `web/` | The website and room server (Cloudflare Worker). See [web/README.md](../web/README.md) |
 | `Assets/_Project/Scripts/Runtime/Data/` | ScriptableObject definitions (one class per data type) |
 | `Assets/_Project/Scripts/Runtime/Gameplay/` | Gameplay services and helpers (`PoolPrewarm`, `SpatialHashGrid`) |
 | `Assets/_Project/Scripts/Runtime/UI/` | UI services that fill in UI Toolkit documents |
@@ -73,6 +76,7 @@ scene), or change the default in `ServicePriorities.cs`. Right-click the GameBoo
 | Service | Start | Update |
 |---|---|---|
 | `GameSession` | 0 | 0 (input, pause) |
+| `UIService` | 200 | 200 (every screen; on `UI/Screens`) |
 
 ## Rules every game follows
 

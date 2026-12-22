@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement class="screen room">
+        <ui:VisualElement class="room__left">
+            <ui:VisualElement name="seats" class="room__seats" />
+            <ui:VisualElement class="row room__bottom">
+                <ui:Button name="lock" class="btn btn--secondary"><ui:VisualElement name="lock-icon" class="icon icon-lock-simple-open btn__icon" /><ui:Label name="lock-text" text="Lock" /></ui:Button>
+                <ui:VisualElement class="grow" />
+                <ui:Label name="waiting" class="body-text on-felt room__waiting" />
+                <ui:Button name="start" text="Start" class="btn btn--primary btn--wide" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="panel room__right">
+            <ui:VisualElement class="row room__game">
+                <ui:VisualElement name="game-art" class="room__game-art"><ui:VisualElement name="game-icon" class="icon" /></ui:VisualElement>
+                <ui:VisualElement class="grow"><ui:Label name="game-name" class="h3" /><ui:Label name="game-line" class="caption" /></ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="change-game" text="Change game" class="btn btn--secondary room__change" />
+            <ui:ScrollView name="options" class="grow room__options" horizontal-scroller-visibility="Hidden" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

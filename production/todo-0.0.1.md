@@ -1,40 +1,96 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the GDD Google Doc (sections 5, 6, 8, 9).
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.1, tabs
+Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
 
-Goal: two people on two devices open the site, meet in a room by code or link, chat and talk. No game yet.
+Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
+final architecture. The UI draft comes first, checked in Unity, before any networking (owner, 2026-12-22). Voice on phones and host migration are proven or replaced here. No game yet.
 
 ## 1. Setup
-- [x] Research: networking, voice, hosting, board game rules and names (GDD section 10, 2026-12-22)
-- [x] Packages: Netcode for GameObjects 2.14.0, Multiplayer Services 2.6.0, Authentication 3.9.1, Vivox 16.13.0,
+- [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
+- [x] Packages: Netcode for GameObjects 2.14.0, Multiplayer Services 2.6.0, Authentication 3.9.1,
       Multiplayer Play Mode 3.0.0 (built into 6.6), Multiplayer Tools 2.2.13, 2D Sprite; unused 3D modules removed
       (owner, 2026-12-22). Headless import and compile clean
-- [x] Web build: `WebBuild` (Tools > BaseGame > Build Web), `commands.build` targets Web, product name Board Box
-- [ ] Owner: link the project to a Unity Cloud project (Edit > Project Settings > Services) and turn on Vivox in the dashboard
-- [ ] First web build runs in a local browser
+- [x] Web build script: `WebBuild` (Tools > BaseGame > Build Web), `commands.build` targets Web, product name Board Box
+- [x] Chat and voice: our own room server and voice client on Cloudflare, self-hosted LiveKit as the fallback (owner,
+      2026-12-22; replaces the LiveKit Cloud and Agora choice). Vivox package and its settings file removed; Unity re-resolves packages on the next Editor focus
+- [x] Design doc v1.0, then v1.1 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
+- [ ] Owner: link the project to a Unity Cloud project (Edit > Project Settings > Services); development and
+      production environments; Authentication and Multiplayer Services with Relay on
+- [ ] `BaseGame.Rules` assembly (no engine references) and its test reference; Localization package
+- [ ] `WebBuild` to the self-hosting settings: Brotli, hashed file names, no decompression fallback, data caching,
+      multithreading off, debug symbols external, Wasm 2023, memory growth geometric, IL2CPP size, stripping High
+- [ ] Custom page template (from Minimal): felt background, logo, progress bar, absolute `/play/Build/` paths so
+      `/r/CODE` works
+- [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
 
-## 2. Voice test first (the biggest risk)
-- [ ] Spike: two tabs join one Vivox channel; test on Android Chrome, iOS Safari and desktop Chrome over HTTPS
-- [ ] Decide from the result: Vivox as planned, or another voice option
+## 2. UI draft, checked in Unity (do this first)
+- [x] Theme (`UI/Themes/BoardBox.tss`, `UI/Styles/`) with the Style guide tokens; fonts with Vietnamese characters
+- [x] Phone 960x540 and Desktop 1920x1080 profiles, switch at 600 CSS px, Interface size (one PanelSettings, `UIService`
+      changes its reference size)
+- [ ] Safe areas on phones with a notch (needs a real phone)
+- [x] Components: buttons, inputs, code input, toggles, sliders, seat plate, toasts, dialogs, side panel, timer ring
+- [x] Felt table background; Turn your phone screen
+- [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
+      voice panel, settings, results
+- [x] Last Card table draft: hand, piles, seats, turn timer (no rules yet). Desktop cards are larger than the Style
+      guide (220 in hand, 240 on the pile): owner to confirm, then update the design doc
+- [x] Fake `IRoomLink` with sample chat messages and speaking players
+- [ ] Owner checks it in the Game view at 960x540 and 1920x1080, and approves it before networking starts
 
-## 3. Rooms
-- [ ] Anonymous sign-in with one profile per browser tab
-- [ ] Home screen: nickname, colour, Create room, Join by code
-- [ ] Create a room: Sessions with Relay over WSS, 6-letter code, share link
-- [ ] Join by code and by link (the site address with the code)
-- [ ] Room screen: seats, ready marks, leave, host start (no game yet)
-- [ ] Host leaves: host migration keeps the room
+## 3. Core services
+- [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
+- [ ] Settings screen: volumes, Reduce motion, Interface size, Forget me, version number
+- [ ] Stats panel: frame rate, ping, data per second, memory, voice quality
+
+## 4. Voice test first (the biggest risk)
+- [ ] Owner: free Cloudflare account; check whether Realtime asks for a card
+- [~] Test page (`web/public/voice-test.html`) and room server (`web/`), one Durable Object per room. Works on this PC
+      with a local stand-in for Cloudflare Realtime; not yet run against the real service (needs the account)
+- [ ] Try it on iPhone Safari (iOS 26 and 27), Android Chrome, desktop Chrome, Firefox and Safari, over HTTPS: join,
+      mute, speaker vs earpiece, echo, phone locked and back, an incoming call, 8 people
+- [ ] Decision recorded in `production/qa/`: keep our own voice or switch to self-hosted LiveKit
+- [x] Unity side: `RoomBridge.jslib`, `IVoiceService`, `IRoomLink` (.NET WebSocket in the Editor), `NullVoice`
+- [~] Room server checks the Unity sign-in (tested with our own keys; the game does not send a token yet, needs the Unity
+      Cloud link), refuses voice and free text under 13, stops new voice joins at 90% of the free 1,000 GB a month
+      (no test for the limit yet); room server tests (`npm test` in `web/`)
+
+## 5. Rooms
+- [ ] Landing page: Create room, Join with code; name screen with a random nickname and the 24 avatars
+- [ ] RoomService and NetService: create (Sessions with Relay over `wss`), join by code and by link (`/r/CODE`)
+- [ ] Room code spike: check the session join code against the code rules; else our own code as a session property
+- [ ] Room screen: seats, ready ticks, host start, kick, lock, turn speed, game picker (Coming soon), spectators
+- [ ] Dropped players: seat held 120 s, refresh back into the seat, newest tab wins, resume after background
+- [ ] Host migration spike (shared counter game): backup, new host, new Relay allocation, reconnect, restore;
+      decision recorded in `production/qa/`
 - [ ] Multiplayer Play Mode set up for 2 to 4 players in the Editor
+- [ ] Every message in the Rooms and social error table
 
-## 4. Chat and voice
-- [ ] Text chat over the game's connection, with quick reactions
-- [ ] Voice: mic button (asks permission on first tap), mute, mute each player
+## 6. Chat and safety
+- [x] Text chat through the room server, quick chat phrases and emotes, English and Vietnamese profanity lists,
+      rate limit
+- [x] Birth-year question before free text or voice; under 13 quick chat only
+- [x] Voice controls: Join voice, mute self, per-player volume, mute a player for me, speaking ring, Tap to hear
+- [ ] Typing with a composing keyboard (Windows' built-in Telex, macOS) does not reach the game's text fields in a web
+      build. UniKey-style typing and paste do. Likely fix: a real HTML text box over the chat field. Check on real phones too
 
-## 5. Deploy to the website
-- [ ] Owner: choose the domain and the host (proposal: Cloudflare Pages; Netlify fallback)
-- [ ] GitHub Actions: test, build web, deploy on push to main
-- [ ] Check the live site on a phone: load size, HTTPS microphone, a room link opens the room
+## 7. Website and deploy
+- [ ] Cloudflare API token secret in GitHub (domain is bought in 0.1; the free address until then)
+- [ ] Cloudflare Worker project: landing at `/`, `play/`, `/r/*` rewrite to `/play/`, Worker serving
+      `/play/Build/*` `.br` files untouched with immutable cache headers, CSP and Permissions-Policy, `/api/room/<session ID>`
+- [ ] GitHub Actions: EditMode tests, web build (GameCI; check a 6000.6.6f1 web image exists), Wrangler deploy;
+      `version/*` to a preview address
+- [ ] Post-deploy check: SHA-256 of each build file matches, load size, microphone over HTTPS, a room link opens
+      the room, on a real phone
 
-## 6. Close 0.0.1
-- [ ] Tests pass, screenshots in `production/qa/evidence/`, GDD version history, CHANGELOG, README
+## 8. Close 0.0.1 (done when)
+- [ ] The owner approved the UI draft in Unity
+- [ ] The preview address loads on iPhone Safari, Android Chrome and desktop browsers within the loading budget
+- [ ] Two phones and a PC join one room (link and code), chat and talk
+- [ ] Refresh returns to the seat; a second tab takes the seat over
+- [ ] Host leaves in the counter test and the room carries on (or returns cleanly, per the spike decision)
+- [ ] Under-13 answer hides the text box and voice button
+- [ ] First download and iPhone memory measured and within budget
+- [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;
+      CHANGELOG, README
 - [ ] Merge `version/0.0.1` into `main`

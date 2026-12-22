@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="table" class="screen table">
+        <ui:VisualElement name="opponents" class="table__opponents" />
+        <ui:VisualElement class="table__centre">
+            <ui:VisualElement name="deck" class="table__deck"><ui:VisualElement class="shadow" /><ui:Label name="deck-count" class="table__deck-count" /></ui:VisualElement>
+            <ui:VisualElement name="direction" class="icon icon-arrows-clockwise table__direction" />
+            <ui:VisualElement name="pile" class="table__pile"><ui:VisualElement class="shadow" /><ui:VisualElement name="pile-mark" class="icon table__pile-mark" /></ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="turn" class="table__turn" />
+        <ui:VisualElement name="you" class="table__you" />
+        <ui:VisualElement name="hand" class="table__hand" />
+        <ui:VisualElement class="table__actions">
+            <ui:Button name="last-card" text="Last card!" class="btn btn--primary" />
+            <ui:Button name="draw" text="Draw" class="btn btn--secondary" />
+        </ui:VisualElement>
+        <ui:VisualElement name="flights" class="table__flights" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

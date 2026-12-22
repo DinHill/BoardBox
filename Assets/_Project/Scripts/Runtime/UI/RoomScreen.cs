@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using BaseGame.Gameplay.Draft;
+using UnityEngine.UIElements;
+
+namespace BaseGame.UI
+{
+    /// <summary>Seats, the chosen game and its settings, and Start.</summary>
+    public sealed class RoomScreen : UiScreen
+    {
+        private const int SeatCount = 8;
+
+        private readonly DraftRoom room;
+        private readonly SeatTile[] seats = new SeatTile[SeatCount];
+        private readonly ScrollView options;
+        private readonly Button start;
+        private readonly Label waiting;
+        private BoardGame? shownGame;
+        private string gameIcon;
+        private string gameArt;
+
+        public RoomScreen(UIService ui, VisualElement root) : base(ui, root)
+        {
+            room = ui.Room;
+            options = root.Q<ScrollView>("options");
+            start = root.Q<Button>("start");
+            waiting = root.Q<Label>("waiting");
+
+            VisualElement grid = root.Q("seats");
+            for (int i = 0; i < SeatCount; i++)
+            {
+                int seat = i;
+                seats[i] = new SeatTile(seat, () => TapSeat(seat));
+                grid.Add(seats[i]);
+            }
+
+            root.Q<Button>("lock").clicked += () => ui.SetLocked(!room.IsLocked);
+            root.Q<Button>("change-game").clicked += PickGame;
+            start.clicked += () => ui.StartGame();
+            room.OnChanged += Refresh;
+        }
+
+        public override bool HasTopBar => true;
+        public override string Title => "Room";
+        public override void OnShow() => Refresh();
+
+        public override void Tick(float deltaTime)
+        {
+            foreach (SeatTile seat in seats) seat.RefreshSpeaking();
+        }
+
+        public override void ShowEmote(string playerId, string emote)
+        {
+            DraftPlayer player = room.ById(playerId);
+            if (player != null && player.Seat >= 0) seats[player.Seat].ShowEmote(emote);
+        }
+
+        public void PickGame()
+        {
+            var list = new VisualElement();
+            list.AddToClassList("game-list");
+            for (int i = 0; i < 3; i++)
+            {
+                var game = (BoardGame)i;
+                var button = new Button(() => { Ui.Dialog.Hide(); room.SetGame(game); });
+                button.RemoveFromClassList(Button.ussClassName);
+                button.AddToClassList("game-choice");
+                button.EnableInClassList("game-choice--on", game == room.Game);
+                var art = new VisualElement();
+                art.AddToClassList("room__game-art");
+                art.AddToClassList(ArtClass(game));
+                var icon = new VisualElement();
+                icon.AddToClassList("icon");
+                icon.AddToClassList(IconClass(game));
+                art.Add(icon);
+                button.Add(art);
+                var name = new Label(UiText.GameName(game));
+                name.AddToClassList("h3");
+                button.Add(name);
+                var line = new Label(UiText.GameLine(game).Replace(", ", "\n"));
+                line.AddToClassList("caption");
+                button.Add(line);
+                list.Add(button);
+            }
+            Ui.Dialog.Show("Change game", string.Empty, null, null, "Cancel", content: list);
+        }
+
+        private void Refresh()
+        {
+            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i), i < room.MaxSeats);
+
+            Root.Q<Label>("game-name").text = UiText.GameName(room.Game);
+            Root.Q<Label>("game-line").text = UiText.GameLine(room.Game);
+            Swap(Root.Q("game-icon"), ref gameIcon, IconClass(room.Game));
+            Swap(Root.Q("game-art"), ref gameArt, ArtClass(room.Game));
+
+            Root.Q<Label>("lock-text").text = room.IsLocked ? "Unlock" : "Lock";
+            VisualElement lockIcon = Root.Q("lock-icon");
+            lockIcon.EnableInClassList("icon-lock-simple", room.IsLocked);
+            lockIcon.EnableInClassList("icon-lock-simple-open", !room.IsLocked);
+
+            string reason = room.WaitingFor();
+            waiting.text = reason;
+            start.EnableInClassList("btn--off", reason.Length > 0);
+
+            if (shownGame == room.Game) return;
+            shownGame = room.Game;
+            BuildOptions();
+        }
+
+        private void BuildOptions()
+        {
+            options.Clear();
+            foreach (DraftOption option in room.Options)
+            {
+                DraftOption current = option;
+                var row = new VisualElement();
+                row.AddToClassList("option");
+                var label = new Label(option.Label);
+                label.AddToClassList("body-text");
+                label.AddToClassList("option__label");
+                row.Add(label);
+                if (option.Choices != null)
+                {
+                    row.AddToClassList("option--stacked");
+                    var choice = new SegmentedChoice();
+                    choice.SetChoices(option.Choices, option.Selected);
+                    choice.OnPicked += index => room.SetChoice(current, index);
+                    row.Add(choice);
+                }
+                else
+                {
+                    row.AddToClassList("row");
+                    var toggle = new SwitchToggle();
+                    toggle.SetWithoutNotify(option.IsOn);
+                    toggle.OnChanged += on => room.SetSwitch(current, on);
+                    row.Add(toggle);
+                }
+                options.Add(row);
+            }
+        }
+
+        private void TapSeat(int seat)
+        {
+            if (seat >= room.MaxSeats) return;
+            DraftPlayer player = room.AtSeat(seat);
+            if (player == null) room.AddBot(seat);
+            else if (player.IsBot) room.Remove(player);
+            else if (!player.IsYou) Ui.ShowPlayer(player);
+        }
+
+        private static string IconClass(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch => "icon-horse-fill",
+            BoardGame.BillionStreet => "icon-buildings-fill",
+            _ => "icon-cards-three-fill"
+        };
+
+        private static string ArtClass(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch => "game-tile__art--green",
+            BoardGame.BillionStreet => "game-tile__art--blue",
+            _ => "game-tile__art--red"
+        };
+
+        private static void Swap(VisualElement element, ref string current, string next)
+        {
+            if (current == next) return;
+            if (current != null) element.RemoveFromClassList(current);
+            current = next;
+            element.AddToClassList(next);
+        }
+
+        /// <summary>One seat in the room: a person, a bot, an empty chair, or a seat this game does not use.</summary>
+        private sealed class SeatTile : Button
+        {
+            private readonly int seat;
+            private readonly AvatarView avatar = new AvatarView();
+            private readonly Label playerName = new Label();
+            private readonly Label status = new Label();
+            private readonly VisualElement crown = new VisualElement();
+            private readonly VisualElement tick = new VisualElement();
+            private readonly VisualElement voice = new VisualElement();
+            private readonly VisualElement plus = new VisualElement();
+            private DraftPlayer player;
+
+            public SeatTile(int seat, System.Action tapped) : base(tapped)
+            {
+                this.seat = seat;
+                RemoveFromClassList(ussClassName);
+                AddToClassList("seat-tile");
+                playerName.AddToClassList("seat-tile__name");
+                status.AddToClassList("seat-tile__status");
+                AddIcon(plus, "icon-user-plus", "seat-tile__plus");
+                Add(avatar);
+                AddIcon(crown, "icon-crown", "seat-tile__crown");
+                AddIcon(tick, "icon-check", "seat-tile__tick");
+                AddIcon(voice, "icon-microphone", "seat-tile__voice");
+                Add(playerName);
+                Add(status);
+            }
+
+            public void Show(DraftPlayer who, bool usable)
+            {
+                player = who;
+                bool taken = who != null;
+                EnableInClassList("seat-tile--empty", !taken);
+                EnableInClassList("seat-tile--closed", !usable);
+                Toggle(avatar, taken);
+                Toggle(plus, !taken && usable);
+                Toggle(crown, taken && who.IsHost);
+                Toggle(tick, taken && who.IsReady);
+                Toggle(voice, taken && who.InVoice);
+                playerName.text = taken ? who.Name : usable ? "Add bot" : string.Empty;
+                status.text = !taken ? (usable ? "Waiting..." : "Not used")
+                    : who.IsYou ? "You" : who.IsBot ? "Tap to remove" : who.IsReady ? "Ready" : "Not ready";
+                if (!taken) return;
+                avatar.Avatar = who.Avatar;
+                avatar.Seat = seat;
+                bool silent = who.IsMuted || who.IsMutedForMe;
+                voice.EnableInClassList("icon-microphone-slash", silent);
+                voice.EnableInClassList("icon-microphone", !silent);
+                RefreshSpeaking();
+            }
+
+            public void RefreshSpeaking() => avatar.Speaking = player != null && player.IsSpeaking && !player.IsMutedForMe;
+            public void ShowEmote(string emote) => avatar.ShowEmote(emote);
+
+            private void AddIcon(VisualElement icon, string iconClass, string placeClass)
+            {
+                icon.pickingMode = PickingMode.Ignore;
+                icon.AddToClassList("icon");
+                icon.AddToClassList(iconClass);
+                icon.AddToClassList(placeClass);
+                Add(icon);
+            }
+
+            private static void Toggle(VisualElement element, bool on) => element.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+    }
+}

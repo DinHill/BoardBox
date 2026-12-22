@@ -1,0 +1,68 @@
+// Connects the game to the page's room client (web/public/room-client.js), which the website serves.
+// The game asks for news once a frame, so nothing calls into it while it sleeps in a background tab.
+var RoomBridge = {
+  $BoardBox: {
+    room: null,
+    inbox: [],
+    wanted: null,
+
+    // Speaking changes can pile up while the game sleeps, and old ones do not matter.
+    add: function (event) {
+      if (event.t === "speaking" && BoardBox.inbox.length > 200) return;
+      BoardBox.inbox.push(JSON.stringify(event));
+    },
+
+    open: function () {
+      var wanted = BoardBox.wanted;
+      if (!wanted) return;
+      if (window.BoardBoxRoom) {
+        BoardBox.room = BoardBox.room || new window.BoardBoxRoom(BoardBox.add);
+        BoardBox.room.open(wanted.server, wanted.code, wanted.hello);
+        return;
+      }
+      var script = document.createElement("script");
+      script.src = new URL("/room-client.js", wanted.server || location.origin).href;
+      script.onload = BoardBox.open;
+      script.onerror = function () {
+        script.remove();
+        BoardBox.add({ t: "status", state: "reconnecting", reason: 0 });
+        setTimeout(function () { if (!BoardBox.room) BoardBox.open(); }, 4000);
+      };
+      document.head.appendChild(script);
+    }
+  },
+
+  BoardBoxRoomOpen: function (server, code, hello) {
+    BoardBox.wanted = { server: UTF8ToString(server), code: UTF8ToString(code), hello: JSON.parse(UTF8ToString(hello)) };
+    BoardBox.open();
+  },
+  BoardBoxRoomSend: function (json) {
+    if (BoardBox.room) BoardBox.room.send(JSON.parse(UTF8ToString(json)));
+  },
+  BoardBoxRoomClose: function () {
+    BoardBox.wanted = null;
+    if (BoardBox.room) BoardBox.room.close();
+  },
+  BoardBoxRoomRead: function () {
+    return BoardBox.inbox.length > 0 ? stringToNewUTF8(BoardBox.inbox.shift()) : 0;
+  },
+
+  BoardBoxVoiceJoin: function (muted) {
+    if (BoardBox.room) BoardBox.room.voice.join(!!muted);
+  },
+  BoardBoxVoiceLeave: function () {
+    if (BoardBox.room) BoardBox.room.voice.leave();
+  },
+  BoardBoxVoiceMute: function (muted) {
+    if (BoardBox.room) BoardBox.room.voice.setMuted(!!muted);
+  },
+  BoardBoxVoiceVolume: function (playerId, volume) {
+    if (BoardBox.room) BoardBox.room.voice.setVolume(UTF8ToString(playerId), volume);
+  },
+  BoardBoxVoiceHold: function (on, held) {
+    if (BoardBox.room) BoardBox.room.voice.setHoldToTalk(!!on, !!held);
+  }
+};
+
+autoAddDeps(RoomBridge, "$BoardBox");
+mergeInto(LibraryManager.library, RoomBridge);
