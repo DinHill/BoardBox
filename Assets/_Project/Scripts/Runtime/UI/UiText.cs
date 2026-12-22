@@ -1,5 +1,6 @@
 using BaseGame.Core;
 using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.HomeStretch;
 
 namespace BaseGame.UI
 {
@@ -46,6 +47,13 @@ namespace BaseGame.UI
         public const string Passed = "No cards left";
         public const string Reshuffled = "The pile was shuffled into the deck";
         public const string HandsPassed = "Everyone passed their hand on";
+        public const string RollFirst = "Roll the die first";
+        public const string PickHorse = "Pick a horse";
+        public const string NoMove = "No move";
+        public const string RollAgain = "Roll again!";
+        public const string ThreeInARow = "3 in a row: lost";
+        public const string Captured = "Sent back!";
+        public const string Home = "Home!";
         public const string NextRound = "Next round";
         public const string RoundTie = "Nobody wins this round";
         public const string NotYourTurn = "Wait for your turn";
@@ -151,6 +159,20 @@ namespace BaseGame.UI
         public static string ChallengeLost(string name, int cards) => "No bluff: " + name + " draws " + cards;
         public static string RoundWon(string name, bool isYou, int points) => (isYou ? "You win" : name + " wins") + " the round: " + Points(points);
         public static string Points(int points) => points == 1 ? "1 point" : points + " points";
+        public static string CannotLeave(bool isVietnamese, bool isStartTaken) =>
+            isStartTaken ? "Your start square is taken" : isVietnamese ? "It needs a 1 or a 6 to leave" : "It needs a 6 to leave";
+        public static string CannotUse(int roll) => "That horse can't use a " + roll;
+
+        /// <summary>Where a horse is, for the horse bar.</summary>
+        public static string HorsePlace(int step) => step switch
+        {
+            HomeStretchBoard.Stable => "Stable",
+            HomeStretchBoard.Home => "Home",
+            HomeStretchBoard.Gate => "Gate",
+            > HomeStretchBoard.Gate => "H" + (step - HomeStretchBoard.Gate),
+            _ => step + "/" + HomeStretchBoard.Gate
+        };
+        public static string RaceResult(int home, int captures) => home + " home, " + (captures == 1 ? "1 capture" : captures + " captures");
         public static string TurnOf(string name) => name + "'s turn";
         public static string PlayerCount(int here, int seats) => here + " of " + seats;
         public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";

@@ -63,6 +63,32 @@ namespace BaseGame.Tests
             }
         }
 
+        [Test]
+        public void Board_EveryWindow_NothingOverlapsOrLeaves(
+            [ValueSource(nameof(Windows))] Vector2 window, [ValueSource(nameof(InterfaceSizes))] float interfaceSize, [Values(0f, ScreenFit.ChatWidth)] float chat)
+        {
+            var fit = new ScreenFit(window, interfaceSize);
+            if (chat > 0f && fit.IsDrawer) return;
+            float around = (fit.Margin + fit.ClothEdge) * 2f;
+            var room = new Vector2(fit.Size.x - around - chat, fit.Size.y - around - fit.BarHeight);
+            // One line under the portraits (Home Stretch), and two (Billion Street).
+            foreach (float words in fit.IsCompact ? new[] { 28f, 48f } : new[] { 36f, 64f })
+            {
+                var layout = new BoardLayout();
+                layout.Compute(room, fit.IsCompact, words);
+                string at = window + " with " + words + " words";
+                var parts = new List<(string name, Rect rect)> { ("board", layout.Board), ("left", layout.Left), ("right", layout.Right) };
+                for (int i = 0; i < BoardLayout.Corners; i++) parts.Add(("plate " + i, layout.Plates[i]));
+                CheckApart(parts, room, at);
+                Assert.AreEqual(layout.Board.width, layout.Board.height, 0.01f);
+                Assert.GreaterOrEqual(layout.Board.width, fit.IsCompact ? 330f : 360f, "board, " + at);
+                Assert.GreaterOrEqual(layout.Left.width, layout.IsStacked ? 210f : 140f, "left, " + at);
+                Assert.GreaterOrEqual(layout.Right.width, layout.IsStacked ? 170f : 140f, "right, " + at);
+                // With two lines the dice are on the board, so the column only holds buttons.
+                Assert.GreaterOrEqual(layout.Right.height, layout.IsStacked ? 92f : words > 40f ? 108f : 148f, "controls, " + at);
+            }
+        }
+
         private static void CheckParts(TableLayout layout, Vector2 room, string at)
         {
             var parts = new List<(string name, Rect rect)>
@@ -77,6 +103,15 @@ namespace BaseGame.Tests
                 parts.Add(("right prop", layout.RightProp));
             }
 
+            CheckApart(parts, room, at);
+            Assert.GreaterOrEqual(layout.PileCard, 70f, "pile, " + at);
+            Assert.GreaterOrEqual(layout.YourAvatar, 50f, "your portrait, " + at);
+            Assert.GreaterOrEqual(layout.Turn.width, 160f, "turn, " + at);
+            for (int i = 0; i < layout.OpponentCount; i++) Assert.GreaterOrEqual(layout.Opponents[i].width, 90f, "opponent, " + at);
+        }
+
+        private static void CheckApart(List<(string name, Rect rect)> parts, Vector2 room, string at)
+        {
             for (int i = 0; i < parts.Count; i++)
             {
                 Rect a = parts[i].rect;
@@ -89,10 +124,6 @@ namespace BaseGame.Tests
                     Assert.IsFalse(overlaps, parts[i].name + " " + a + " covers " + parts[j].name + " " + b + ", " + at);
                 }
             }
-            Assert.GreaterOrEqual(layout.PileCard, 70f, "pile, " + at);
-            Assert.GreaterOrEqual(layout.YourAvatar, 50f, "your portrait, " + at);
-            Assert.GreaterOrEqual(layout.Turn.width, 160f, "turn, " + at);
-            for (int i = 0; i < layout.OpponentCount; i++) Assert.GreaterOrEqual(layout.Opponents[i].width, 90f, "opponent, " + at);
         }
 
         private static void CheckHand(TableLayout layout, int cards, string at)

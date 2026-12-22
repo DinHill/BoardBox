@@ -1,0 +1,265 @@
+using System.Collections.Generic;
+using BaseGame.Core;
+using BaseGame.Gameplay;
+using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.HomeStretch;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BaseGame.UI
+{
+    /// <summary>
+    /// The Home Stretch table: the board, a plate at each corner, the horse bar and the die.
+    /// <see cref="HomeStretchMatch"/> runs the game, <see cref="BoardLayout"/> decides where everything goes.
+    /// </summary>
+    public sealed class HomeStretchScreen : GameScreen
+    {
+        private const int MaxHorses = 4;
+        private const float RollTime = 0.9f;
+        private const float HopTime = 0.12f;
+        private const float LeaveTime = 0.3f;
+        private const float BackTime = 0.35f;
+
+        private readonly BoardLayout layout = new BoardLayout();
+        private readonly Timeline timeline = new Timeline();
+        private readonly HomeStretchBoardView board;
+        private readonly VisualElement area;
+        private readonly VisualElement bar;
+        private readonly VisualElement controls;
+        private readonly DieView die;
+        private readonly Label status;
+        private readonly Button roll;
+        private readonly HorseButton[] buttons = new HorseButton[MaxHorses];
+        private HomeStretchMatch match;
+        private float endTimer;
+        private bool isStale;
+
+        public HomeStretchScreen(UIService ui, VisualElement root) : base(ui, root)
+        {
+            area = root.Q("area");
+            board = root.Q<HomeStretchBoardView>("board");
+            bar = root.Q("horse-bar");
+            controls = root.Q("controls");
+            die = root.Q<DieView>("die");
+            status = root.Q<Label>("status");
+            roll = root.Q<Button>("roll");
+            for (int i = 0; i < BoardLayout.Corners; i++)
+            {
+                var plate = new PlayerPlate("icon-horse-fill");
+                plate.AddToClassList("plate--opponent");
+                Plates.Add(plate);
+                root.Q("plates").Add(plate);
+            }
+            for (int i = 0; i < MaxHorses; i++)
+            {
+                int horse = i;
+                buttons[i] = new HorseButton(() => TapHorse(horse));
+                bar.Add(buttons[i]);
+            }
+            roll.clicked += Roll;
+            board.OnHorseTapped += (colour, horse) =>
+            {
+                if (match != null && colour == match.Game.ColourOf(You)) TapHorse(horse);
+            };
+            area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
+        }
+
+        /// <summary>The running game. Null before the first one.</summary>
+        public HomeStretchMatch Match => match;
+
+        private HomeStretchGame Game => match.Game;
+        private HomeStretchState State => match.Game.State;
+        private bool IsYourTurn => !timeline.IsBusy && !match.IsOver && State.Turn == You;
+
+        public override void Begin(DraftRoom room, ulong seed)
+        {
+            List<bool> bots = TakeSeats(room);
+            timeline.Clear();
+            endTimer = 0f;
+            match = new HomeStretchMatch(HomeStretchMatch.ConfigFor(Ui.HomeStretchRules, room), bots, Ui.Timing, room.Speed, seed);
+            match.OnMoved += ShowMove;
+
+            var colours = new List<int>();
+            for (int seat = 0; seat < Players.Count; seat++)
+            {
+                colours.Add(Game.ColourOf(seat));
+                Plates[seat].Show(Players[seat], colours[seat]);
+            }
+            board.Set(colours, colours[You], Game.Config.Horses, !Game.Config.IsVietnamese);
+            for (int i = 0; i < MaxHorses; i++) buttons[i].style.display = i < Game.Config.Horses ? DisplayStyle.Flex : DisplayStyle.None;
+            Refresh();
+            OnLayoutChanged();
+        }
+
+        public override void Tick(float deltaTime)
+        {
+            timeline.Tick(deltaTime);
+            if (timeline.IsBusy) return;
+            if (isStale) Refresh();
+            if (match.IsOver)
+            {
+                if (endTimer <= 0f) return;
+                endTimer -= deltaTime;
+                if (endTimer <= 0f) ShowResults();
+                return;
+            }
+            match.Tick(deltaTime);
+            if (Ui.Current != ScreenId.HomeStretch) return;
+            ShowLive(match.Decider, match.TimeLeft);
+            if (Ui.IsBusy) return;
+            if (GameInput.RollPressed) Roll();
+            for (int i = 0; i < Game.Config.Horses; i++)
+            {
+                if (GameInput.ChoicePressed(i, false)) TapHorse(i);
+            }
+        }
+
+        public override void OnLayoutChanged()
+        {
+            Vector2 size = SizeOf(area);
+            if (size == Vector2.zero || match == null) return;
+            bool compact = Ui.Fit.IsCompact;
+            layout.Compute(size, compact, compact ? 28f : 36f);
+            Place(board, layout.Board);
+            // Beside the board the horses stand two by two.
+            float barWidth = layout.IsStacked ? layout.Left.width : Mathf.Min(layout.Left.width, (compact ? 74f : 96f) * 2f);
+            Place(bar, new Rect(layout.Left.center.x - barWidth * 0.5f, layout.Left.y, barWidth, layout.Left.height));
+            Place(controls, layout.Right);
+            bar.EnableInClassList("horse-bar--row", layout.IsStacked);
+            controls.EnableInClassList("roll--row", layout.IsStacked);
+            for (int seat = 0; seat < Players.Count; seat++)
+            {
+                Place(Plates[seat], layout.Plates[CornerOf(seat)]);
+                Plates[seat].SetAvatarSize(layout.Avatar);
+            }
+        }
+
+        // Each plate sits next to its own stable. Yours is at the bottom left.
+        private int CornerOf(int seat) => (Game.ColourOf(seat) - Game.ColourOf(You) + BoardLayout.Corners) % BoardLayout.Corners;
+
+        // ---- Your moves ----
+
+        private void Roll()
+        {
+            if (IsYourTurn && State.Step == HomeStretchStep.Roll) match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll));
+        }
+
+        private void TapHorse(int horse)
+        {
+            if (timeline.IsBusy || match.IsOver) return;
+            if (State.Turn != You) Ui.Toast(UiText.NotYourTurn);
+            else if (State.Step == HomeStretchStep.Roll) Ui.Toast(UiText.RollFirst);
+            else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Move, horse)))
+                Ui.Toast(State.Steps[You, horse] == HomeStretchBoard.Stable ? UiText.CannotLeave(Game.Config.IsVietnamese, Game.Config.IsBonus(State.Roll)) : UiText.CannotUse(State.Roll));
+        }
+
+        // ---- What happened on the table ----
+
+        private void ShowMove()
+        {
+            ShowNothingToDo();
+            foreach (HomeStretchEvent happened in Game.Events) AddMotion(happened);
+            isStale = true;
+            match.Hold(timeline.Left);
+            if (match.IsOver) endTimer = EndPause;
+            if (!timeline.IsBusy) Refresh();
+        }
+
+        private void AddMotion(HomeStretchEvent happened)
+        {
+            int seat = happened.Seat;
+            int colour = Game.ColourOf(seat);
+            int horse = happened.Horse;
+            switch (happened.Kind)
+            {
+                case HomeStretchEventKind.Rolled:
+                    timeline.Add(RollTime, amount => die.ShowRoll(amount, happened.To));
+                    break;
+                case HomeStretchEventKind.Moved:
+                    if (happened.From == HomeStretchBoard.Stable)
+                        timeline.Add(LeaveTime, amount => board.ShowMove(colour, horse, HomeStretchBoard.Stable, happened.To, amount));
+                    for (int step = Mathf.Max(0, happened.From); step < happened.To && happened.From != HomeStretchBoard.Stable; step++)
+                    {
+                        int from = step;
+                        timeline.Add(HopTime, amount => board.ShowMove(colour, horse, from, from + 1, amount));
+                    }
+                    timeline.Then(() => board.SetStep(colour, horse, happened.To));
+                    break;
+                case HomeStretchEventKind.Captured:
+                    timeline.Then(() => Plates[seat].Say(UiText.Captured));
+                    timeline.Add(BackTime, amount => board.ShowMove(colour, horse, happened.From, HomeStretchBoard.Stable, amount));
+                    timeline.Then(() => board.SetStep(colour, horse, HomeStretchBoard.Stable));
+                    break;
+                case HomeStretchEventKind.ReachedHome:
+                    timeline.Then(() => Plates[seat].Say(UiText.Home));
+                    break;
+                case HomeStretchEventKind.NoMove:
+                    timeline.Then(() => Plates[seat].Say(UiText.NoMove));
+                    break;
+                case HomeStretchEventKind.RollAgain:
+                    timeline.Then(() => Plates[seat].Say(UiText.RollAgain));
+                    break;
+                case HomeStretchEventKind.TooManyBonus:
+                    timeline.Then(() => Plates[seat].Say(UiText.ThreeInARow));
+                    break;
+            }
+        }
+
+        private void ShowNothingToDo()
+        {
+            board.ShowChoices(0, null, null);
+            foreach (HorseButton button in buttons) button.EnableInClassList("horse-button--lit", false);
+            roll.EnableInClassList("btn--off", true);
+        }
+
+        private void Refresh()
+        {
+            isStale = false;
+            ShowNothingToDo();
+            bool yours = IsYourTurn;
+            bool picks = yours && State.Step == HomeStretchStep.Move;
+            roll.EnableInClassList("btn--off", !yours || picks);
+            status.text = match.IsOver ? string.Empty : picks ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
+            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesHome(seat) + "/" + Game.Config.Horses);
+            for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[You, i]), Game.ColourOf(You));
+            if (!picks) return;
+            IReadOnlyList<int> choices = match.Choices;
+            board.ShowChoices(Game.ColourOf(You), choices, horse => Game.TargetOf(You, horse, State.Roll));
+            foreach (int horse in choices) buttons[horse].EnableInClassList("horse-button--lit", true);
+        }
+
+        private void ShowResults()
+        {
+            var lines = new List<ResultLine>();
+            for (int seat = 0; seat < Players.Count; seat++)
+                lines.Add(new ResultLine(Players[seat], Game.PlaceOf(seat), Game.ColourOf(seat), UiText.RaceResult(Game.HorsesHome(seat), State.Captures[seat])));
+            Ui.ShowResults(lines);
+        }
+
+        /// <summary>One of your horses in the bar: easier to hit than the piece on the board.</summary>
+        private sealed class HorseButton : Button
+        {
+            private readonly VisualElement icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            private readonly Label place = new Label { pickingMode = PickingMode.Ignore };
+
+            public HorseButton(System.Action tapped) : base(tapped)
+            {
+                RemoveFromClassList(ussClassName);
+                AddToClassList("horse-button");
+                icon.AddToClassList("icon");
+                icon.AddToClassList("icon-horse-fill");
+                icon.AddToClassList("horse-button__icon");
+                place.AddToClassList("horse-button__place");
+                Add(icon);
+                Add(place);
+                focusable = false;
+            }
+
+            public void Show(string where, int colour)
+            {
+                place.text = where;
+                icon.style.unityBackgroundImageTintColor = UiPalette.Seat(colour);
+            }
+        }
+    }
+}

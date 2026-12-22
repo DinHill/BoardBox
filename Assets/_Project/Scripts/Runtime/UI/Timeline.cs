@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+
+namespace BaseGame.UI
+{
+    /// <summary>Plays the table's motions one after another. With Reduce motion on, each one jumps to its end.</summary>
+    public sealed class Timeline
+    {
+        private readonly Queue<(float Seconds, Action<float> Show)> steps = new Queue<(float, Action<float>)>();
+        private float spent;
+
+        public bool IsBusy => steps.Count > 0;
+
+        /// <summary>The seconds until everything has played.</summary>
+        public float Left { get; private set; }
+
+        /// <param name="show">Called with 0 to 1 while it plays, and always with 1 at the end.</param>
+        public void Add(float seconds, Action<float> show)
+        {
+            if (UiMotion.Reduced) seconds = 0f;
+            steps.Enqueue((seconds, show));
+            Left += seconds;
+        }
+
+        /// <summary>Something that happens at once when its turn comes.</summary>
+        public void Then(Action happen) => Add(0f, _ => happen());
+
+        public void Tick(float deltaTime)
+        {
+            spent += deltaTime;
+            while (steps.Count > 0)
+            {
+                (float seconds, Action<float> show) = steps.Peek();
+                if (spent < seconds)
+                {
+                    show(spent / seconds);
+                    return;
+                }
+                spent -= seconds;
+                Left -= seconds;
+                steps.Dequeue();
+                show(1f);
+            }
+            spent = 0f;
+            Left = 0f;
+        }
+
+        public void Clear()
+        {
+            steps.Clear();
+            spent = 0f;
+            Left = 0f;
+        }
+    }
+}

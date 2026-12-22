@@ -11,6 +11,7 @@ namespace BaseGame.UI
     {
         public static readonly Color Cream = Hex(0xFFF4E2);
         public static readonly Color CreamShade = Hex(0xEFDCC4);
+        public static readonly Color CreamEdge = Hex(0xD9C3A6);
         public static readonly Color Ink = Hex(0x2B1A33);
         public static readonly Color Gold = Hex(0xFFB938);
         public static readonly Color Danger = Hex(0xC2373C);

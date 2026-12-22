@@ -55,7 +55,9 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
       Catch, swap and score questions (2026-12-22). Tests: `LastCardRulesTests`, `LastCardMatchTests`. Screenshots:
       `production/qa/evidence/last-card-*.png`
 - [ ] Last Card, later: dragging a card to the pile, sounds, dealing animation
-- [ ] Home Stretch
+- [x] Home Stretch: International and Vietnamese rules, 2 or 4 horses, extra-roll options, bots, move by itself, turn timer;
+      board, horse bar and die at every window size (2026-12-22). Tests: `HomeStretchRulesTests`, `HomeStretchMatchTests`.
+      Screenshots: `production/qa/evidence/home-stretch-*.png`
 - [ ] Billion Street
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 

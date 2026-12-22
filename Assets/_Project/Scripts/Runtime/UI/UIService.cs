@@ -39,6 +39,7 @@ namespace BaseGame.UI
         [Header("Games")]
         [SerializeField] private MatchTiming timing;
         [SerializeField] private LastCardRules lastCardRules;
+        [SerializeField] private HomeStretchRules homeStretchRules;
 
         [Header("Layouts (UI/Screens)")]
         [SerializeField] private VisualTreeAsset shell;
@@ -46,6 +47,7 @@ namespace BaseGame.UI
         [SerializeField] private VisualTreeAsset nameEntry;
         [SerializeField] private VisualTreeAsset room;
         [SerializeField] private VisualTreeAsset lastCard;
+        [SerializeField] private VisualTreeAsset homeStretch;
         [SerializeField] private VisualTreeAsset results;
         [SerializeField] private VisualTreeAsset sidePanel;
         [SerializeField] private VisualTreeAsset settings;
@@ -64,7 +66,6 @@ namespace BaseGame.UI
         private Label unreadBadge;
         private NameScreen nameScreen;
         private RoomScreen roomScreen;
-        private LastCardScreen tableScreen;
         private ResultsScreen resultsScreen;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
@@ -98,14 +99,15 @@ namespace BaseGame.UI
 
         public MatchTiming Timing => timing;
         public LastCardRules LastCardRules => lastCardRules;
+        public HomeStretchRules HomeStretchRules => homeStretchRules;
         public ScreenId Current { get; private set; }
 
         /// <summary>The size of the window and the arrangement it gets.</summary>
         public ScreenFit Fit { get; private set; }
         public bool IsSideOpen { get; private set; }
 
-        /// <summary>The Last Card table, for the screenshot tool.</summary>
-        public LastCardScreen Table => tableScreen;
+        /// <summary>One of the screens, for tests and the screenshot tool.</summary>
+        public UiScreen ScreenOf(ScreenId id) => screens[id];
 
         /// <summary>True while a dialog, settings or a text field takes the keyboard.</summary>
         public bool IsBusy => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
@@ -231,13 +233,14 @@ namespace BaseGame.UI
                 Toast(UiText.PlayTogetherLater);
                 return;
             }
-            if (Room.Game != BoardGame.LastCard)
+            if (Room.Game == BoardGame.BillionStreet)
             {
                 Toast(UiText.GameName(Room.Game) + UiText.TableLater);
                 return;
             }
-            Show(ScreenId.Table);
-            tableScreen.Begin(Room, (ulong)DateTime.UtcNow.Ticks);
+            ScreenId table = Room.Game == BoardGame.HomeStretch ? ScreenId.HomeStretch : ScreenId.LastCard;
+            Show(table);
+            ((GameScreen)screens[table]).Begin(Room, (ulong)DateTime.UtcNow.Ticks);
         }
 
         public void ShowResults(List<ResultLine> lines)
@@ -368,7 +371,7 @@ namespace BaseGame.UI
             UiMotion.Reduced = false;
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null)
+                || lastCard == null || homeStretch == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null || homeStretchRules == null)
             {
                 Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
                 return;
@@ -400,10 +403,11 @@ namespace BaseGame.UI
             screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
             screens[ScreenId.Name] = nameScreen = new NameScreen(this, Place(nameEntry, holder));
             screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
-            screens[ScreenId.Table] = tableScreen = new LastCardScreen(this, Place(lastCard, holder));
+            screens[ScreenId.LastCard] = new LastCardScreen(this, Place(lastCard, holder));
+            screens[ScreenId.HomeStretch] = new HomeStretchScreen(this, Place(homeStretch, holder));
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             foreach (UiScreen screen in screens.Values) screen.Root.style.display = DisplayStyle.None;
-            atTable = new[] { roomScreen.Root, tableScreen.Root };
+            atTable = new[] { roomScreen.Root, screens[ScreenId.LastCard].Root, screens[ScreenId.HomeStretch].Root };
 
             app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
             app.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);

@@ -7,6 +7,7 @@ namespace BaseGame.UI
     /// <summary>Seats, the chosen game and its settings, and Start.</summary>
     public sealed class RoomScreen : UiScreen
     {
+        private readonly List<(DraftOption Option, SegmentedChoice Pills)> choices = new List<(DraftOption, SegmentedChoice)>();
         private const int SeatCount = 8;
         private const int SeatsInRow = 4;
 
@@ -118,6 +119,7 @@ namespace BaseGame.UI
         private void BuildOptions()
         {
             options.Clear();
+            choices.Clear();
             foreach (DraftOption option in room.Options)
             {
                 DraftOption current = option;
@@ -132,7 +134,13 @@ namespace BaseGame.UI
                     row.AddToClassList("option--stacked");
                     var choice = new SegmentedChoice();
                     choice.SetChoices(option.Choices, option.Selected);
-                    choice.OnPicked += index => room.SetChoice(current, index);
+                    choice.OnPicked += index =>
+                    {
+                        room.SetChoice(current, index);
+                        // One choice can change another.
+                        foreach ((DraftOption other, SegmentedChoice pills) in choices) pills.Select(other.Selected);
+                    };
+                    choices.Add((option, choice));
                     row.Add(choice);
                 }
                 else

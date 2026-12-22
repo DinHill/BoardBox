@@ -2,7 +2,7 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    public enum ScreenId { Home, Name, Room, Table, Results }
+    public enum ScreenId { Home, Name, Room, LastCard, HomeStretch, Results }
 
     /// <summary>One full screen. <see cref="UIService"/> builds it once from its UXML, then shows and hides it.</summary>
     public abstract class UiScreen

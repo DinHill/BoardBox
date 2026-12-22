@@ -51,6 +51,9 @@ namespace BaseGame.Gameplay.Draft
         public const string NoChallenge = "No challenge";
         public const string RuleSet = "Rule set";
         public const string Horses = "Horses each";
+        public const string ExtraAfterCapture = "Extra roll: capture";
+        public const string ExtraAfterHome = "Extra roll: home";
+        public const string AutoMove = "Move by itself";
         public const string Match = "Match";
     }
 
@@ -121,7 +124,10 @@ namespace BaseGame.Gameplay.Draft
             {
                 new DraftOption { Label = RoomOptions.RuleSet, Choices = new[] { "International", "Vietnamese" } },
                 SpeedOption(),
-                new DraftOption { Label = RoomOptions.Horses, Choices = new[] { "4", "2" } }
+                new DraftOption { Label = RoomOptions.Horses, Choices = new[] { "4", "2" } },
+                new DraftOption { Label = RoomOptions.AutoMove, IsOn = true },
+                new DraftOption { Label = RoomOptions.ExtraAfterCapture },
+                new DraftOption { Label = RoomOptions.ExtraAfterHome }
             };
             options[BoardGame.BillionStreet] = new List<DraftOption>
             {
@@ -217,6 +223,9 @@ namespace BaseGame.Gameplay.Draft
             if (option?.Choices == null || index < 0 || index >= option.Choices.Length || option.Selected == index) return;
             option.Selected = index;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
+            // A full Vietnamese game with four players takes over 90 minutes. The host can set it back.
+            if (option.Label == RoomOptions.RuleSet && index == 1 && players.Count == SeatsFor(BoardGame.HomeStretch))
+                SetChoice(options[BoardGame.HomeStretch].Find(other => other.Label == RoomOptions.Horses), 1);
         }
 
         public void SetSwitch(DraftOption option, bool on)

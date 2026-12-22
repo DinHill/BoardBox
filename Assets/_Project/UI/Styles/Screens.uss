@@ -297,6 +297,32 @@
 .app.phone .plate__count { margin-left: 3px; }
 .phone .plate__cards-icon { width: 15px; height: 15px; }
 
+/* ---- Board games: BoardLayout.cs sets every place and size ---- */
+.race-board__ghost { position: absolute; left: 0; top: 0; border-width: 3px; border-radius: 100px; background-color: rgba(255, 185, 56, 0.45); }
+.horse { position: absolute; left: 0; top: 0; align-items: center; justify-content: center; }
+.horse__icon { width: 58%; height: 58%; -unity-background-image-tint-color: var(--cream); }
+.die { width: 88px; height: 88px; flex-shrink: 0; }
+.phone .die { width: 68px; height: 68px; }
+.roll { align-items: center; justify-content: center; }
+.roll__side { align-items: center; margin-top: 8px; }
+.roll__status { height: 28px; max-width: 100%; margin-bottom: 4px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone .roll__status { height: 22px; margin-bottom: 2px; font-size: 16px; }
+.roll__button { width: 150px; margin: 0; }
+.phone .roll__button { width: 130px; }
+.roll--row { flex-direction: row; justify-content: flex-end; }
+.roll--row > .roll__side { margin: 0 0 0 12px; flex-shrink: 1; }
+.phone .roll--row > .roll__side { margin-left: 8px; }
+.phone .roll--row .roll__button { width: 124px; padding: 0 8px; }
+.horse-bar { flex-direction: row; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; }
+.horse-bar--row { flex-wrap: nowrap; align-items: center; justify-content: flex-start; }
+.horse-button { width: 84px; height: 72px; margin: 4px; padding: 0; align-items: center; justify-content: center; border-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 20px; background-color: var(--cream); opacity: 0.75; }
+.horse-button__icon { width: 34px; height: 34px; }
+.horse-button__place { -unity-font-definition: var(--heavy-font); font-size: 16px; color: var(--ink); }
+.horse-button--lit { border-color: var(--gold-dark); background-color: var(--gold); opacity: 1; }
+.phone .horse-button { width: 64px; height: 64px; margin: 3px; }
+.horse-bar--row > .horse-button { flex-grow: 1; flex-basis: 0; max-width: 88px; }
+.phone .horse-button__icon { width: 28px; height: 28px; }
+
 /* ---- Results ---- */
 .results { align-items: center; justify-content: center; }
 .results__confetti { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }

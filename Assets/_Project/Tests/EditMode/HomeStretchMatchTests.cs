@@ -1,0 +1,100 @@
+using BaseGame.Data;
+using BaseGame.Gameplay;
+using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.HomeStretch;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BaseGame.Tests
+{
+    /// <summary>Timers, bots and safe moves of a running Home Stretch game.</summary>
+    public class HomeStretchMatchTests
+    {
+        private const float Frame = 0.1f;
+        private MatchTiming timing;
+
+        [SetUp]
+        public void SetUp() => timing = ScriptableObject.CreateInstance<MatchTiming>();
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(timing);
+
+        private HomeStretchMatch Start(bool[] bots, HomeStretchConfig config = null)
+        {
+            var match = new HomeStretchMatch(config ?? new HomeStretchConfig(), bots, timing, TurnSpeed.Normal, 3);
+            match.Game.State.Turn = 0;
+            return match;
+        }
+
+        private static void Run(BoardMatch match, float seconds)
+        {
+            for (float time = 0f; time < seconds; time += Frame) match.Tick(Frame);
+        }
+
+        // Two horses on the track and a roll of 3: a real choice.
+        private static void ShowChoice(HomeStretchMatch match)
+        {
+            HomeStretchState s = match.Game.State;
+            s.Steps[0, 0] = 10;
+            s.Steps[0, 1] = 20;
+            s.Roll = 3;
+            s.Step = HomeStretchStep.Move;
+        }
+
+        [Test]
+        public void Turn_RunningOutOfTimeRollsAndMoves()
+        {
+            HomeStretchMatch match = Start(new[] { false, false });
+            Run(match, 14.5f);
+            Assert.AreEqual(0, match.Game.History.Count);
+            Run(match, 1f);
+            Assert.GreaterOrEqual(match.Game.History.Count, 1);
+        }
+
+        [Test]
+        public void Turn_RunningOutOfTimeMovesTheFurthestHorse()
+        {
+            HomeStretchMatch match = Start(new[] { false, false });
+            ShowChoice(match);
+            Run(match, 15.5f);
+            Assert.AreEqual(23, match.Game.State.Steps[0, 1]);
+            Assert.AreEqual(1, match.Game.State.Turn);
+        }
+
+        [TestCase(true, 13)]
+        [TestCase(false, 10)]
+        public void OnlyMove_IsMadeForYouWhenTheOptionIsOn(bool autoMove, int expected)
+        {
+            HomeStretchMatch match = Start(new[] { false, false }, new HomeStretchConfig { AutoMove = autoMove });
+            ShowChoice(match);
+            match.Game.State.Steps[0, 1] = HomeStretchBoard.Stable;
+            Run(match, 1f);
+            Assert.AreEqual(expected, match.Game.State.Steps[0, 0]);
+        }
+
+        [Test]
+        public void AGameWhereNobodyTouchesAnythingEnds()
+        {
+            HomeStretchMatch match = Start(new[] { false, true, true, true }, new HomeStretchConfig { Horses = 2 });
+            for (int i = 0; i < 400000 && !match.IsOver; i++) match.Tick(Frame);
+            Assert.IsTrue(match.IsOver);
+        }
+
+        [Test]
+        public void Room_VietnameseWithFourPlayersTurnsQuickOn()
+        {
+            var rules = ScriptableObject.CreateInstance<HomeStretchRules>();
+            var room = new DraftRoom();
+            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.SetGame(BoardGame.HomeStretch);
+            HomeStretchConfig config = HomeStretchMatch.ConfigFor(rules, room);
+            Assert.IsTrue(config.AutoMove && !config.IsVietnamese && config.Horses == 4);
+            while (room.AddBot()) { }
+            room.SetChoice(room.Options[0], 1);
+            config = HomeStretchMatch.ConfigFor(rules, room);
+            Assert.IsTrue(config.IsVietnamese);
+            Assert.AreEqual(2, config.Horses);
+            Object.DestroyImmediate(rules);
+        }
+    }
+}

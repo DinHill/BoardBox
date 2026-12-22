@@ -60,6 +60,11 @@ namespace BaseGame.Core
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             || (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
 
+        /// <summary>Space or gamepad South: roll the dice, or end the turn.</summary>
+        public static bool RollPressed =>
+            (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+            || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+
         /// <summary>D: draw a card.</summary>
         public static bool DrawPressed => Keyboard.current != null && Keyboard.current.dKey.wasPressedThisFrame;
 

@@ -33,6 +33,12 @@ namespace BaseGame.Data
         [Tooltip("The scoreboard between two rounds of a points race.")]
         [SerializeField, Min(1f)] private float cardScores = 5f;
 
+        [Header("Home Stretch")]
+        [Tooltip("One roll and its move together.")]
+        [SerializeField, Min(1f)] private float horseTurn = 15f;
+        [Tooltip("The only possible move is made after this.")]
+        [SerializeField, Min(0f)] private float horseAuto = 0.6f;
+
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
         public float CardTurn => cardTurn;
@@ -42,6 +48,8 @@ namespace BaseGame.Data
         public float CardCatchWindow => cardCatchWindow;
         public float CardForced => cardForced;
         public float CardScores => cardScores;
+        public float HorseTurn => horseTurn;
+        public float HorseAuto => horseAuto;
 
         /// <summary>What to multiply a Normal time by. 0 means no timer.</summary>
         public float Factor(TurnSpeed speed) => speed switch
