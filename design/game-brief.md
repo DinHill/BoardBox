@@ -3,7 +3,7 @@
 > Status: in production (2026-12-22). All three games are playable against bots in Unity. Chat and voice work on one PC;
 > nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the games and the new
 > layout, then online rooms. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.5, eight
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.6, eight
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -79,6 +79,11 @@ The doc's Implementation plan tab has the tasks, "done when" list and evidence f
 The games are built in Unity first; phone tests wait for the first deploy (owner, 2026-12-22). The rules, bots, turn timers
 and boards of all three games are built, ahead of the rest of 0.0.1. Still missing in them: sounds, dragging and dealing
 cards, the roll history, trade and auction screens, and the balance sheet importer.
+
+Automatic test (2026-12-22): about 180,000 bot-only games in Unity, none stuck; results in the balance sheet's Auto test tab.
+Estimated length with 4 people: a Last Card round 5 minutes, Home Stretch 42 (International) or 24 (Vietnamese, 2 horses),
+Billion Street 18 (Quick) or 23 (Classic). Suggested to the owner, not changed: 2 horses by default in 3-player Vietnamese
+games (with 4, the seats win 41%, 34% and 25%), and stopping a Last Card round at 250 turns instead of 400.
 
 1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice (built), then rooms by code or link, host migration
    spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.

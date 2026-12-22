@@ -1,6 +1,6 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.5, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.6, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
@@ -63,6 +63,11 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
       `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
 - [ ] Home Stretch, later: roll history, sounds
 - [ ] Billion Street, later: sounds, coins and flags moving, screens for trades and auctions (the rules are built and tested; bots always decline)
+- [x] Automatic test: 621 EditMode tests pass; about 180,000 bot-only games finished with none stuck (2026-12-22). Results:
+      the balance sheet's Auto test tab
+- [ ] Owner decides: 2 horses by default in 3-player Vietnamese games (4 horses favour one seat, 41% to 25%); a Last Card round
+      stops at 250 turns instead of 400
+- [ ] Playtest: Classic Billion Street with 4 players knocks somebody out in almost every game, who then waits about 11 rounds
 - [ ] Owner plays the three games in Unity
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
