@@ -1,14 +1,14 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.3, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.5, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
 final architecture. Voice on phones and host migration are proven or replaced here.
 
 **Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
-and voice are built (sections 2, 4 and 6). The UI style is Game night. Next is
-the Last Card game (0.0.2 in the design doc: rules with tests, bots, then the table), then sections 3, 5 and 7 here.
+and voice are built (sections 2, 4 and 6), and all three games play against bots (section 2b). The UI style is Game night. Next are
+sections 3, 5 and 7 here.
 
 ## 1. Setup
 - [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
@@ -61,7 +61,9 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [x] Billion Street: the 32-tile board, buying, building, buyouts, corners, 15 Chance cards, raising money, instant wins and
       caps, Quick and Classic, bots, turn timer with reserve (2026-12-22). Tests: `BillionStreetRulesTests`,
       `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
-- [ ] Billion Street, later: screens for trades and auctions (the rules are built and tested; bots always decline)
+- [ ] Home Stretch, later: roll history, sounds
+- [ ] Billion Street, later: sounds, coins and flags moving, screens for trades and auctions (the rules are built and tested; bots always decline)
+- [ ] Owner plays the three games in Unity
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
 ## 3. Core services

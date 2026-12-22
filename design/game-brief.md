@@ -1,8 +1,9 @@
 # Game Brief: Board Box
 
-> Status: in production (2026-12-22). The UI draft, chat and voice are built and work on one PC; not yet tried on phones
-> or on the real Cloudflare service. The UI has its style, Game night (owner, 2026-12-22). Next: the Last Card game in Unity. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.3, eight
+> Status: in production (2026-12-22). All three games are playable against bots in Unity. Chat and voice work on one PC;
+> nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the games and the new
+> layout, then online rooms. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.5, eight
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -49,7 +50,7 @@ birth-year question before voice or free text; under 13 gets quick chat only. Th
 
 ## Platform and tech
 
-- **Web only**, designed for landscape and also playable upright, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
+- **Web only**, any window shape, phones upright included, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
 - Unity 6.6, WebGL 2. Netcode for GameObjects 2.14 custom messages (the room host's tab runs the rules), Multiplayer
   Services 2.6 sessions over Relay with secure WebSockets, anonymous Unity Authentication (one per tab).
 - Pure rules engines in a `BaseGame.Rules` assembly with no Unity references, covered by EditMode tests.
@@ -75,13 +76,13 @@ Accounts, saves across devices, video calls, native mobile apps, itch.io.
 
 The doc's Implementation plan tab has the tasks, "done when" list and evidence for each phase.
 
-The game is built in Unity first; phone tests wait for the first deploy (owner, 2026-12-22). So the Last Card rules, bots and
-table come before the rest of 0.0.1.
+The games are built in Unity first; phone tests wait for the first deploy (owner, 2026-12-22). The rules, bots, turn timers
+and boards of all three games are built, ahead of the rest of 0.0.1. Still missing in them: sounds, dragging and dealing
+cards, the roll history, trade and auction screens, and the balance sheet importer.
 
 1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice (built), then rooms by code or link, host migration
    spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2 Last Card:** rules, tests, bots and table, then the first complete game on the live website, with Play
-   now against bots.
-3. **0.0.3 Home Stretch:** both rule sets.
-4. **0.0.4 Billion Street:** with a balance pass from bot games.
+2. **0.0.2 Last Card:** online, the first complete game on the live website, with Play now against bots.
+3. **0.0.3 Home Stretch:** online, both rule sets.
+4. **0.0.4 Billion Street:** online, with a balance pass from bot games.
 5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.

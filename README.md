@@ -3,22 +3,22 @@
 Classic board and card games to play online with friends, in the browser, on a phone or a PC. One player opens a room and
 shares its code; everyone in it plays, chats and talks together. No install and no account.
 
-Three games are planned: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
+Three games: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
 Street** (a property game for 2 to 4).
 
-![The Last Card table, a draft with sample data](production/qa/evidence/ui-game-night-table-1920x1080.png)
+![The Billion Street board](production/qa/evidence/billion-street-board-1920x1080.png)
 
 ## Status
 
-In development (0.0.1). There is no playable game yet.
+In development (0.0.1). The three games can be played against bots in Unity. Playing online with other people is not built yet.
 
 | Part | State |
 |---|---|
-| Screens and the Last Card table | Draft built in Unity, with sample data |
+| Last Card, Home Stretch, Billion Street | Playable against bots; no sounds yet, and no trade or auction screens |
+| Home, name, room, settings and results screens | Draft built in Unity, with sample data; fits any window size |
 | Text chat, quick chat, emotes, age question | Working on one PC |
 | Group voice | Working on one PC in Chrome; not tried on phones or the real Cloudflare service |
 | UI colours and style | Game night style chosen and used in the draft |
-| Last Card rules and bots | Next |
 | Online rooms, website | Not started |
 
 ## How it works
@@ -32,7 +32,7 @@ In development (0.0.1). There is no playable game yet.
 
 You need Unity 6000.6.6f1 through Unity Hub, Git LFS, and Node.js for the website part.
 
-- **In Unity:** open the project and press Play. Rooms, chat and voice use sample data.
+- **In Unity:** open the project and press Play, then pick a game to play against bots. Rooms, chat and voice use sample data.
 - **In a browser, with chat and voice:** build with **Tools > BaseGame > Build Web**, then:
 
   ```sh
