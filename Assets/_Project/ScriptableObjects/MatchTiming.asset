@@ -23,3 +23,9 @@ MonoBehaviour:
   cardCatchWindow: 3
   cardForced: 1.2
   cardScores: 5
+  horseTurn: 15
+  horseAuto: 0.6
+  streetTurn: 30
+  streetReserve: 60
+  streetAuction: 10
+  streetTrade: 30
