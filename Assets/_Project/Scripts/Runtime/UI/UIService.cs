@@ -40,6 +40,7 @@ namespace BaseGame.UI
         [SerializeField] private MatchTiming timing;
         [SerializeField] private LastCardRules lastCardRules;
         [SerializeField] private HomeStretchRules homeStretchRules;
+        [SerializeField] private BillionStreetRules billionStreetRules;
 
         [Header("Layouts (UI/Screens)")]
         [SerializeField] private VisualTreeAsset shell;
@@ -48,6 +49,7 @@ namespace BaseGame.UI
         [SerializeField] private VisualTreeAsset room;
         [SerializeField] private VisualTreeAsset lastCard;
         [SerializeField] private VisualTreeAsset homeStretch;
+        [SerializeField] private VisualTreeAsset billionStreet;
         [SerializeField] private VisualTreeAsset results;
         [SerializeField] private VisualTreeAsset sidePanel;
         [SerializeField] private VisualTreeAsset settings;
@@ -100,6 +102,7 @@ namespace BaseGame.UI
         public MatchTiming Timing => timing;
         public LastCardRules LastCardRules => lastCardRules;
         public HomeStretchRules HomeStretchRules => homeStretchRules;
+        public BillionStreetRules BillionStreetRules => billionStreetRules;
         public ScreenId Current { get; private set; }
 
         /// <summary>The size of the window and the arrangement it gets.</summary>
@@ -233,12 +236,12 @@ namespace BaseGame.UI
                 Toast(UiText.PlayTogetherLater);
                 return;
             }
-            if (Room.Game == BoardGame.BillionStreet)
+            ScreenId table = Room.Game switch
             {
-                Toast(UiText.GameName(Room.Game) + UiText.TableLater);
-                return;
-            }
-            ScreenId table = Room.Game == BoardGame.HomeStretch ? ScreenId.HomeStretch : ScreenId.LastCard;
+                BoardGame.HomeStretch => ScreenId.HomeStretch,
+                BoardGame.BillionStreet => ScreenId.BillionStreet,
+                _ => ScreenId.LastCard
+            };
             Show(table);
             ((GameScreen)screens[table]).Begin(Room, (ulong)DateTime.UtcNow.Ticks);
         }
@@ -371,7 +374,7 @@ namespace BaseGame.UI
             UiMotion.Reduced = false;
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || homeStretch == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null || homeStretchRules == null)
+                || lastCard == null || homeStretch == null || billionStreet == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null)
             {
                 Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
                 return;
@@ -405,9 +408,10 @@ namespace BaseGame.UI
             screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
             screens[ScreenId.LastCard] = new LastCardScreen(this, Place(lastCard, holder));
             screens[ScreenId.HomeStretch] = new HomeStretchScreen(this, Place(homeStretch, holder));
+            screens[ScreenId.BillionStreet] = new BillionStreetScreen(this, Place(billionStreet, holder));
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             foreach (UiScreen screen in screens.Values) screen.Root.style.display = DisplayStyle.None;
-            atTable = new[] { roomScreen.Root, screens[ScreenId.LastCard].Root, screens[ScreenId.HomeStretch].Root };
+            atTable = new[] { roomScreen.Root, screens[ScreenId.LastCard].Root, screens[ScreenId.HomeStretch].Root, screens[ScreenId.BillionStreet].Root };
 
             app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
             app.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);

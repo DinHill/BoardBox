@@ -14,6 +14,7 @@ namespace BaseGame.UI
         private readonly VisualElement words = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly Label playerName = new Label();
         private readonly Label count = new Label();
+        private readonly Label second = new Label { pickingMode = PickingMode.Ignore };
         private readonly Label say = new Label { pickingMode = PickingMode.Ignore };
         private readonly IVisualElementScheduledItem hideSay;
         private string shownName;
@@ -45,6 +46,9 @@ namespace BaseGame.UI
             words.Add(number);
             Add(avatar);
             Add(words);
+            second.AddToClassList("plate__second");
+            second.style.display = DisplayStyle.None;
+            Add(second);
             Add(say);
             hideSay = schedule.Execute(() => say.RemoveFromClassList("plate__say--open"));
             hideSay.Pause();
@@ -83,6 +87,13 @@ namespace BaseGame.UI
         {
             count.text = text;
             EnableInClassList("plate--last", isWarning);
+        }
+
+        /// <summary>A smaller line under the name, for example everything a player owns. It takes room once it is used.</summary>
+        public void SetSecond(string text)
+        {
+            second.text = text;
+            second.style.display = DisplayStyle.Flex;
         }
 
         /// <param name="timer">The time left from 1 to 0, or -1 when it is not this player's turn.</param>

@@ -58,7 +58,10 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [x] Home Stretch: International and Vietnamese rules, 2 or 4 horses, extra-roll options, bots, move by itself, turn timer;
       board, horse bar and die at every window size (2026-12-22). Tests: `HomeStretchRulesTests`, `HomeStretchMatchTests`.
       Screenshots: `production/qa/evidence/home-stretch-*.png`
-- [ ] Billion Street
+- [x] Billion Street: the 32-tile board, buying, building, buyouts, corners, 15 Chance cards, raising money, instant wins and
+      caps, Quick and Classic, bots, turn timer with reserve (2026-12-22). Tests: `BillionStreetRulesTests`,
+      `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
+- [ ] Billion Street, later: screens for trades and auctions (the rules are built and tested; bots always decline)
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
 ## 3. Core services

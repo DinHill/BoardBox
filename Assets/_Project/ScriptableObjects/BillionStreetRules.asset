@@ -1,0 +1,210 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f037572d241d2ee418cb2d8f989fdd74, type: 3}
+  m_Name: BillionStreetRules
+  m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Data.BillionStreetRules
+  startingMoney: 2000
+  laterSeatMoney: 100
+  salary: 200
+  rentShares:
+  - 0.1
+  - 0.4
+  - 1
+  - 2
+  - 3.5
+  resortRents: 3200000064000000c800000090010000i
+  groupMultiplier: 2
+  festivalMultiplier: 2
+  houseCostShare: 0.5
+  landmarkCostShare: 1
+  sellRate: 0.5
+  buyoutRate: 2
+  islandTurns: 3
+  islandFee: 100
+  doublesToIsland: 3
+  travelFee: 100
+  taxRate: 0.1
+  quickRounds: 20
+  classicRounds: 30
+  classicMinutes: 25
+  hasBuyout: 1
+  botReserve: 300
+  botBuyoutExtra: 200
+  tiles:
+  - Name: Start
+    Kind: 0
+    Group: -1
+    Price: 0
+  - Name: Ha Giang
+    Kind: 1
+    Group: 0
+    Price: 60
+  - Name: Cao Bang
+    Kind: 1
+    Group: 0
+    Price: 70
+  - Name: Chance
+    Kind: 3
+    Group: -1
+    Price: 0
+  - Name: Ninh Binh
+    Kind: 1
+    Group: 1
+    Price: 100
+  - Name: Ha Long Bay
+    Kind: 2
+    Group: -1
+    Price: 200
+  - Name: Nam Dinh
+    Kind: 1
+    Group: 1
+    Price: 100
+  - Name: Hai Phong
+    Kind: 1
+    Group: 1
+    Price: 120
+  - Name: Deserted Island
+    Kind: 5
+    Group: -1
+    Price: 0
+  - Name: Thanh Hoa
+    Kind: 1
+    Group: 2
+    Price: 140
+  - Name: Vinh
+    Kind: 1
+    Group: 2
+    Price: 150
+  - Name: Asset Tax
+    Kind: 4
+    Group: -1
+    Price: 0
+  - Name: Quang Ngai
+    Kind: 1
+    Group: 3
+    Price: 180
+  - Name: Hoi An
+    Kind: 2
+    Group: -1
+    Price: 200
+  - Name: Hue
+    Kind: 1
+    Group: 3
+    Price: 180
+  - Name: Da Nang
+    Kind: 1
+    Group: 3
+    Price: 200
+  - Name: Lunar New Year Festival
+    Kind: 6
+    Group: -1
+    Price: 0
+  - Name: Quy Nhon
+    Kind: 1
+    Group: 4
+    Price: 220
+  - Name: Nha Trang
+    Kind: 1
+    Group: 4
+    Price: 240
+  - Name: Chance
+    Kind: 3
+    Group: -1
+    Price: 0
+  - Name: Buon Ma Thuot
+    Kind: 1
+    Group: 5
+    Price: 260
+  - Name: Sa Pa
+    Kind: 2
+    Group: -1
+    Price: 200
+  - Name: Pleiku
+    Kind: 1
+    Group: 5
+    Price: 260
+  - Name: Da Lat
+    Kind: 1
+    Group: 5
+    Price: 280
+  - Name: Travel
+    Kind: 7
+    Group: -1
+    Price: 0
+  - Name: Can Tho
+    Kind: 1
+    Group: 6
+    Price: 300
+  - Name: Bien Hoa
+    Kind: 1
+    Group: 6
+    Price: 300
+  - Name: Chance
+    Kind: 3
+    Group: -1
+    Price: 0
+  - Name: Vung Tau
+    Kind: 1
+    Group: 6
+    Price: 320
+  - Name: Phu Quoc
+    Kind: 2
+    Group: -1
+    Price: 200
+  - Name: Hanoi
+    Kind: 1
+    Group: 7
+    Price: 380
+  - Name: Saigon
+    Kind: 1
+    Group: 7
+    Price: 400
+  cards:
+  - Card: 0
+    Amount: 150
+    Copies: 2
+  - Card: 1
+    Amount: 50
+    Copies: 2
+  - Card: 2
+    Amount: 50
+    Copies: 1
+  - Card: 3
+    Amount: 0
+    Copies: 1
+  - Card: 4
+    Amount: 0
+    Copies: 1
+  - Card: 5
+    Amount: 0
+    Copies: 1
+  - Card: 6
+    Amount: 0
+    Copies: 1
+  - Card: 7
+    Amount: 0
+    Copies: 1
+  - Card: 8
+    Amount: 0
+    Copies: 1
+  - Card: 9
+    Amount: 25
+    Copies: 1
+  - Card: 10
+    Amount: 0
+    Copies: 1
+  - Card: 11
+    Amount: 3
+    Copies: 1
+  - Card: 12
+    Amount: 0
+    Copies: 1

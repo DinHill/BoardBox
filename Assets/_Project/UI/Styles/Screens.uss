@@ -308,7 +308,8 @@
 .roll__status { height: 28px; max-width: 100%; margin-bottom: 4px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone .roll__status { height: 22px; margin-bottom: 2px; font-size: 16px; }
 .roll__button { width: 150px; margin: 0; }
-.phone .roll__button { width: 130px; }
+.roll__button { padding: 0 6px; }
+.phone .roll__button { width: 138px; }
 .roll--row { flex-direction: row; justify-content: flex-end; }
 .roll--row > .roll__side { margin: 0 0 0 12px; flex-shrink: 1; }
 .phone .roll--row > .roll__side { margin-left: 8px; }
@@ -322,6 +323,49 @@
 .phone .horse-button { width: 64px; height: 64px; margin: 3px; }
 .horse-bar--row > .horse-button { flex-grow: 1; flex-basis: 0; max-width: 88px; }
 .phone .horse-button__icon { width: 28px; height: 28px; }
+
+.street-board__pawn { position: absolute; left: 0; top: 0; }
+.tile { position: absolute; align-items: center; justify-content: space-evenly; overflow: hidden; }
+.tile--special { justify-content: center; }
+.tile__name { max-width: 100%; margin: 0; padding: 0 1px; -unity-font-definition: var(--heavy-font); color: var(--ink); -unity-text-align: middle-center; white-space: normal; }
+.tile__number { margin: 0; padding: 0; -unity-font-definition: var(--heavy-font); color: var(--ink); -unity-text-align: middle-center; white-space: nowrap; }
+.tile__icon { width: 55%; height: 55%; -unity-background-image-tint-color: var(--success); }
+.street__middle { align-items: center; justify-content: center; }
+.street__round { height: 44px; -unity-font-definition: var(--heavy-font); font-size: 32px; color: var(--gold); white-space: nowrap; }
+.phone .street__round { height: 22px; font-size: 16px; }
+.street__dice { flex-direction: row; justify-content: center; margin: 28px 0; }
+.street__dice > .die { width: 124px; height: 124px; margin: 0 14px; }
+.phone .street__dice { margin: 8px 0; }
+.phone .street__dice > .die { width: 56px; height: 56px; margin: 0 6px; }
+.street__line { max-width: 100%; height: 84px; padding: 0 24px; -unity-font-definition: var(--bold-font); font-size: 28px; color: var(--cream); white-space: normal; -unity-text-align: upper-center; overflow: hidden; }
+.phone .street__line { height: 44px; padding: 0 8px; font-size: 16px; }
+.street__chance { width: 440px; max-width: 100%; margin: 24px 0; padding: 24px; border-radius: 20px; border-width: 4px; border-color: var(--gold); background-color: var(--cream); align-items: center; }
+.phone .street__chance { width: 200px; margin: 6px 0; padding: 6px 8px; border-width: 3px; border-radius: 16px; }
+.street__chance-name { -unity-font-definition: var(--title-font); font-size: 36px; color: var(--ink); white-space: nowrap; }
+.phone .street__chance-name { font-size: 18px; }
+.street__chance-text { max-width: 100%; font-size: 24px; color: var(--ink); white-space: normal; -unity-text-align: middle-center; }
+.phone .street__chance-text { font-size: 14px; }
+.street__houses { flex-direction: row; align-items: center; justify-content: center; margin-top: 16px; }
+.street__houses-label { margin-right: 12px; -unity-font-definition: var(--bold-font); font-size: 18px; color: var(--ink); }
+.street__houses .segmented__pill { min-width: 64px; }
+.phone .street__houses { margin-top: 10px; }
+.phone .street__houses .segmented__pill { min-width: 48px; }
+.street__sell-all { margin-top: 12px; }
+.rent { width: 420px; max-width: 100%; }
+.phone .rent { width: 340px; }
+.phone.upright .rent { width: 270px; }
+.rent__band { height: 14px; border-top-left-radius: 14px; border-top-right-radius: 14px; }
+.rent__row { flex-direction: row; padding: 4px; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; background-color: var(--cream-shade); }
+.rent__column { flex-grow: 1; flex-basis: 0; align-items: center; padding: 6px 0; border-radius: 12px; }
+.rent__column--on { background-color: var(--gold); }
+.rent__picture { width: 46px; height: 26px; margin: 0; padding: 0; }
+.phone .rent__picture { width: 38px; height: 22px; }
+.rent__count { -unity-font-definition: var(--title-font); font-size: 20px; color: var(--ink); -unity-text-align: middle-center; }
+.rent__number { margin: 0; -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--ink); -unity-text-align: middle-center; }
+.phone .rent__number { font-size: 15px; }
+.plate__second { height: 24px; margin: 0; -unity-font-definition: var(--bold-font); font-size: 17px; color: var(--cream); white-space: nowrap; }
+.phone .plate__second { height: 19px; font-size: 14px; }
+.plate--out { opacity: 0.45; }
 
 /* ---- Results ---- */
 .results { align-items: center; justify-content: center; }

@@ -76,6 +76,9 @@ namespace BaseGame.UI
             Refresh();
         }
 
+        /// <summary>Changes the main button's text while the dialog is open, for example the price.</summary>
+        public void SetPrimary(string text) => primary.text = text;
+
         public void Refresh() => primary.SetEnabled(canConfirm == null || canConfirm());
 
         public void Hide()

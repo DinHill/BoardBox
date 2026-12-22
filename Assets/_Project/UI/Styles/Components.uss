@@ -95,7 +95,7 @@
 .dialog { min-width: 480px; max-width: 780px; max-height: 100%; padding: 24px; align-items: center; }
 .phone .dialog { padding: 20px 16px; }
 .phone.upright .dialog { min-width: 0; }
-.dialog > .h2 { -unity-text-align: middle-center; }
+.dialog > .h2 { max-width: 100%; -unity-text-align: middle-center; white-space: normal; }
 .dialog > .body-text { margin-top: 8px; -unity-text-align: middle-center; }
 .dialog__content { margin-top: 24px; align-items: center; }
 .dialog__buttons { flex-direction: row; justify-content: center; margin-top: 24px; }

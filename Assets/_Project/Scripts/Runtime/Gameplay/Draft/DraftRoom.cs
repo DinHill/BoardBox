@@ -55,6 +55,9 @@ namespace BaseGame.Gameplay.Draft
         public const string ExtraAfterHome = "Extra roll: home";
         public const string AutoMove = "Move by itself";
         public const string Match = "Match";
+        public const string WinBySide = "Win: a whole side";
+        public const string WinByGroups = "Win: 3 groups";
+        public const string WinByResorts = "Win: 4 resorts";
     }
 
     /// <summary>
@@ -132,7 +135,10 @@ namespace BaseGame.Gameplay.Draft
             options[BoardGame.BillionStreet] = new List<DraftOption>
             {
                 new DraftOption { Label = RoomOptions.Match, Choices = new[] { "Quick", "Classic" } },
-                SpeedOption()
+                SpeedOption(),
+                new DraftOption { Label = RoomOptions.WinBySide, IsOn = true },
+                new DraftOption { Label = RoomOptions.WinByGroups, IsOn = true },
+                new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true }
             };
         }
 

@@ -39,7 +39,7 @@ namespace BaseGame.Gameplay
         public abstract int Decider { get; }
 
         /// <summary>The time left to decide, from 1 down to 0. Stays 1 without a timer.</summary>
-        public float TimeLeft => Limit > 0f ? Mathf.Clamp01(1f - spent / Limit) : 1f;
+        public virtual float TimeLeft => Limit > 0f ? Mathf.Clamp01(1f - spent / Limit) : 1f;
 
         public int Players => bots.Length;
         protected MatchTiming Timing { get; }
@@ -89,8 +89,12 @@ namespace BaseGame.Gameplay
 
         protected virtual void OnTimeUp() => MoveSafely(Decider);
 
-        /// <summary>Gives the decider more time once their timer has run out.</summary>
-        protected void AddTime(float seconds) => spent -= seconds;
+        /// <summary>How much of the running timer is used, in seconds.</summary>
+        protected float Spent
+        {
+            get => spent;
+            set => spent = value;
+        }
 
         /// <summary>How long the decider has been deciding.</summary>
         protected float Thought => thought;

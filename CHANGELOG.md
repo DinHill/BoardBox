@@ -17,6 +17,7 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Age question before free chat or voice; under 13 gets quick chat only
 - Last Card is playable against bots: all rules and house rules, turn timers, calling and catching, challenges and points race
 - Home Stretch is playable against bots: International and Vietnamese rules, 2 or 4 horses, extra-roll options and turn timer
+- Billion Street is playable against bots: every tile and Chance card, buyouts, raising money, instant wins, Quick and Classic
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Playing with other people comes later
 
 # Template history (BaseGameUnity)

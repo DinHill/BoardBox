@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="street" class="screen table">
+        <ui:VisualElement name="area" class="table__area">
+            <bb:StreetBoardView name="board" class="table__part" />
+            <ui:VisualElement name="middle" class="table__part street__middle" picking-mode="Ignore">
+                <ui:Label name="round" class="street__round" picking-mode="Ignore" />
+                <ui:VisualElement name="dice" class="street__dice" picking-mode="Ignore">
+                    <bb:DieView name="die-1" />
+                    <bb:DieView name="die-2" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chance" class="street__chance" picking-mode="Ignore">
+                    <ui:Label name="chance-name" class="street__chance-name" picking-mode="Ignore" />
+                    <ui:Label name="chance-text" class="street__chance-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label name="line" class="street__line" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="plates" class="table__layer" picking-mode="Ignore" />
+            <ui:VisualElement name="extras" class="table__part roll" picking-mode="Ignore">
+                <ui:Label name="keeps" class="roll__status" picking-mode="Ignore" />
+                <ui:Button name="extra" focusable="false" class="btn btn--secondary roll__button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="controls" class="table__part roll" picking-mode="Ignore">
+                <ui:Label name="status" class="roll__status" picking-mode="Ignore" />
+                <ui:Button name="roll" text="Roll" focusable="false" class="btn btn--primary roll__button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

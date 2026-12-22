@@ -235,7 +235,7 @@ namespace BaseGame.UI
                 Toggle(voice, taken && who.InVoice);
                 playerName.text = taken ? who.Name : "Add bot";
                 status.text = !taken ? "Empty seat"
-                    : who.IsYou ? "You" : who.IsBot ? "Tap to remove" : who.IsReady ? "Ready" : "Not ready";
+                    : who.IsYou ? "You" : who.IsBot ? "Remove" : who.IsReady ? "Ready" : "Not ready";
                 if (!taken) return;
                 avatar.Avatar = who.Avatar;
                 avatar.Seat = seat;

@@ -39,6 +39,14 @@ namespace BaseGame.Data
         [Tooltip("The only possible move is made after this.")]
         [SerializeField, Min(0f)] private float horseAuto = 0.6f;
 
+        [Header("Billion Street")]
+        [Tooltip("One whole turn.")]
+        [SerializeField, Min(1f)] private float streetTurn = 30f;
+        [Tooltip("Used when a turn's time is over, once per player and game.")]
+        [SerializeField, Min(0f)] private float streetReserve = 60f;
+        [SerializeField, Min(1f)] private float streetAuction = 10f;
+        [SerializeField, Min(1f)] private float streetTrade = 30f;
+
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
         public float CardTurn => cardTurn;
@@ -50,6 +58,10 @@ namespace BaseGame.Data
         public float CardScores => cardScores;
         public float HorseTurn => horseTurn;
         public float HorseAuto => horseAuto;
+        public float StreetTurn => streetTurn;
+        public float StreetReserve => streetReserve;
+        public float StreetAuction => streetAuction;
+        public float StreetTrade => streetTrade;
 
         /// <summary>What to multiply a Normal time by. 0 means no timer.</summary>
         public float Factor(TurnSpeed speed) => speed switch

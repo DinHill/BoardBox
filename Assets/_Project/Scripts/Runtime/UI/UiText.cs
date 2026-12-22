@@ -65,7 +65,6 @@ namespace BaseGame.UI
         public const string ForgetTitle = "Forget me?";
         public const string ForgetText = "This clears your name, avatar and settings from this device.";
         public const string Forgotten = "Forgotten. You start fresh next time.";
-        public const string TableLater = "'s table comes in its own version. Last Card is ready to try.";
 
         public static readonly string[] QuickPhrases =
         {
