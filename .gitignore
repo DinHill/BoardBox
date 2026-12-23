@@ -66,6 +66,9 @@ production/session-logs/
 # Created on first use by /consistency-check and /architecture-review
 docs/consistency-failures.md
 
+# Leftovers Unity writes during a web build
+/Data/
+
 # OS
 .DS_Store
 Thumbs.db
