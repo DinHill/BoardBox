@@ -65,6 +65,32 @@ namespace BaseGame.Core
             (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
             || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
 
+        /// <summary>One step with the arrow keys or the gamepad's direction pad. x = right, y = up.</summary>
+        public static Vector2Int StepPressed
+        {
+            get
+            {
+                Vector2Int step = Vector2Int.zero;
+                Keyboard keyboard = Keyboard.current;
+                if (keyboard != null)
+                {
+                    if (keyboard.leftArrowKey.wasPressedThisFrame) step.x--;
+                    if (keyboard.rightArrowKey.wasPressedThisFrame) step.x++;
+                    if (keyboard.downArrowKey.wasPressedThisFrame) step.y--;
+                    if (keyboard.upArrowKey.wasPressedThisFrame) step.y++;
+                }
+                Gamepad gamepad = Gamepad.current;
+                if (gamepad != null)
+                {
+                    if (gamepad.dpad.left.wasPressedThisFrame) step.x--;
+                    if (gamepad.dpad.right.wasPressedThisFrame) step.x++;
+                    if (gamepad.dpad.down.wasPressedThisFrame) step.y--;
+                    if (gamepad.dpad.up.wasPressedThisFrame) step.y++;
+                }
+                return step;
+            }
+        }
+
         /// <summary>D: draw a card.</summary>
         public static bool DrawPressed => Keyboard.current != null && Keyboard.current.dKey.wasPressedThisFrame;
 

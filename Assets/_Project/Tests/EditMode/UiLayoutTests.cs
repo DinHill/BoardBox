@@ -89,6 +89,30 @@ namespace BaseGame.Tests
             }
         }
 
+        [Test]
+        public void Row_EveryWindowAndQueue_NothingOverlapsOrLeaves(
+            [ValueSource(nameof(Windows))] Vector2 window, [ValueSource(nameof(InterfaceSizes))] float interfaceSize, [Values(0f, ScreenFit.ChatWidth)] float chat)
+        {
+            var fit = new ScreenFit(window, interfaceSize);
+            if (chat > 0f && fit.IsDrawer) return;
+            float around = (fit.Margin + fit.ClothEdge) * 2f;
+            var room = new Vector2(fit.Size.x - around - chat, fit.Size.y - around - fit.BarHeight);
+            var layout = new RowLayout();
+            for (int waiting = 0; waiting <= RowLayout.MaxWaiting; waiting++)
+            {
+                layout.Compute(room, fit.IsCompact, fit.IsCompact ? 28f : 36f, waiting);
+                string at = window + " with " + waiting + " waiting";
+                var parts = new List<(string name, Rect rect)> { ("board", layout.Board), ("near", layout.Near), ("far", layout.Far), ("controls", layout.Controls) };
+                if (waiting > 0) parts.Add(("title", layout.QueueTitle));
+                for (int i = 0; i < waiting; i++) parts.Add(("waiting " + i, layout.Queue[i]));
+                CheckApart(parts, room, at);
+                Assert.GreaterOrEqual(layout.Board.width, fit.IsCompact ? 330f : 360f, "board, " + at);
+                Assert.GreaterOrEqual(layout.Controls.width, 140f, "controls, " + at);
+                Assert.GreaterOrEqual(layout.Controls.height, 96f, "controls, " + at);
+                if (waiting > 0) Assert.GreaterOrEqual(layout.QueueAvatar, 32f, "queue, " + at);
+            }
+        }
+
         private static void CheckParts(TableLayout layout, Vector2 room, string at)
         {
             var parts = new List<(string name, Rect rect)>

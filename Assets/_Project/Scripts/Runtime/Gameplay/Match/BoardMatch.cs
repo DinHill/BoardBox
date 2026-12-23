@@ -56,6 +56,9 @@ namespace BaseGame.Gameplay
         /// <summary>The shortest time a bot has to wait now, on top of its thinking time.</summary>
         protected virtual float BotWait => 0f;
 
+        /// <summary>Multiplies how long bots think, for example when no person is playing now.</summary>
+        protected virtual float BotPace => 1f;
+
         public bool IsBot(int seat) => bots[seat];
 
         /// <summary>Waits before the next timer runs or bot moves, so the table can show what happened.</summary>
@@ -103,7 +106,7 @@ namespace BaseGame.Gameplay
         protected void AfterMove()
         {
             thought = 0f;
-            thinking = Mathf.Lerp(Timing.BotShortest, Timing.BotLongest, pauses.Next(101) / 100f);
+            thinking = Mathf.Lerp(Timing.BotShortest, Timing.BotLongest, pauses.Next(101) / 100f) * BotPace;
             if (Decision != decision) Restart();
             OnMoved?.Invoke();
         }

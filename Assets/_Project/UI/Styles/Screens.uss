@@ -89,7 +89,7 @@
 .home__buttons { flex-direction: row; margin: 40px 0; }
 .home__games { flex-direction: row; }
 .home__links { position: absolute; bottom: 0; align-self: center; }
-.game-tile { width: 320px; margin: 0 12px; padding: 0; border-width: 0; border-bottom-width: 6px; overflow: hidden; color: var(--ink); transition: translate 220ms ease-out-back, scale 160ms ease-out, opacity 220ms; }
+.game-tile { width: 280px; margin: 0 10px; padding: 0; border-width: 0; border-bottom-width: 6px; overflow: hidden; color: var(--ink); transition: translate 220ms ease-out-back, scale 160ms ease-out, opacity 220ms; }
 .game-tile--entering { opacity: 0; translate: 0 40px; transition-duration: 0s; }
 .game-tile:hover { translate: 0 -8px; scale: 1.02; }
 .game-tile:active { translate: 0 2px; scale: 0.98; }
@@ -101,30 +101,32 @@
 .short .home .display { font-size: 64px; }
 .short .home__logo-icon { width: 72px; height: 72px; }
 .short .home__buttons { margin: 28px 0; }
-.short .game-tile { width: 270px; }
-.short .game-tile__art { height: 150px; }
+.short .game-tile { width: 190px; margin: 0 6px; }
+.short .game-tile__text { padding: 10px 12px; }
+.short .game-tile__name { font-size: 21px; }
+.short .game-tile__art { height: 122px; }
 .phone .home { padding: 40px 0 46px 0; }
 .phone .home__lamp { top: -14px; width: 92px; height: 60px; }
 .phone .home__light { top: 44px; bottom: -14px; width: 480px; }
 .phone .home .display { font-size: 50px; }
 .phone .home__logo-icon { width: 56px; height: 56px; margin-right: 12px; }
 .phone .home__buttons { margin: 14px 0; }
-.phone .game-tile { width: 206px; margin: 0 8px; }
-.phone .game-tile__art { height: 92px; }
-.phone .game-tile__text { padding: 6px 14px; }
-.phone .game-tile__name { font-size: 22px; }
+.phone .game-tile { width: 136px; margin: 0 4px; }
+.phone .game-tile__art { height: 78px; }
+.phone .game-tile__text { padding: 5px 8px; }
+.phone .game-tile__name { font-size: 16px; }
 .upright .home__light { width: 700px; }
-.upright .home__buttons { flex-direction: column; align-self: center; width: 100%; max-width: 440px; margin: 36px 0; }
+.upright .home__buttons { flex-direction: column; align-self: center; width: 100%; max-width: 440px; margin: 28px 0 24px 0; }
 .upright .home__buttons > .btn { margin: 0 0 12px 0; }
-.upright .home__games { align-self: stretch; justify-content: center; }
-.upright .game-tile { width: auto; flex-grow: 1; flex-basis: 0; max-width: 250px; margin: 0 5px; }
-.upright .game-tile__art { height: 150px; }
+.upright .home__games { align-self: stretch; justify-content: center; flex-wrap: wrap; }
+.upright .game-tile { width: 30%; max-width: 250px; margin: 0 1.2% 14px 1.2%; }
+.upright .game-tile__art { height: 118px; }
 .phone.upright .home { padding: 60px 0 130px 0; }
 .phone.upright .home .display { font-size: 60px; }
 .phone.upright .home__logo-icon { width: 68px; height: 68px; }
-.phone.upright .game-tile__art { height: 100px; }
+.phone.upright .game-tile__art { height: 74px; }
 .phone.upright .game-tile__text { padding: 8px 10px; }
-.phone.upright .game-tile__name { font-size: 20px; }
+.phone.upright .game-tile__name { font-size: 16px; }
 .phone.upright .game-tile .small { font-size: 16px; }
 
 /* ---- Name ---- */
@@ -161,6 +163,7 @@
 .game-tile__art--red { background-color: var(--red); }
 .game-tile__art--green { background-color: var(--green); }
 .game-tile__art--blue { background-color: var(--blue); }
+.game-tile__art--teal { background-color: #1FA5A5; }
 .room__game-art > .icon { width: 48px; height: 48px; -unity-background-image-tint-color: var(--cream); }
 .room__change { margin: 0 0 0 8px; padding: 0 14px; }
 .app .room__waiting { flex-shrink: 0; margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
@@ -232,13 +235,21 @@
 .phone.upright .seat-tile__crown { left: 5px; }
 .phone.upright .seat-tile__tick { right: 5px; }
 
-.game-list { flex-direction: row; }
-.game-choice { width: 220px; margin: 0 6px; padding: 16px 8px; align-items: center; border-width: 3px; border-color: var(--cream-shade); border-radius: 16px; background-color: var(--cream); color: var(--ink); }
+.game-list { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.game-choice { width: 220px; margin: 6px; padding: 14px 8px; align-items: center; border-width: 3px; border-color: var(--cream-shade); border-radius: 16px; background-color: var(--cream); color: var(--ink); }
 .game-choice:hover { background-color: var(--cream-shade); }
 .game-choice--on { border-color: var(--gold-dark); }
 .game-choice .room__game-art { margin: 0 0 12px 0; }
 .game-choice .caption { -unity-text-align: upper-center; }
-.phone.upright .game-choice { width: 148px; margin: 0 4px; padding: 12px 4px; }
+.game-choice__words { align-items: center; }
+.phone .game-choice__words { align-items: flex-start; }
+.phone .game-choice { flex-direction: row; width: 238px; margin: 4px; padding: 7px 8px; justify-content: flex-start; }
+.phone .game-choice .room__game-art { margin: 0 8px 0 0; }
+.phone .game-choice .caption { -unity-text-align: upper-left; }
+.phone .game-choice .h3 { font-size: 19px; }
+.phone.upright .game-list { width: 434px; }
+.phone.upright .game-choice { width: 208px; padding: 7px 5px; }
+.phone.upright .game-choice .h3 { font-size: 17px; }
 .phone.upright .game-choice .h3 { font-size: 20px; }
 
 /* ---- Last Card table: TableLayout.cs sets every place and size ---- */
@@ -317,6 +328,15 @@
 .phone .plate__cards { margin-left: 4px; }
 .app.phone .plate__count { margin-left: 3px; }
 .phone .plate__cards-icon { width: 15px; height: 15px; }
+
+/* ---- Five in a Row: RowLayout.cs sets every place and size ---- */
+.row-board { overflow: hidden; border-radius: 14px; }
+.row-queue { -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--cream); -unity-text-align: upper-center; white-space: nowrap; }
+.phone .row-queue { font-size: 16px; }
+.row-status { height: 56px; max-width: 100%; flex-shrink: 0; margin-bottom: 12px; font-size: 26px; }
+.phone .row-status { height: 40px; margin-bottom: 6px; padding: 0 14px; font-size: 19px; border-radius: 20px; }
+.plate--bare > .plate__words { display: none; }
+.plate--waiting .plate__cards { display: none; }
 
 /* ---- Board games: BoardLayout.cs sets every place and size ---- */
 .race-board__ghost { position: absolute; left: 0; top: 0; border-width: 3px; border-radius: 100px; background-color: rgba(255, 185, 56, 0.45); }

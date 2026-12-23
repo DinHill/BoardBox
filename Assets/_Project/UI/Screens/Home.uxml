@@ -14,17 +14,21 @@
             <ui:Button name="play-now" text="Play now" class="btn btn--secondary btn--wide" />
         </ui:VisualElement>
         <ui:VisualElement class="home__games">
-            <ui:Button name="game-0" class="panel game-tile">
+            <ui:Button name="game-LastCard" class="panel game-tile">
                 <bb:GameCover game="LastCard" class="game-tile__art" />
                 <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Last Card" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 8 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
             </ui:Button>
-            <ui:Button name="game-1" class="panel game-tile">
+            <ui:Button name="game-HomeStretch" class="panel game-tile">
                 <bb:GameCover game="HomeStretch" class="game-tile__art" />
                 <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Home Stretch" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 4 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
             </ui:Button>
-            <ui:Button name="game-2" class="panel game-tile">
+            <ui:Button name="game-BillionStreet" class="panel game-tile">
                 <bb:GameCover game="BillionStreet" class="game-tile__art" />
                 <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Billion Street" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 4 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:Button>
+            <ui:Button name="game-FiveInARow" class="panel game-tile">
+                <bb:GameCover game="FiveInARow" class="game-tile__art" />
+                <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Five in a Row" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 8 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
             </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="row home__links">

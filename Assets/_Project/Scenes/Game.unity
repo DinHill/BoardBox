@@ -517,6 +517,7 @@ MonoBehaviour:
   lastCardRules: {fileID: 11400000, guid: 9fda7dc971d735a4abe7393bb19fe556, type: 2}
   homeStretchRules: {fileID: 11400000, guid: 854c9541e56879b40a2790715b3f6fa7, type: 2}
   billionStreetRules: {fileID: 11400000, guid: 365d26cd24bd8224a948b5935f2f543b, type: 2}
+  fiveInARowRules: {fileID: 11400000, guid: 081c2aef9b8cff9468f9a7c545fa23ee, type: 2}
   shell: {fileID: 9197481963319205126, guid: 3c671277531f95d49bd74b5c37beeacb, type: 3}
   home: {fileID: 9197481963319205126, guid: d9965b142e831774ca9d75fafb8eb9ac, type: 3}
   nameEntry: {fileID: 9197481963319205126, guid: a18447b554a49e64f9204252d2824d4d, type: 3}
@@ -524,6 +525,7 @@ MonoBehaviour:
   lastCard: {fileID: 9197481963319205126, guid: 5d48f1479e10b1545b790dc8d9ac234e, type: 3}
   homeStretch: {fileID: 9197481963319205126, guid: 6312dc0ece82c7340815e06d02b4a215, type: 3}
   billionStreet: {fileID: 9197481963319205126, guid: 83c50657bf372d04aa01ebf67cc3f7b1, type: 3}
+  fiveInARow: {fileID: 9197481963319205126, guid: f512b696c1f682f4188371857fcef270, type: 3}
   results: {fileID: 9197481963319205126, guid: d491171858ff1c94191991d6af87bfdd, type: 3}
   sidePanel: {fileID: 9197481963319205126, guid: 44d0f7b37733d904e93ce2316eb91588, type: 3}
   settings: {fileID: 9197481963319205126, guid: 336b2bb9d32850343befc4d89c0f2016, type: 3}

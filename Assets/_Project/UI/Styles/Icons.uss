@@ -50,3 +50,4 @@
 .icon-users { background-image: url("../Icons/icon-users.png"); }
 .icon-warning { background-image: url("../Icons/icon-warning.png"); }
 .icon-x { background-image: url("../Icons/icon-x.png"); }
+.icon-hash-straight-fill { background-image: url("../Icons/icon-hash-straight-fill.png"); }

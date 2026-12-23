@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using BaseGame.Core;
+using BaseGame.Gameplay;
+using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.FiveInARow;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BaseGame.UI
+{
+    /// <summary>
+    /// The Five in a Row table: a sheet of paper, the two players, and everyone who waits. <see cref="FiveInARowMatch"/>
+    /// runs the match, <see cref="RowLayout"/> decides where everything goes.
+    /// </summary>
+    public sealed class FiveInARowScreen : GameScreen
+    {
+        private const int MaxPlayers = 8;
+        private const float MarkTime = 0.24f;
+        private const float LineTime = 0.5f;
+        private const float SheetTime = 0.55f;
+
+        private readonly RowLayout layout = new RowLayout();
+        private readonly Timeline timeline = new Timeline();
+        private readonly EffectsLayer effects = new EffectsLayer();
+        private readonly FiveInARowBoardView board;
+        private readonly VisualElement area;
+        private readonly VisualElement controls;
+        private readonly Label queueTitle;
+        private readonly Label status;
+        private readonly Button place;
+        private FiveInARowMatch match;
+        private float endTimer;
+        private bool isStale;
+
+        public FiveInARowScreen(UIService ui, VisualElement root) : base(ui, root)
+        {
+            area = root.Q("area");
+            board = root.Q<FiveInARowBoardView>("board");
+            controls = root.Q("controls");
+            queueTitle = root.Q<Label>("queue-title");
+            status = root.Q<Label>("status");
+            place = root.Q<Button>("place");
+            for (int i = 0; i < MaxPlayers; i++)
+            {
+                var plate = new PlayerPlate("icon-trophy");
+                plate.AddToClassList("plate--opponent");
+                Plates.Add(plate);
+                root.Q("plates").Add(plate);
+            }
+            queueTitle.text = UiText.NextUp;
+            place.clicked += board.Confirm;
+            board.OnPlaced += square => match.Submit(You, square);
+            board.OnChoice += RefreshChoice;
+            area.Add(effects);
+            area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
+        }
+
+        /// <summary>The running match. Null before the first one.</summary>
+        public FiveInARowMatch Match => match;
+
+        private FiveInARowGame Game => match.Game;
+        private FiveInARowState State => match.Game.State;
+        private bool IsYourTurn => !timeline.IsBusy && State.Step == FiveInARowStep.Play && Game.Decider == You;
+
+        public override void Begin(DraftRoom room, ulong seed)
+        {
+            List<bool> bots = TakeSeats(room);
+            timeline.Clear();
+            effects.Stop();
+            endTimer = 0f;
+            match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed);
+            match.OnMoved += ShowMove;
+            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].Show(Players[seat], Players[seat].Seat);
+            NewSheet();
+            Refresh();
+        }
+
+        public override void Tick(float deltaTime)
+        {
+            timeline.Tick(deltaTime);
+            if (timeline.IsBusy) return;
+            if (isStale) Refresh();
+            if (match.IsOver)
+            {
+                if (endTimer <= 0f) return;
+                endTimer -= deltaTime;
+                if (endTimer <= 0f) ShowResults();
+                return;
+            }
+            match.Tick(deltaTime);
+            ShowLive(State.Step == FiveInARowStep.Play ? match.Decider : -1, match.TimeLeft);
+            if (Ui.IsBusy || !IsYourTurn) return;
+            Vector2Int step = GameInput.StepPressed;
+            if (step != Vector2Int.zero) board.StepChoice(step);
+            if (GameInput.ConfirmPressed) board.Confirm();
+        }
+
+        public override void OnLayoutChanged()
+        {
+            Vector2 size = SizeOf(area);
+            if (size == Vector2.zero || match == null) return;
+            bool compact = Ui.Fit.IsCompact;
+            layout.Compute(size, compact, compact ? 28f : 36f, State.Queue.Count);
+            Place(board, layout.Board);
+            Place(controls, layout.Controls);
+            Place(queueTitle, layout.QueueTitle);
+            queueTitle.style.display = State.Queue.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            // You sit at the bottom while you play.
+            int near = State.Playing[1] == You ? You : State.Playing[0];
+            Seat(near, layout.Near, layout.Avatar, false);
+            Seat(State.Playing[0] == near ? State.Playing[1] : State.Playing[0], layout.Far, layout.Avatar, false);
+            for (int i = 0; i < State.Queue.Count; i++) Seat(State.Queue[i], layout.Queue[i], layout.QueueAvatar, layout.IsStacked);
+            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].EnableInClassList("plate--waiting", Game.MarkOf(seat) < 0 && State.Wins[seat] == 0);
+        }
+
+        private void Seat(int seat, Rect rect, float avatar, bool isBare)
+        {
+            Place(Plates[seat], rect);
+            Plates[seat].SetAvatarSize(avatar);
+            Plates[seat].EnableInClassList("plate--bare", isBare);
+        }
+
+        private void NewSheet()
+        {
+            board.Begin(Game.Config.Size, ColourOf(State.Playing[0]), ColourOf(State.Playing[1]));
+            OnLayoutChanged();
+        }
+
+        private Color ColourOf(int seat) => UiPalette.Seat(Players[seat].Seat);
+
+        // ---- What happened on the table ----
+
+        private void ShowMove()
+        {
+            board.SetTurn(-1);
+            foreach (FiveInARowEvent happened in Game.Events) AddMotion(happened);
+            isStale = true;
+            match.Hold(timeline.Left);
+            if (match.IsOver) endTimer = EndPause;
+            if (!timeline.IsBusy) Refresh();
+        }
+
+        private void AddMotion(FiveInARowEvent happened)
+        {
+            int seat = happened.Seat;
+            switch (happened.Kind)
+            {
+                case FiveInARowEventKind.Placed:
+                    int mark = Game.MarkOf(seat);
+                    timeline.Add(MarkTime, amount => board.ShowMark(happened.Square, mark, amount));
+                    break;
+                case FiveInARowEventKind.Won:
+                    int from = State.LineFrom;
+                    int to = State.LineTo;
+                    timeline.Add(LineTime, amount => board.ShowLine(from, to, amount));
+                    timeline.Then(() =>
+                    {
+                        Plates[seat].Say(UiText.FiveShout);
+                        Vector2 middle = (board.PointOf(from) + board.PointOf(to)) * 0.5f;
+                        effects.Pop(effects.WorldToLocal(board.LocalToWorld(middle)), layout.Board.width * 0.22f, UiPalette.Gold, ColourOf(seat));
+                    });
+                    break;
+                case FiveInARowEventKind.NextGame:
+                    timeline.Add(SheetTime, amount => board.ShowNextSheet(amount, NewSheet));
+                    break;
+            }
+        }
+
+        private void Refresh()
+        {
+            isStale = false;
+            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(State.Wins[seat] + "/" + Game.Config.WinsNeeded);
+            board.SetTurn(IsYourTurn ? State.Turn : -1);
+            RefreshChoice();
+        }
+
+        private void RefreshChoice()
+        {
+            if (match == null) return;
+            bool canPlace = IsYourTurn && board.Choice >= 0;
+            place.style.visibility = canPlace ? Visibility.Visible : Visibility.Hidden;
+            status.text = canPlace ? UiText.TapAgain : StatusLine();
+            status.EnableInClassList("table__turn--yours", IsYourTurn);
+        }
+
+        private string StatusLine()
+        {
+            if (State.Step != FiveInARowStep.Play)
+                return State.GameWinner == FiveInARowState.None ? UiText.RowDraw : UiText.GameWon(Players[State.GameWinner].Name, State.GameWinner == You);
+            if (Game.Decider == You) return UiText.YourTurn;
+            int waiting = State.Queue.IndexOf(You);
+            return waiting < 0 ? UiText.TurnOf(Players[Game.Decider].Name) : UiText.QueuePlace(waiting);
+        }
+
+        private void ShowResults()
+        {
+            var lines = new List<ResultLine>();
+            for (int seat = 0; seat < Players.Count; seat++)
+                lines.Add(new ResultLine(Players[seat], Game.PlaceOf(seat), Players[seat].Seat, UiText.GamesWon(State.Wins[seat])));
+            Ui.ShowResults(lines);
+        }
+    }
+}

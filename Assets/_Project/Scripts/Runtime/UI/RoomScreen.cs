@@ -63,9 +63,8 @@ namespace BaseGame.UI
         {
             var list = new VisualElement();
             list.AddToClassList("game-list");
-            for (int i = 0; i < 3; i++)
+            foreach (BoardGame game in DraftRoom.Games)
             {
-                var game = (BoardGame)i;
                 var button = new Button(() => { Ui.Dialog.Hide(); room.SetGame(game); });
                 button.RemoveFromClassList(Button.ussClassName);
                 button.AddToClassList("game-choice");
@@ -80,10 +79,13 @@ namespace BaseGame.UI
                 button.Add(art);
                 var name = new Label(UiText.GameName(game));
                 name.AddToClassList("h3");
-                button.Add(name);
+                var words = new VisualElement();
+                words.AddToClassList("game-choice__words");
+                words.Add(name);
+                button.Add(words);
                 var line = new Label(UiText.GameLine(game).Replace(", ", "\n"));
                 line.AddToClassList("caption");
-                button.Add(line);
+                words.Add(line);
                 list.Add(button);
             }
             Ui.Dialog.Show("Change game", string.Empty, null, null, "Cancel", content: list);
@@ -168,6 +170,7 @@ namespace BaseGame.UI
         {
             BoardGame.HomeStretch => "icon-horse-fill",
             BoardGame.BillionStreet => "icon-buildings-fill",
+            BoardGame.FiveInARow => "icon-hash-straight-fill",
             _ => "icon-cards-three-fill"
         };
 
@@ -175,6 +178,7 @@ namespace BaseGame.UI
         {
             BoardGame.HomeStretch => "game-tile__art--green",
             BoardGame.BillionStreet => "game-tile__art--blue",
+            BoardGame.FiveInARow => "game-tile__art--teal",
             _ => "game-tile__art--red"
         };
 

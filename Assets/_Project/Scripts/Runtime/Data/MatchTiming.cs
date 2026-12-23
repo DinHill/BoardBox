@@ -47,6 +47,14 @@ namespace BaseGame.Data
         [SerializeField, Min(1f)] private float streetAuction = 10f;
         [SerializeField, Min(1f)] private float streetTrade = 30f;
 
+        [Header("Five in a Row")]
+        [Tooltip("One mark.")]
+        [SerializeField, Min(1f)] private float rowTurn = 20f;
+        [Tooltip("The finished paper stays in view this long before the next game.")]
+        [SerializeField, Min(0f)] private float rowPause = 3f;
+        [Tooltip("Bots think this much of their usual time while no person plays.")]
+        [SerializeField, Range(0.1f, 1f)] private float rowWatch = 0.4f;
+
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
         public float CardTurn => cardTurn;
@@ -62,6 +70,10 @@ namespace BaseGame.Data
         public float StreetReserve => streetReserve;
         public float StreetAuction => streetAuction;
         public float StreetTrade => streetTrade;
+
+        public float RowTurn => rowTurn;
+        public float RowPause => rowPause;
+        public float RowWatch => rowWatch;
 
         /// <summary>What to multiply a Normal time by. 0 means no timer.</summary>
         public float Factor(TurnSpeed speed) => speed switch

@@ -29,3 +29,6 @@ MonoBehaviour:
   streetReserve: 60
   streetAuction: 10
   streetTrade: 30
+  rowTurn: 20
+  rowPause: 3
+  rowWatch: 0.4

@@ -73,6 +73,8 @@ namespace BaseGame.UI
                     AddHorse(0, new Vector2(-0.06f, 0.08f), 0.64f);
                     Add(new DieView { Value = 6 }, new Vector2(0.62f, 0.26f), new Vector2(0.27f, 0.27f), 12f, 0f);
                     break;
+                case BoardGame.FiveInARow:
+                    break;
                 default:
                     Add(new AvatarView { Avatar = "fox", Seat = 0 }, new Vector2(-0.42f, 0.3f), Vector2.one * 0.32f, 0f, 0.02f);
                     Add(new AvatarView { Avatar = "duck", Seat = 3 }, new Vector2(0.02f, 0.3f), Vector2.one * 0.32f, 0f, 0.02f);
@@ -143,6 +145,7 @@ namespace BaseGame.UI
             {
                 case BoardGame.LastCard: DrawRays(painter, box, UiPalette.Seat(0)); break;
                 case BoardGame.HomeStretch: DrawField(painter, box); break;
+                case BoardGame.FiveInARow: DrawPaper(painter, box); break;
                 default: DrawStreet(painter, box); break;
             }
         }
@@ -177,6 +180,35 @@ namespace BaseGame.UI
                 Paint.RoundedBox(painter, new Rect(square.x, square.y + size * 0.12f, square.width, square.height), size * 0.16f, Color.Lerp(colour, UiPalette.WoodDark, 0.35f));
                 Paint.RoundedBox(painter, square, size * 0.16f, colour);
             }
+        }
+
+        // A sheet of chequered paper with a line that is about to be five.
+        private static void DrawPaper(Painter2D painter, Rect box)
+        {
+            float cell = box.height * 0.26f;
+            Color red = Color.Lerp(UiPalette.Seat(0), UiPalette.Ink, 0.15f);
+            Color blue = Color.Lerp(UiPalette.Seat(1), UiPalette.Ink, 0.15f);
+            Paint.Box(painter, box, UiPalette.CreamLight);
+            int across = Mathf.CeilToInt(box.width / cell * 0.5f);
+            int down = Mathf.CeilToInt(box.height / cell * 0.5f);
+            for (int row = -down; row <= down; row++)
+            {
+                for (int column = -across; column <= across; column++)
+                {
+                    if ((row + column) % 2 != 0) continue;
+                    Vector2 corner = box.center + new Vector2(column - 0.5f, row - 0.5f) * cell;
+                    Vector2 least = Vector2.Max(corner, box.min);
+                    Vector2 most = Vector2.Min(corner + Vector2.one * cell, box.max);
+                    if (most.x > least.x && most.y > least.y) Paint.Box(painter, Rect.MinMaxRect(least.x, least.y, most.x, most.y), FiveInARowBoardView.Tint);
+                }
+            }
+            Vector2 At(int column, int row) => box.center + new Vector2(column, row) * cell;
+            for (int i = -1; i <= 1; i++) FiveInARowBoardView.DrawMark(painter, At(i, -i), cell, 0, red, 1f, i + 9);
+            FiveInARowBoardView.DrawMark(painter, At(-2, -1), cell, 1, blue, 1f, 3);
+            FiveInARowBoardView.DrawMark(painter, At(0, -1), cell, 1, blue, 1f, 4);
+            FiveInARowBoardView.DrawMark(painter, At(1, 0), cell, 1, blue, 1f, 5);
+            FiveInARowBoardView.DrawMark(painter, At(-1, 0), cell, 1, blue, 1f, 6);
+            FiveInARowBoardView.DrawMark(painter, At(2, 1), cell, 0, red, 1f, 7);
         }
 
         private static void DrawStreet(Painter2D painter, Rect box)

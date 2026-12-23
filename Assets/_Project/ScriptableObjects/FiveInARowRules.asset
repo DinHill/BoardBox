@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0639850bb7d63e42903599249a8c5f8, type: 3}
+  m_Name: FiveInARowRules
+  m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Data.FiveInARowRules
+  size: 15
+  drawLimit: 3
+  lineWorth: 010000000c00000078000000dc050000a0860100i
+  ownPercent: 120
+  easyMistakePercent: 30
+  easyMistakeChoices: 8
+  easyBlurPercent: 60
+  blurPercent: 5
+  searchDepth: 7
+  searchSlice: 300
+  searchChoices: 10
+  lookAhead: 4
+  lookAheadChoices: 6

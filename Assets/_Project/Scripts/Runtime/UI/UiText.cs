@@ -61,6 +61,10 @@ namespace BaseGame.UI
         public const string NotYourTurn = "Wait for your turn";
         public const string NoMatch = "That card does not match the pile";
         public const string LastCard = "Last card!";
+        public const string NextUp = "Next up";
+        public const string TapAgain = "Tap again to place";
+        public const string FiveShout = "Five!";
+        public const string RowDraw = "Nobody can make five: a draw";
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
         public const string SaveProfile = "Save";
@@ -96,6 +100,7 @@ namespace BaseGame.UI
         {
             BoardGame.HomeStretch => "Home Stretch",
             BoardGame.BillionStreet => "Billion Street",
+            BoardGame.FiveInARow => "Five in a Row",
             _ => "Last Card"
         };
 
@@ -103,6 +108,7 @@ namespace BaseGame.UI
         {
             BoardGame.HomeStretch => "2 to 4 players, 15 to 35 min",
             BoardGame.BillionStreet => "2 to 4 players, 20 to 30 min",
+            BoardGame.FiveInARow => "2 to 8 players, 5 to 15 min",
             _ => "2 to 8 players, 5 to 15 min"
         };
 
@@ -177,6 +183,11 @@ namespace BaseGame.UI
             _ => step + "/" + HomeStretchBoard.Gate
         };
         public static string RaceResult(int home, int captures) => home + " home, " + (captures == 1 ? "1 capture" : captures + " captures");
+        public static string GameWon(string name, bool isYou) => (isYou ? "You win" : name + " wins") + " this game";
+        public static string GamesWon(int games) => games == 1 ? "1 game won" : games + " games won";
+
+        /// <param name="ahead">How many people in the queue play before you.</param>
+        public static string QueuePlace(int ahead) => ahead == 0 ? "You play next" : ahead == 1 ? "1 player before you" : ahead + " players before you";
         public static string TurnOf(string name) => name + "'s turn";
         public static string PlayerCount(int here, int seats) => here + " of " + seats;
         public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";

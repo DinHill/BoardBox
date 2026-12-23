@@ -9,7 +9,6 @@ namespace BaseGame.UI
     /// <summary>A stand-in for the website's landing page, so the draft can be clicked through in Unity.</summary>
     public sealed class HomeScreen : UiScreen
     {
-        private const int GameCount = 3;
         private const int FirstTileMs = 60;
         private const int NextTileMs = 80;
         private const float SwingDegrees = 1.6f;
@@ -36,10 +35,9 @@ namespace BaseGame.UI
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
             root.Q<Button>("create").clicked += () => ui.CreateRoom();
-            for (int i = 0; i < GameCount; i++)
+            foreach (BoardGame game in DraftRoom.Games)
             {
-                var game = (BoardGame)i;
-                var tile = root.Q<Button>("game-" + i);
+                var tile = root.Q<Button>("game-" + game);
                 tile.clicked += () => ui.CreateRoom(game);
                 tiles.Add(tile);
             }

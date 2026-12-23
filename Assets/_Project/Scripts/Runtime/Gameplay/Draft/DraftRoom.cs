@@ -5,8 +5,8 @@ using BaseGame.Data;
 
 namespace BaseGame.Gameplay.Draft
 {
-    /// <summary>The three games of Board Box.</summary>
-    public enum BoardGame { LastCard, HomeStretch, BillionStreet }
+    /// <summary>The games of Board Box.</summary>
+    public enum BoardGame { LastCard, HomeStretch, BillionStreet, FiveInARow }
 
     /// <summary>One person or bot in the sample room.</summary>
     public sealed class DraftPlayer
@@ -58,6 +58,9 @@ namespace BaseGame.Gameplay.Draft
         public const string WinBySide = "Win: a whole side";
         public const string WinByGroups = "Win: 3 groups";
         public const string WinByResorts = "Win: 4 resorts";
+        public const string WinsNeeded = "Games to win";
+        public const string BotLevel = "Bots";
+        public const string BlockedEnds = "Blocked at both ends";
     }
 
     /// <summary>
@@ -71,6 +74,9 @@ namespace BaseGame.Gameplay.Draft
 
         // For bots whose own animal is taken by a person at the table.
         private static readonly string[] SpareAvatars = { "frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda" };
+
+        /// <summary>The games people can pick, in the order they are shown.</summary>
+        public static readonly BoardGame[] Games = { BoardGame.LastCard, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow };
 
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
@@ -123,9 +129,20 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.WinByGroups, IsOn = true },
                 new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true }
             };
+            options[BoardGame.FiveInARow] = new List<DraftOption>
+            {
+                new DraftOption { Label = RoomOptions.BotLevel, Choices = new[] { "Easy", "Normal", "Hard" }, Selected = 1 },
+                SpeedOption(),
+                new DraftOption { Label = RoomOptions.WinsNeeded, Choices = new[] { "1", "2", "3" }, Selected = 1 },
+                new DraftOption { Label = RoomOptions.BlockedEnds, IsOn = true }
+            };
         }
 
-        public static int SeatsFor(BoardGame game) => game == BoardGame.LastCard ? 8 : 4;
+        public static int SeatsFor(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch or BoardGame.BillionStreet => 4,
+            _ => 8
+        };
 
         /// <summary>Starts a fresh room with only you in it.</summary>
         public void Open(string code, string yourName, string yourAvatar)

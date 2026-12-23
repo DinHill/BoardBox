@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="row" class="screen table">
+        <ui:VisualElement name="area" class="table__area">
+            <bb:FiveInARowBoardView name="board" class="table__part" />
+            <ui:Label name="queue-title" class="table__part row-queue" picking-mode="Ignore" />
+            <ui:VisualElement name="plates" class="table__layer" picking-mode="Ignore" />
+            <ui:VisualElement name="controls" class="table__part roll" picking-mode="Ignore">
+                <ui:Label name="status" class="table__turn row-status" picking-mode="Ignore" />
+                <ui:Button name="place" text="Place" focusable="false" class="btn btn--primary roll__button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
