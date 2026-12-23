@@ -75,11 +75,19 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           df -h /
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: Library
-          key: Library-tests-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-tests-
+      # Both from Hordebreak, 2026-12-17/18: without more swap Unity runs out of memory and is killed (exit 137), and it
+      # was killed in 7 of 8 runs that restored a cached Library folder. So there is no Library cache in this file.
+      - &swap
+        name: More memory for Unity
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          if mountpoint -q /mnt; then f=/mnt/swapfile; n=12G; else f=/swapfile; n=8G; fi
+          sudo fallocate -l "$n" "$f"
+          sudo chmod 600 "$f"
+          sudo mkswap "$f"
+          sudo swapon "$f"
+          free -h
       # Signs in with the account alone. Unity refuses a Personal licence file (.ulf) here: "TimeStamp validation failed".
       - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env:
@@ -109,11 +117,7 @@ jobs:
     steps:
       - *checkout
       - *free-space
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: Library
-          key: Library-web-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-web-
+      - *swap
       - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
