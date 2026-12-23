@@ -20,7 +20,8 @@ permissions:
 
 env:
   # The program behind the two GameCI actions. Fixed, so a new release cannot break or change a build by surprise.
-  GAME_CI_CLI: v0.1.85
+  # No name here may start with GAME_CI_: that program reads those as its own options.
+  UNITY_TOOL_VERSION: v0.1.85
 
 jobs:
   server-tests:
@@ -81,13 +82,14 @@ jobs:
           restore-keys: Library-tests-
       - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env:
+          # The coverageEnabled input fails when it is false (game-ci/unity-test-runner issue 347).
+          GAME_CI_COVERAGE_ENABLED: "false"
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          cliVersion: ${{ env.GAME_CI_CLI }}
+          cliVersion: ${{ env.UNITY_TOOL_VERSION }}
           testMode: editmode
-          coverageEnabled: false
           artifactsPath: test-results
           checkName: Game test results
           githubToken: ${{ github.token }}
@@ -118,7 +120,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          cliVersion: ${{ env.GAME_CI_CLI }}
+          cliVersion: ${{ env.UNITY_TOOL_VERSION }}
           targetPlatform: WebGL
           buildMethod: BaseGame.EditorTools.WebBuild.BuildFromCommandLine
           versioning: None
