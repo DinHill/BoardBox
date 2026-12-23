@@ -7,15 +7,15 @@ namespace BaseGame.UI
 {
     /// <summary>
     /// A sheet of chequered paper with hand-drawn marks. A mouse shows a faint mark and places it with one click. A finger
-    /// or the arrow keys only choose a square, and a second tap or the Place button confirms it. Two fingers or the
-    /// wheel zoom, and one finger moves the zoomed paper.
+    /// or the arrow keys only choose a square, and a second tap or the Place button confirms it. Two fingers, or the
+    /// wheel with Ctrl, zoom, and one finger moves the zoomed paper. <see cref="RowTouch"/> has the rules for taps.
     /// </summary>
     [UxmlElement]
     public sealed partial class FiveInARowBoardView : VisualElement
     {
         private const float MostZoom = 3f;
-        private const float WheelZoom = 1.15f;
-        private const float DragStart = 12f;
+        private const float MouseDrag = 12f;
+        private const float FingerDrag = 24f;
         private const float Border = 0.35f;
         private const float MarkSize = 0.3f;
         private const float MarkLine = 0.13f;
@@ -46,8 +46,20 @@ namespace BaseGame.UI
         private Vector2 pan;
         private Vector2 downAt;
         private int choiceAtDown = -1;
+        private int choiceBefore = -1;
+        private float tappedAt = float.NegativeInfinity;
+        private float sinceTap;
+        private float pinchStart;
         private bool isDragging;
+        private bool isPinching;
         private bool wasPinched;
+
+        // Where the mouse is, to show the faint mark as soon as your turn starts.
+        private Vector2? hover;
+
+        // A click while the other player's mark is still being drawn counts as soon as your turn starts.
+        private int early = -1;
+        private bool isEarlyMouse;
 
         public FiveInARowBoardView()
         {
@@ -65,7 +77,12 @@ namespace BaseGame.UI
             RegisterCallback<PointerUpEvent>(OnUp);
             RegisterCallback<PointerCancelEvent>(cancelled => Forget(cancelled.pointerId));
             RegisterCallback<PointerCaptureOutEvent>(lost => Forget(lost.pointerId));
-            RegisterCallback<PointerLeaveEvent>(left => { if (left.pointerType == UnityEngine.UIElements.PointerType.mouse && !IsConfirming) Choose(-1, false); });
+            RegisterCallback<PointerLeaveEvent>(left =>
+            {
+                if (left.pointerType != UnityEngine.UIElements.PointerType.mouse) return;
+                hover = null;
+                if (!IsConfirming) Choose(-1, false);
+            });
             RegisterCallback<WheelEvent>(OnWheel);
             RegisterCallback<GeometryChangedEvent>(_ => SetZoom(1f, Vector2.zero));
         }
@@ -76,11 +93,17 @@ namespace BaseGame.UI
         /// <summary>Raised when another square is chosen, or none.</summary>
         public event Action OnChoice;
 
+        /// <summary>Raised when the paper is zoomed in, or whole again.</summary>
+        public event Action OnZoomed;
+
         /// <summary>The square that waits for a second tap, or -1.</summary>
         public int Choice => IsConfirming && choice >= 0 && marks[choice] < 0 ? choice : -1;
 
         /// <summary>True when the chosen square needs a second tap, Enter or the Place button.</summary>
         public bool IsConfirming { get; private set; }
+
+        /// <summary>True while only a part of the paper is in view.</summary>
+        public bool IsZoomed => zoom > 1.01f;
 
         /// <summary>The width of one square on the screen.</summary>
         public float SquareSize => Cell * zoom;
@@ -97,9 +120,12 @@ namespace BaseGame.UI
             colours[1] = Color.Lerp(o, UiPalette.Ink, 0.22f);
             for (int i = 0; i < marks.Length; i++) marks[i] = -1;
             last = drawing = lineFrom = lineTo = -1;
-            yourMark = -1;
+            yourMark = early = -1;
+            // A finger that was lost, for example under a dialog, must not turn the next tap into a pinch.
+            fingers.Clear();
+            isPinching = false;
             Choose(-1, false);
-            SetZoom(1f, Vector2.zero);
+            ShowWhole();
             sheet.style.translate = StyleKeyword.Null;
             sheet.style.opacity = 1f;
             settled.MarkDirtyRepaint();
@@ -111,8 +137,24 @@ namespace BaseGame.UI
         {
             if (yourMark == mark) return;
             yourMark = mark;
-            if (mark < 0) Choose(-1, false);
+            if (mark < 0)
+            {
+                Choose(-1, false);
+                return;
+            }
+            int square = early;
+            bool isEarly = square >= 0 && marks[square] < 0;
+            early = -1;
+            if (isEarly)
+            {
+                Choose(square, !isEarlyMouse);
+                if (isEarlyMouse) Confirm();
+            }
+            else if (hover.HasValue) Choose(FreeSquareAt(hover.Value), false);
         }
+
+        /// <summary>Zooms out until the whole paper is in view.</summary>
+        public void ShowWhole() => SetZoom(1f, Vector2.zero);
 
         /// <param name="amount">How much of the mark is drawn, from 0 to 1.</param>
         public void ShowMark(int square, int mark, float amount)
@@ -121,6 +163,8 @@ namespace BaseGame.UI
             {
                 marks[square] = mark;
                 last = drawing = square;
+                // Clicks from before this mark did not know about it.
+                early = -1;
                 Reveal(square);
                 if (choice == square) Choose(-1, false);
                 settled.MarkDirtyRepaint();
@@ -132,7 +176,7 @@ namespace BaseGame.UI
         public void ShowLine(int from, int to, float amount)
         {
             // The whole line has to be seen, also by somebody who zoomed in.
-            if (lineFrom != from && zoom > 1f) SetZoom(1f, Vector2.zero);
+            if (lineFrom != from && zoom > 1f) ShowWhole();
             lineFrom = from;
             lineTo = to;
             lineDrawn = amount;
@@ -146,9 +190,7 @@ namespace BaseGame.UI
             bool isOld = amount < 0.5f;
             if (!isOld && last >= 0) clean();
             float away = isOld ? -amount * 2f : (1f - amount) * 2f;
-            pan = Vector2.zero;
-            zoom = 1f;
-            sheet.style.scale = StyleKeyword.Null;
+            if (IsZoomed) ShowWhole();
             sheet.style.translate = new Translate(away * contentRect.width, 0f);
             sheet.style.opacity = 1f - Mathf.Abs(away) * 0.7f;
         }
@@ -193,14 +235,17 @@ namespace BaseGame.UI
             if (fingers.Count >= 2 || down.button > 0) return;
             this.CapturePointer(down.pointerId);
             fingers[down.pointerId] = down.localPosition;
+            sinceTap = Time.unscaledTime - tappedAt;
             if (fingers.Count == 2)
             {
-                wasPinched = true;
-                // The first finger of a pinch chose nothing.
-                Choose(choiceAtDown, true);
+                // The start of a pinch, or the second tap of two quick thumbs.
+                pinchStart = FingerDistance();
+                choiceBefore = choiceAtDown;
+                choiceAtDown = IsConfirming ? choice : -1;
+                sinceTap = 0f;
                 return;
             }
-            wasPinched = isDragging = false;
+            wasPinched = isPinching = isDragging = false;
             downAt = down.localPosition;
             choiceAtDown = IsConfirming ? choice : -1;
             if (down.pointerType != UnityEngine.UIElements.PointerType.mouse && zoom <= 1f) Choose(FreeSquareAt(downAt), true);
@@ -210,6 +255,7 @@ namespace BaseGame.UI
         {
             bool isMouse = move.pointerType == UnityEngine.UIElements.PointerType.mouse;
             Vector2 at = move.localPosition;
+            if (isMouse) hover = at;
             if (!fingers.TryGetValue(move.pointerId, out Vector2 before))
             {
                 if (isMouse) Choose(FreeSquareAt(at), false);
@@ -217,11 +263,19 @@ namespace BaseGame.UI
             }
             if (fingers.Count == 2)
             {
-                Pinch(move.pointerId, before, at);
+                if (isPinching) Pinch(move.pointerId, before, at);
+                else
+                {
+                    fingers[move.pointerId] = at;
+                    if (!RowTouch.IsPinch(pinchStart, FingerDistance())) return;
+                    isPinching = wasPinched = true;
+                    // The first finger of a pinch chose nothing.
+                    Choose(choiceBefore, true);
+                }
                 return;
             }
             fingers[move.pointerId] = at;
-            if (!isDragging && (at - downAt).magnitude > DragStart) isDragging = true;
+            if (!isDragging && (at - downAt).magnitude > (isMouse ? MouseDrag : FingerDrag)) isDragging = true;
             if (!isDragging || wasPinched) return;
             if (zoom > 1f) SetZoom(zoom, pan + at - before);
             else Choose(FreeSquareAt(at), !isMouse);
@@ -235,15 +289,40 @@ namespace BaseGame.UI
             fingers.Remove(up.pointerId);
             this.ReleasePointer(up.pointerId);
             if (!counts) return;
-            int square = FreeSquareAt(up.localPosition);
-            Choose(square, !isMouse);
-            // One click for a mouse; a finger has to tap the same square twice.
-            if (square >= 0 && (isMouse || (square == choiceAtDown && !isDragging))) Confirm();
+            int square = SquareAt(up.localPosition);
+            if (yourMark < 0)
+            {
+                early = square;
+                isEarlyMouse = isMouse;
+                return;
+            }
+            // One click for a mouse; a finger has to tap twice.
+            if (!isMouse && RowTouch.Confirms(choiceAtDown, square, size, SquareSize, sinceTap))
+            {
+                tappedAt = float.NegativeInfinity;
+                Choose(choiceAtDown, true);
+                Confirm();
+                return;
+            }
+            tappedAt = Time.unscaledTime;
+            Choose(FreeSquareAt(up.localPosition), !isMouse);
+            if (isMouse) Confirm();
         }
 
         private void Forget(int pointer)
         {
             if (fingers.Remove(pointer)) wasPinched = true;
+        }
+
+        private float FingerDistance()
+        {
+            Vector2? first = null;
+            foreach (Vector2 finger in fingers.Values)
+            {
+                if (first.HasValue) return (finger - first.Value).magnitude;
+                first = finger;
+            }
+            return 0f;
         }
 
         private void Pinch(int pointer, Vector2 before, Vector2 now)
@@ -263,7 +342,8 @@ namespace BaseGame.UI
 
         private void OnWheel(WheelEvent wheel)
         {
-            float next = Mathf.Clamp(zoom * (wheel.delta.y < 0f ? WheelZoom : 1f / WheelZoom), 1f, MostZoom);
+            float next = Mathf.Clamp(zoom * RowTouch.WheelFactor(wheel.delta.y, wheel.ctrlKey || wheel.commandKey), 1f, MostZoom);
+            if (Mathf.Approximately(next, zoom)) return;
             Vector2 at = this.WorldToLocal(wheel.mousePosition);
             SetZoom(next, at - (at - pan) * (next / zoom));
             wheel.StopPropagation();
@@ -272,21 +352,27 @@ namespace BaseGame.UI
         // The paper always fills the frame.
         private void SetZoom(float next, Vector2 offset)
         {
+            bool wasZoomed = IsZoomed;
             zoom = next;
             Vector2 least = contentRect.size * (1f - zoom);
             pan = float.IsNaN(least.x) ? Vector2.zero : new Vector2(Mathf.Clamp(offset.x, least.x, 0f), Mathf.Clamp(offset.y, least.y, 0f));
             sheet.style.scale = new Scale(new Vector2(zoom, zoom));
             sheet.style.translate = new Translate(pan.x, pan.y);
+            if (IsZoomed != wasZoomed) OnZoomed?.Invoke();
         }
 
         private int FreeSquareAt(Vector2 at)
         {
+            int square = SquareAt(at);
+            return square >= 0 && yourMark >= 0 && marks[square] < 0 ? square : -1;
+        }
+
+        private int SquareAt(Vector2 at)
+        {
             Vector2 place = (at - pan) / zoom / Cell - Vector2.one * Border;
             int column = Mathf.FloorToInt(place.x);
             int row = Mathf.FloorToInt(place.y);
-            if (yourMark < 0 || column < 0 || row < 0 || column >= size || row >= size) return -1;
-            int square = row * size + column;
-            return marks[square] < 0 ? square : -1;
+            return column < 0 || row < 0 || column >= size || row >= size ? -1 : row * size + column;
         }
 
         private void Choose(int square, bool needsConfirming)

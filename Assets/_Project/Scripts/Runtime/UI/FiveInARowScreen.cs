@@ -18,6 +18,7 @@ namespace BaseGame.UI
         private const float MarkTime = 0.24f;
         private const float LineTime = 0.5f;
         private const float SheetTime = 0.55f;
+        private const float WholeGap = 8f;
 
         // The last paper stays a little longer than other tables: the line is worth a look.
         private const float LastLook = 2.6f;
@@ -32,6 +33,7 @@ namespace BaseGame.UI
         private readonly Label queueTitle;
         private readonly Label status;
         private readonly Button place;
+        private readonly Button whole;
         private FiveInARowMatch match;
         private float endTimer;
         private bool isStale;
@@ -44,6 +46,7 @@ namespace BaseGame.UI
             queueTitle = root.Q<Label>("queue-title");
             status = root.Q<Label>("status");
             place = root.Q<Button>("place");
+            whole = root.Q<Button>("whole");
             for (int i = 0; i < MaxPlayers; i++)
             {
                 var plate = new PlayerPlate("icon-trophy");
@@ -58,6 +61,9 @@ namespace BaseGame.UI
             place.clicked += board.Confirm;
             board.OnPlaced += square => match.Submit(You, square);
             board.OnChoice += RefreshChoice;
+            whole.clicked += board.ShowWhole;
+            whole.style.display = DisplayStyle.None;
+            board.OnZoomed += () => whole.style.display = board.IsZoomed ? DisplayStyle.Flex : DisplayStyle.None;
             area.Add(effects);
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
         }
@@ -112,6 +118,9 @@ namespace BaseGame.UI
             bool compact = Ui.Fit.IsCompact;
             layout.Compute(size, compact, compact ? 28f : 36f, State.Queue.Count);
             Place(board, layout.Board);
+            // Over the corner of the paper, so nobody who zoomed in by accident is stuck there.
+            whole.style.top = layout.Board.y + WholeGap;
+            whole.style.right = size.x - layout.Board.xMax + WholeGap;
             Place(controls, layout.Controls);
             Place(queueTitle, layout.QueueTitle);
             queueTitle.style.display = State.Queue.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;

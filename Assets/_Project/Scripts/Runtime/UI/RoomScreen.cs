@@ -59,6 +59,12 @@ namespace BaseGame.UI
             if (player != null && player.Seat >= 0) seats[player.Seat].ShowEmote(emote);
         }
 
+        public override VisualElement PortraitOf(string playerId)
+        {
+            DraftPlayer player = room.ById(playerId);
+            return player != null && player.Seat >= 0 ? seats[player.Seat].Portrait : null;
+        }
+
         public void PickGame()
         {
             var list = new VisualElement();
@@ -256,6 +262,7 @@ namespace BaseGame.UI
             }
 
             public void RefreshSpeaking() => avatar.Speaking = player != null && player.IsSpeaking && !player.IsMutedForMe;
+            public VisualElement Portrait => avatar;
             public void ShowEmote(string emote) => avatar.ShowEmote(emote);
 
             private void AddIcon(VisualElement icon, string iconClass, string placeClass)

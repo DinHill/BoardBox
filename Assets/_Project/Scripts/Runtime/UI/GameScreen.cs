@@ -40,6 +40,12 @@ namespace BaseGame.UI
             if (player >= 0) plates[player].ShowEmote(emote);
         }
 
+        public override VisualElement PortraitOf(string playerId)
+        {
+            int player = players.FindIndex(someone => someone.Id == playerId);
+            return player >= 0 ? plates[player] : null;
+        }
+
         /// <summary>Seats everyone and says who plays by themselves: everyone but you.</summary>
         protected List<bool> TakeSeats(DraftRoom room)
         {
@@ -75,7 +81,12 @@ namespace BaseGame.UI
         /// <param name="timeLeft">From 1 to 0. No timer shows for player -1.</param>
         protected void ShowLive(int decider, float timeLeft)
         {
-            if (decider != lastDecider && decider == You && Ui.Settings.Vibration) Ui.Page.Vibrate(TurnBuzz);
+            if (decider != lastDecider && decider == You)
+            {
+                if (Ui.Settings.Vibration) Ui.Page.Vibrate(TurnBuzz);
+                // Somebody who is reading or writing cannot see the table.
+                if (Ui.IsChatOverTable) Ui.Toast(UiText.YourTurn);
+            }
             lastDecider = decider;
             for (int i = 0; i < players.Count; i++)
                 plates[i].SetLive(players[i].IsSpeaking && !players[i].IsMutedForMe, i == decider ? timeLeft : -1f);

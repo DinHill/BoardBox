@@ -2,6 +2,7 @@
     <ui:VisualElement name="row" class="screen table">
         <ui:VisualElement name="area" class="table__area">
             <bb:FiveInARowBoardView name="board" class="table__part" />
+            <ui:Button name="whole" text="Whole board" focusable="false" class="row-whole" />
             <ui:Label name="queue-title" class="table__part row-queue" picking-mode="Ignore" />
             <ui:VisualElement name="plates" class="table__layer" picking-mode="Ignore" />
             <ui:VisualElement name="controls" class="table__part roll" picking-mode="Ignore">

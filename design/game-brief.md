@@ -74,6 +74,9 @@ the profanity filter, and lets players into one opt-in group voice call per room
 and Cloudflare Realtime forwards the audio. Self-hosted LiveKit is the fallback if iPhone tests fail. A
 birth-year question before voice or free text; under 13 gets quick chat only. The year is typed, used once and never saved.
 
+At the table the game comes first: chat is closed until a player opens it, and what people say shows as a bubble next to their
+name for 3 to 7 seconds. Reactions, voice and leaving voice are one tap in the top bar.
+
 ## Platform and tech
 
 - **Web only**, any window shape, phones upright included, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).

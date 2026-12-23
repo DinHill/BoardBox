@@ -43,6 +43,44 @@
 .phone .top-bar .top-bar__pill > .icon-button { width: 48px; height: 48px; }
 .app.phone .top-bar__code { font-size: 24px; margin-right: 2px; }
 
+/* Says in words what it does where there is room. */
+.voice-button { flex-direction: row; }
+.voice-button__label { display: none; margin-left: 10px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--ink); }
+.desktop .voice-button { width: auto; padding: 0 24px 0 20px; }
+.desktop .voice-button__label { display: flex; }
+.desktop.upright .voice-button { width: 64px; padding: 0; }
+.desktop.upright .voice-button__label { display: none; }
+.voice-button--speaking { border-width: 4px; border-color: var(--success); }
+.app .badge--voice { background-color: var(--success); }
+/* On an upright phone the bar is full: there the Voice page has this button. */
+.hang-up { display: none; }
+.hang-up--on { display: flex; }
+.phone.upright .hang-up { display: none; }
+.react { display: none; }
+.app--in-game .react--on { display: flex; }
+/* Copy and Invite are for the room. At the table their place goes to the reactions. */
+.phone.upright.app--in-game .top-bar__pill > .icon-button { display: none; }
+.phone.upright.app--in-game .top-bar__pill { padding: 0 14px; }
+
+.tray { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: flex-end; }
+.tray__panel { width: 376px; max-height: 100%; padding: 12px; }
+.tray__list { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.tray__list > .emote { width: 54px; height: 54px; background-size: 42px 42px; }
+.tray__phrases { margin-top: 6px; }
+.tray__phrases > .phrase { height: 44px; margin: 3px; padding: 0 13px; border-radius: 22px; font-size: 17px; }
+
+.bubbles { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.talk {
+    position: absolute; max-width: 300px; padding: 8px 16px; border-radius: 20px; background-color: var(--cream); border-width: 2px; border-color: var(--gold);
+    opacity: 0; scale: 0.8; transition: opacity 160ms, scale 220ms ease-out-back;
+}
+.talk--open { opacity: 1; scale: 1; }
+.talk__sender { -unity-font-definition: var(--heavy-font); font-size: 16px; color: var(--ink-soft); }
+.talk__text { -unity-font-definition: var(--bold-font); font-size: 20px; color: var(--ink); white-space: normal; }
+.talk__emote { width: 56px; height: 56px; background-size: contain; align-self: center; }
+.phone .talk { max-width: 240px; padding: 6px 12px; }
+.phone .talk__text { font-size: 18px; }
+
 .body { flex-grow: 1; flex-basis: 0; flex-direction: row; }
 .screens { flex-grow: 1; flex-basis: 0; }
 .screen { flex-grow: 1; flex-basis: 0; transition: opacity 220ms ease-out, translate 220ms ease-out; }
@@ -59,6 +97,8 @@
 /* Chat: its own column when there is room, else a drawer with a dark screen behind it that closes it. */
 .scrim { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 32px; background-color: rgba(29, 16, 36, 0.6); }
 .drawer .scrim--open { display: flex; }
+/* The game goes on behind the chat, so it stays easy to see. */
+.app--in-game .scrim { background-color: rgba(29, 16, 36, 0.3); }
 .side { display: none; width: 380px; margin-left: 12px; }
 .side--open { display: flex; }
 .drawer .side { position: absolute; right: 0; top: 0; bottom: 0; margin-left: 0; }
@@ -342,6 +382,11 @@
 /* ---- Five in a Row: RowLayout.cs sets every place and size ---- */
 .mark-badge { position: absolute; right: -8px; bottom: -4px; width: 38px; height: 38px; }
 .phone .mark-badge { right: -6px; width: 28px; height: 28px; }
+.row-whole {
+    position: absolute; height: 48px; margin: 0; padding: 0 16px; border-width: 0; border-radius: 24px; background-color: var(--night); color: var(--cream);
+    -unity-font-definition: var(--heavy-font); font-size: 18px; -unity-text-align: middle-center;
+}
+.row-whole:hover { background-color: var(--cloth); }
 .row-board { overflow: hidden; border-radius: 14px; }
 .row-queue { -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--cream); -unity-text-align: upper-center; white-space: nowrap; }
 .phone .row-queue { font-size: 16px; }
@@ -539,6 +584,10 @@
 .phone.upright .results__rematch { min-width: 140px; }
 
 /* ---- Chat and voice ---- */
+.chat-empty { align-items: center; justify-content: center; padding: 16px 24px; }
+.chat-empty__icon { width: 56px; height: 56px; -unity-background-image-tint-color: var(--cream-edge); }
+.chat-empty__text { margin: 12px 0 20px 0; -unity-text-align: middle-center; }
+.chat-empty__key { margin-top: 16px; -unity-text-align: middle-center; }
 .side-panel { flex-grow: 1; overflow: hidden; }
 .side-panel__header { padding: 10px; }
 .side-panel .icon-button { border-bottom-width: 0; }

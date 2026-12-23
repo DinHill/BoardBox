@@ -15,6 +15,15 @@ namespace BaseGame.UI
     {
         public const string VoiceJoined = "You're in voice. Your microphone is on";
         public const string VoiceJoinedMuted = "You're in voice, muted. Tap the microphone to talk";
+        public const string JoinVoice = "Join voice";
+        public const string Joining = "Joining...";
+        public const string MicOn = "Mic on";
+        public const string Muted = "Muted";
+        public const string You = "You";
+        public const string NobodyHere = "Nobody else is here yet. Send a friend the link and talk here.";
+        public const string OpenToRead = "New message. Open the chat to read it";
+        public const string SayHi = "No messages yet. Say hi!";
+        public const string ChatKey = "T opens and closes the chat";
         public const string VoiceLeft = "You left voice";
         public const string TapToHear = "Tap anywhere to hear voice";
         public const string ChatReconnecting = "Chat is reconnecting...";

@@ -53,6 +53,14 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
   links, and that two people can meet and chat
 - GitHub Actions pipeline: every push runs all tests, builds the game and deploys it, `main` to the live site and `version/...` branches to a
   preview site, then checks the site
+- Five in a Row: the board no longer zooms when a click brushes the wheel (Ctrl or Command and the wheel zooms), **Whole board** brings
+  a zoomed board back, a quick double tap places the mark even when the finger slips to the next square, and a click made while the
+  other player's mark is still being drawn counts
+- Chat stays closed at the table and in the room until you open it, and comes back as you left it on a wide window. What people say pops up
+  as a bubble next to their name, and never blocks a tap. **T** opens the chat, Esc closes it, and "Your turn" shows over an open chat
+- A reactions button with every emote and phrase, one tap to send, when other people are in the room
+- Voice: the button says Join voice, Mic on or Muted, a green ring shows that others hear you, a number shows how many are talking, and a
+  red button leaves. An empty chat explains itself and has an Invite button
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
   so far; the other five games follow with the rooms
 

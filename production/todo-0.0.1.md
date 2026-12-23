@@ -80,7 +80,7 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 ## 2c. Three new games (owner, 2026-12-23: build all three now)
 Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runtime/Gameplay/`, numbers in `ScriptableObjects/`.
 - [x] Five in a Row: rules, 20 s a move, first to 1, 2 or 3 wins, winner stays on, Easy, Normal and Hard bots; chequered paper with
-      preview tap, pinch to zoom, arrow keys and Enter. Tests: `FiveInARowRulesTests`, `FiveInARowMatchTests`
+      preview tap, pinch or Ctrl and wheel to zoom, arrow keys and Enter. Tests: `FiveInARowRulesTests`, `FiveInARowMatchTests`
 - [x] Short Fuse: rules, No Way window, ghosts, bots, screen. Tests: `ShortFuseRulesTests`, `ShortFuseMatchTests`
 - [x] Full Moon on the room server: rules, secret roles, private chat and voice, bots, seats kept. Tests: `web/test/moon*.mjs`
 - [x] Full Moon in Unity: practice against bots, online screen, chat marks for wolves and ghosts. Tests: `FullMoonRulesTests` (the
@@ -132,6 +132,8 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       rate limit
 - [x] Birth-year question before free text or voice; under 13 quick chat only
 - [x] Voice controls: Join voice, mute self, per-player volume, mute a player for me, speaking ring, Tap to hear
+- [x] Chat and voice at the table (owner, 2026-12-23): chat closed until opened, speech bubbles, reactions button, voice button with
+      words and a leave button, T and Esc. Tests: `TouchAndTalkTests`. Screenshots: `production/qa/evidence/talk-*.png`
 - [ ] Typing with a composing keyboard (Windows' built-in Telex, macOS) does not reach the game's text fields in a web
       build. UniKey-style typing and paste do. Likely fix: a real HTML text box over the chat field. Check on real phones too
 
@@ -139,12 +141,13 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
       (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
 - [~] GitHub Actions (owner, 2026-12-23: no uploads by hand): `.github/workflows/build-and-deploy.yml` runs the tests, the web build and the
-      deploy; `main` to `boardbox`, `version/*` to `boardbox-preview`. Written, not run yet: waits for the secrets
-- [ ] Owner: disconnect Cloudflare's own GitHub build from the Worker `boardbox`, and add the secrets (list in `web/README.md`)
+      deploy; `main` to `boardbox`, `version/*` to `boardbox-preview`. First full run passed (tests, web build, preview deploy and site check, 2026-12-23).
+      Not yet: `main` to the live site
+- [ ] Owner: disconnect Cloudflare's own GitHub build from the Worker `boardbox`, (secrets are in; list in `web/README.md`)
 - [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;
       passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
 - [x] Guests may enter rooms on the deployed site, without an account (owner, 2026-12-23)
-- [ ] First deploy to the free Cloudflare address: by the pipeline, which also runs the site check
+- [x] First deploy to the free Cloudflare address (preview site), by the pipeline, which also runs the site check (2026-12-23)
 - [ ] Privacy and terms pages before the address is shared widely
 - [ ] After the first deploy: microphone over HTTPS and a room link, on a real phone
 

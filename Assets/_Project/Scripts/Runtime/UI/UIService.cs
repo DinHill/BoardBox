@@ -23,7 +23,6 @@ namespace BaseGame.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class UIService : MonoBehaviour, IGameService, ITickService
     {
-        private const float WideWindow = 1600f;
         private const float NarrowWidth = 1180f;
         private const float MaxShape = 21f / 9f;
         private const float ToastTime = 3f;
@@ -70,7 +69,15 @@ namespace BaseGame.UI
         private VisualElement scrim;
         private VisualElement[] safeLayers;
         private VisualElement[] atTable;
+        private VisualElement voiceButton;
         private VisualElement voiceIcon;
+        private VisualElement hangUp;
+        private VisualElement reactButton;
+        private VisualElement chatButton;
+        private Label voiceLabel;
+        private Label voiceCount;
+        private TalkBubbles bubbles;
+        private ReactionTray tray;
         private Label toast;
         private Label unreadBadge;
         private NameScreen nameScreen;
@@ -94,6 +101,10 @@ namespace BaseGame.UI
         private float lastInterfaceSize;
         private float toastLeft;
         private int unread;
+
+        // Chat beside the screen comes back where the player left it open: at a game's table, and in the room.
+        private bool keepsChatInGame;
+        private bool keepsChatInRoom;
         private bool isBuilt;
 
         // The key that closes a dialog or sends a chat line must not also make a move at the table.
@@ -133,6 +144,12 @@ namespace BaseGame.UI
         /// <summary>The size of the window and the arrangement it gets.</summary>
         public ScreenFit Fit { get; private set; }
         public bool IsSideOpen { get; private set; }
+
+        /// <summary>True while the open chat covers a part of the table.</summary>
+        public bool IsChatOverTable => IsSideOpen && Fit.IsDrawer;
+
+        private bool IsInGame => current is GameScreen;
+        private bool IsReadingChat => IsSideOpen && !sideContent.IsOnVoice;
 
         /// <summary>One of the screens, for tests and the screenshot tool.</summary>
         public UiScreen ScreenOf(ScreenId id) => screens[id];
@@ -198,7 +215,10 @@ namespace BaseGame.UI
             Page.Tick();
             link.Tick(delta);
             Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
+            if (GameInput.ChatPressed && !IsBusy && current.HasTopBar) ToggleChat();
             if (IsSideOpen) sideContent.Tick();
+            voiceButton.EnableInClassList("voice-button--speaking", Room.You != null && Room.You.IsSpeaking);
+            bubbles.Tick(delta);
             current.Tick(delta);
             if (toastLeft > 0f && (toastLeft -= delta) <= 0f) EndToast();
         }
@@ -207,6 +227,8 @@ namespace BaseGame.UI
 
         public void Show(ScreenId id)
         {
+            bubbles.Clear();
+            tray.Hide();
             current?.OnHide();
             if (current != null) current.Root.style.display = DisplayStyle.None;
             Current = id;
@@ -218,7 +240,9 @@ namespace BaseGame.UI
                 SetSideOpen(false);
                 link.Close();
             }
+            else ArrangeChat();
             app.EnableInClassList("app--at-table", current.IsAtTable);
+            app.EnableInClassList("app--in-game", IsInGame || id == ScreenId.Results);
             app.EnableInClassList("app--home", id == ScreenId.Home);
             // The name question shows the room it leads to: a refresh there still knows which one was meant.
             bool isOnTheWay = id == ScreenId.Name && !isChangingProfile;
@@ -287,7 +311,6 @@ namespace BaseGame.UI
             OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar);
             if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
-            SetSideOpen(!Fit.IsDrawer && Fit.Size.x > WideWindow);
         }
 
         /// <summary>Straight to a Last Card table with three bots.</summary>
@@ -374,8 +397,48 @@ namespace BaseGame.UI
             side.EnableInClassList("side--open", open);
             scrim.EnableInClassList("scrim--open", open);
             RefreshWidth();
-            if (open) ClearUnread();
+            if (open)
+            {
+                tray.Hide();
+                bubbles.Clear();
+            }
+            if (IsReadingChat) ClearUnread();
             if (changed) RelayoutSoon();
+        }
+
+        /// <summary>Opens or closes the panel because the player asked for it. A panel beside the screen stays that way.</summary>
+        public void KeepSideOpen(bool open)
+        {
+            if (!Fit.IsDrawer)
+            {
+                if (IsInGame) keepsChatInGame = open;
+                else keepsChatInRoom = open;
+            }
+            SetSideOpen(open);
+        }
+
+        /// <summary>The chat button and its key.</summary>
+        public void ToggleChat()
+        {
+            bool open = !IsReadingChat;
+            sideContent.ShowVoice(false);
+            KeepSideOpen(open);
+            if (open) sideContent.FocusEntry();
+        }
+
+        // The table is for the game: chat waits behind its button, and what people say pops up next to them. Only a game
+        // of Full Moon with others is about talking.
+        private void ArrangeChat()
+        {
+            if (IsTyping || Current == ScreenId.Results) return;
+            bool isWanted = IsInGame ? keepsChatInGame || onlineVillage != null : keepsChatInRoom;
+            SetSideOpen(isWanted && !Fit.IsDrawer);
+        }
+
+        private void React(int quick)
+        {
+            if (IsChatAsleep) Toast(UiText.ChatAsleep);
+            else link.SendQuick(quick, ChatAudience);
         }
 
         // ---- Chat and voice ----
@@ -483,11 +546,19 @@ namespace BaseGame.UI
             topBar = app.Q("top-bar");
             side = app.Q("side");
             scrim = app.Q("scrim");
-            scrim.RegisterCallback<ClickEvent>(_ => SetSideOpen(false));
-            safeLayers = new[] { stage, app.Q("settings"), app.Q("dialog"), app.Q("toast-place") };
+            scrim.RegisterCallback<ClickEvent>(_ => KeepSideOpen(false));
+            safeLayers = new[] { stage, app.Q("settings"), app.Q("dialog"), app.Q("toast-place"), app.Q("bubbles") };
             toast = app.Q<Label>("toast");
             unreadBadge = app.Q<Label>("unread");
+            voiceButton = app.Q("voice");
             voiceIcon = app.Q("voice-icon");
+            voiceLabel = app.Q<Label>("voice-label");
+            voiceCount = app.Q<Label>("voice-count");
+            hangUp = app.Q("hang-up");
+            reactButton = app.Q("react");
+            chatButton = app.Q("chat");
+            bubbles = new TalkBubbles(app.Q("bubbles"));
+            tray = new ReactionTray(app.Q("tray"), React);
             Dialog = new DialogView(app.Q("dialog"));
             Prompt = new DialogView(app.Q("prompt"));
             sideContent = new SidePanel(this, Place(sidePanel, side));
@@ -515,12 +586,13 @@ namespace BaseGame.UI
             app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
             app.Q<Button>("invite").clicked += Invite;
             app.Q<Button>("voice").clicked += ToggleVoice;
-            app.Q<Button>("chat").clicked += () =>
+            app.Q<Button>("hang-up").clicked += Voice.Leave;
+            app.Q<Button>("react").clicked += () =>
             {
-                bool showing = IsSideOpen && !sideContent.IsOnVoice;
-                sideContent.ShowVoice(false);
-                SetSideOpen(!showing);
+                bubbles.Clear();
+                tray.Toggle();
             };
+            app.Q<Button>("chat").clicked += ToggleChat;
             app.Q<Button>("settings-button").clicked += settingsPanel.Show;
             app.Q<Button>("leave").clicked += AskLeave;
 
@@ -599,6 +671,7 @@ namespace BaseGame.UI
         {
             Room.Sync(link.People, link.YourId, link.IsLocked);
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
+            sideContent.RefreshEmpty();
         }
 
         private void EndRoom(RoomEnd reason)
@@ -661,7 +734,8 @@ namespace BaseGame.UI
             else if (status == RoomStatus.Open && toast.text == UiText.LostConnection) Toast(UiText.Connected);
         }
 
-        private bool HasFriends()
+        /// <summary>True when somebody else is in the room. Bots do not count.</summary>
+        public bool HasFriends()
         {
             foreach (DraftPlayer player in Room.Players)
             {
@@ -679,7 +753,7 @@ namespace BaseGame.UI
         {
             AgeGroup age = AgeAnswer.Current;
             link.SetGrownUp(age == AgeGroup.GrownUp);
-            app.Q("voice").style.display = age == AgeGroup.Under13 ? DisplayStyle.None : DisplayStyle.Flex;
+            voiceButton.style.display = age == AgeGroup.Under13 ? DisplayStyle.None : DisplayStyle.Flex;
             sideContent.RefreshAge();
         }
 
@@ -715,17 +789,51 @@ namespace BaseGame.UI
             voiceIcon.EnableInClassList("icon-phone-call", !inVoice);
             voiceIcon.EnableInClassList("icon-microphone", inVoice && !Voice.IsMuted);
             voiceIcon.EnableInClassList("icon-microphone-slash", inVoice && Voice.IsMuted);
-            voiceIcon.parent.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
+            voiceButton.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
+            voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
+            hangUp.EnableInClassList("hang-up--on", inVoice);
+            int talking = 0;
+            foreach (DraftPlayer player in Room.Players)
+            {
+                if (!player.IsYou && player.InVoice) talking++;
+            }
+            voiceCount.text = talking.ToString();
+            voiceCount.style.display = talking > 0 && !inVoice ? DisplayStyle.Flex : DisplayStyle.None;
+            // Bots do not read reactions.
+            reactButton.EnableInClassList("react--on", HasFriends());
         }
 
         private void ReadMessage(RoomMessage message)
         {
             string emote = message.Kind == RoomMessageKind.Quick ? UiText.EmoteOf(message.Quick) : null;
             if (emote != null) current.ShowEmote(message.SenderId, emote);
-            if (IsSideOpen || message.Kind == RoomMessageKind.System || message.SenderId == link.YourId) return;
+            sideContent.RefreshEmpty();
+            if (IsReadingChat || message.Kind == RoomMessageKind.System) return;
+            // Under 13, hidden lines stay hidden. Before the age question, the chat asks it.
+            if (message.Kind != RoomMessageKind.Hidden || AgeAnswer.Current == AgeGroup.NotAsked) ShowBubble(message, emote);
+            if (message.SenderId == link.YourId) return;
             unread++;
             unreadBadge.text = unread > 9 ? "9+" : unread.ToString();
             unreadBadge.style.display = DisplayStyle.Flex;
+        }
+
+        private void ShowBubble(RoomMessage message, string emote)
+        {
+            VisualElement portrait = current.PortraitOf(message.SenderId);
+            // An emote is already on the portrait itself.
+            if (IsSideOpen || (emote != null && portrait != null)) return;
+            DraftPlayer sender = Room.ById(message.SenderId);
+            // The reactions hang where a bubble under the chat button would be.
+            if (sender == null || (portrait == null && tray.IsOpen)) return;
+            string group = UiText.GroupOf(message.Group);
+            string heading = portrait != null && group.Length == 0 ? null : (sender.IsYou ? UiText.You : sender.Name) + group;
+            bubbles.Say(sender.Id, heading, message.Kind == RoomMessageKind.Hidden ? UiText.OpenToRead : UiText.LineOf(message), emote, portrait ?? chatButton);
+        }
+
+        /// <summary>The voice list and the chat share a panel: called when the player changes between them.</summary>
+        public void ReadChat()
+        {
+            if (IsReadingChat) ClearUnread();
         }
 
         private void ClearUnread()
@@ -742,7 +850,8 @@ namespace BaseGame.UI
                 Dialog.Cancel();
             }
             else if (settingsPanel.IsOpen) settingsPanel.Hide();
-            else if (IsSideOpen && Fit.IsDrawer) SetSideOpen(false);
+            else if (tray.IsOpen) tray.Hide();
+            else if (IsSideOpen && (Fit.IsDrawer || IsInGame)) KeepSideOpen(false);
             else if (Prompt.IsOpen && Prompt.CanDismiss) Prompt.Cancel();
             else settingsPanel.Show();
         }
@@ -750,8 +859,8 @@ namespace BaseGame.UI
         // Browsers can refuse to copy. Then the text itself is shown, to type or write down.
         private void Copy(string text, string message) => Page.Copy(text, worked => Toast(worked ? message : UiText.CopyFailed(text)));
 
-        // Phones open their own share menu. Everywhere else the link is copied.
-        private void Invite()
+        /// <summary>Phones open their own share menu. Everywhere else the link is copied.</summary>
+        public void Invite()
         {
             string link = Page.LinkTo(Room.Code);
             if (!Page.CanShare)

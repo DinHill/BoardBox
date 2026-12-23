@@ -37,6 +37,7 @@ What comes next is in the [task list](production/todo-0.0.1.md), and what change
 
 - **Bots** fill empty seats and take over for a player who drops out of Full Moon. **Play now** starts Last Card at once.
 - **Chat and voice** are our own: text, quick phrases, emotes and a group call, with mute, volume per player and push to talk.
+  At the table chat stays closed: what people say pops up next to their name, and reactions are one tap away.
   An English and Vietnamese word filter and a rate limit keep it friendly.
 - **Child safety:** the birth year is asked once before free chat or voice, and never saved or sent. Under 13 gets quick
   phrases and emotes only.

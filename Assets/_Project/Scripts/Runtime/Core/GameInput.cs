@@ -105,6 +105,9 @@ namespace BaseGame.Core
         /// <summary>C: catch somebody who did not call.</summary>
         public static bool CatchPressed => Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
 
+        /// <summary>T: open or close the chat.</summary>
+        public static bool ChatPressed => Keyboard.current != null && Keyboard.current.tKey.wasPressedThisFrame;
+
         /// <summary>V is held down: push to talk.</summary>
         public static bool TalkHeld => Keyboard.current != null && Keyboard.current.vKey.isPressed;
 

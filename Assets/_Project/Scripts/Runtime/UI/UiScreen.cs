@@ -31,6 +31,9 @@ namespace BaseGame.UI
         /// <summary>Someone sent an emote: show it above their portrait, if they have one here.</summary>
         public virtual void ShowEmote(string playerId, string emote) { }
 
+        /// <summary>This player's portrait with their name, for what they say next to it. Null if they have none here.</summary>
+        public virtual VisualElement PortraitOf(string playerId) => null;
+
         /// <summary>The window size or profile changed: lay out anything placed by code again.</summary>
         public virtual void OnLayoutChanged() { }
     }

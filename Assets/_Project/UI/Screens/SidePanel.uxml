@@ -5,6 +5,12 @@
             <ui:Button name="close" class="icon-button" tooltip="Close"><ui:VisualElement class="icon icon-x" /></ui:Button>
         </ui:VisualElement>
         <ui:VisualElement name="chat-page" class="grow">
+            <ui:VisualElement name="chat-empty" class="grow chat-empty">
+                <ui:VisualElement class="icon icon-chat-circle-dots chat-empty__icon" />
+                <ui:Label name="empty-text" class="body-text chat-empty__text" />
+                <ui:Button name="empty-invite" text="Invite a friend" class="btn btn--primary" />
+                <ui:Label name="empty-key" class="caption chat-empty__key" />
+            </ui:VisualElement>
             <ui:ScrollView name="messages" class="grow side-panel__messages" horizontal-scroller-visibility="Hidden" />
             <ui:VisualElement class="row side-panel__quick">
                 <ui:Button name="quick-switch" class="quick-switch" tooltip="Emotes"><ui:VisualElement name="quick-icon" class="quick-switch__icon emote-laugh" /></ui:Button>

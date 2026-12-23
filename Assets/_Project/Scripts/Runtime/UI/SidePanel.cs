@@ -10,6 +10,7 @@ namespace BaseGame.UI
     public sealed class SidePanel
     {
         private const int MaxLines = 60;
+        private const int FocusMs = 60;
 
         private readonly UIService ui;
         private readonly DraftRoom room;
@@ -17,6 +18,10 @@ namespace BaseGame.UI
         private readonly SegmentedChoice tabs;
         private readonly VisualElement chatPage;
         private readonly VisualElement voicePage;
+        private readonly VisualElement empty;
+        private readonly Label emptyText;
+        private readonly Label emptyKey;
+        private readonly Button invite;
         private readonly VisualElement entryRow;
         private readonly VisualElement voiceRow;
         private readonly ScrollView messages;
@@ -47,6 +52,13 @@ namespace BaseGame.UI
             voiceMain = root.Q<Button>("voice-main");
             voiceLeave = root.Q<Button>("voice-leave");
 
+            empty = root.Q("chat-empty");
+            emptyText = root.Q<Label>("empty-text");
+            emptyKey = root.Q<Label>("empty-key");
+            invite = root.Q<Button>("empty-invite");
+            invite.clicked += ui.Invite;
+            emptyKey.text = UiText.ChatKey;
+            Show(emptyKey, !Application.isMobilePlatform);
             entryRow = root.Q("entry-row");
             voiceRow = root.Q("voice-row");
             phrases = root.Q<ScrollView>("phrases");
@@ -57,8 +69,12 @@ namespace BaseGame.UI
             status = root.Q<Label>("chat-status");
 
             tabs.SetChoices(new[] { "Chat", "Voice" }, 0);
-            tabs.OnPicked += index => ShowVoice(index == 1);
-            root.Q<Button>("close").clicked += () => ui.SetSideOpen(false);
+            tabs.OnPicked += index =>
+            {
+                ShowVoice(index == 1);
+                ui.ReadChat();
+            };
+            root.Q<Button>("close").clicked += () => ui.KeepSideOpen(false);
 
             for (int i = 0; i < UiText.QuickPhrases.Length; i++) AddQuick(phrases, i, "phrase").text = UiText.QuickPhrases[i];
             for (int i = 0; i < UiText.Emotes.Length; i++)
@@ -122,7 +138,29 @@ namespace BaseGame.UI
         public void RefreshAudience() => RefreshStatus();
 
         /// <summary>Empties the chat, for a new room.</summary>
-        public void ClearChat() => messages.Clear();
+        public void ClearChat()
+        {
+            messages.Clear();
+            RefreshEmpty();
+        }
+
+        /// <summary>Puts the cursor in the text field, for people with a keyboard.</summary>
+        public void FocusEntry()
+        {
+            if (Application.isMobilePlatform || AgeAnswer.Current != AgeGroup.GrownUp) return;
+            // A moment later, so the key that opened the chat is not typed into it.
+            entry.schedule.Execute(() => { if (ui.IsSideOpen && !IsOnVoice) entry.Focus(); }).StartingIn(FocusMs);
+        }
+
+        /// <summary>Before the first message: what the chat is for, and how to get somebody to talk to.</summary>
+        public void RefreshEmpty()
+        {
+            bool isEmpty = messages.childCount == 0;
+            Show(empty, isEmpty);
+            Show(messages, !isEmpty);
+            emptyText.text = ui.HasFriends() ? UiText.SayHi : UiText.NobodyHere;
+            Show(invite, !ui.HasFriends());
+        }
 
         public void Tick()
         {
@@ -207,7 +245,7 @@ namespace BaseGame.UI
 
             VoiceState state = ui.Voice.State;
             bool inVoice = state != VoiceState.Off;
-            voiceMain.text = state == VoiceState.Off ? "Join voice" : state == VoiceState.Joining ? "Joining..." : ui.Voice.IsMuted ? "Unmute" : "Mute";
+            voiceMain.text = state == VoiceState.Off ? UiText.JoinVoice : state == VoiceState.Joining ? UiText.Joining : ui.Voice.IsMuted ? "Unmute" : "Mute";
             voiceMain.SetEnabled(state != VoiceState.Joining);
             voiceMain.EnableInClassList("btn--primary", !inVoice);
             voiceMain.EnableInClassList("btn--secondary", inVoice);

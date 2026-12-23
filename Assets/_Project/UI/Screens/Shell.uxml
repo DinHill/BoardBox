@@ -17,7 +17,9 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="row top-bar__right">
-                    <ui:Button name="voice" class="icon-button" tooltip="Voice"><ui:VisualElement name="voice-icon" class="icon icon-phone-call" /></ui:Button>
+                    <ui:Button name="voice" class="icon-button voice-button" tooltip="Voice"><ui:VisualElement name="voice-icon" class="icon icon-phone-call" /><ui:Label name="voice-label" class="voice-button__label" /><ui:Label name="voice-count" class="badge badge--voice" /></ui:Button>
+                    <ui:Button name="hang-up" class="icon-button icon-button--danger hang-up" tooltip="Leave voice"><ui:VisualElement class="icon icon-phone-disconnect" /></ui:Button>
+                    <ui:Button name="react" class="icon-button react" tooltip="React"><ui:VisualElement class="icon icon-smiley" /></ui:Button>
                     <ui:Button name="chat" class="icon-button" tooltip="Chat"><ui:VisualElement class="icon icon-chat-circle-dots" /><ui:Label name="unread" class="badge" /></ui:Button>
                     <ui:Button name="settings-button" class="icon-button" tooltip="Settings"><ui:VisualElement class="icon icon-gear" /></ui:Button>
                 </ui:VisualElement>
@@ -38,10 +40,17 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:VisualElement name="tray" class="tray">
+                    <ui:VisualElement class="panel tray__panel">
+                        <ui:VisualElement name="tray-emotes" class="tray__list" />
+                        <ui:VisualElement name="tray-phrases" class="tray__list tray__phrases" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement name="scrim" class="scrim" />
                 <ui:VisualElement name="side" class="side" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="bubbles" class="bubbles" picking-mode="Ignore" />
         <ui:VisualElement name="settings" class="veil" />
         <ui:VisualElement name="dialog" class="veil">
             <ui:VisualElement class="panel dialog">
