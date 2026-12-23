@@ -1,14 +1,14 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.6, tabs
-Implementation plan (0.0.1), Technology, Rooms and social, Style guide.
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.8, tabs
+Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
 final architecture. Voice on phones and host migration are proven or replaced here.
 
 **Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
 and voice are built (sections 2, 4 and 6), and all three games play against bots (section 2b). The UI style is Game night. Next are
-sections 3, 5 and 7 here.
+section 2c (Five in a Row), then sections 3, 5 and 7 here.
 
 ## 1. Setup
 - [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
@@ -25,8 +25,8 @@ sections 3, 5 and 7 here.
 - [ ] Localization package
 - [ ] `WebBuild` to the self-hosting settings: Brotli, hashed file names, no decompression fallback, data caching,
       multithreading off, debug symbols external, Wasm 2023, memory growth geometric, IL2CPP size, stripping High
-- [ ] Custom page template (from Minimal): evening room background, logo, progress bar, absolute `/play/Build/` paths so
-      `/r/CODE` works
+- [x] Custom page template (`Assets/WebGLTemplates/BoardBox`): full window, logo, progress bar, error message with Try again,
+      at most 2 dots a pixel on phones. `/r/CODE` redirects to `/play/?room=CODE`, so saved names stay under one address (2026-12-23)
 - [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
 
 ## 2. UI draft, checked in Unity (built)
@@ -41,11 +41,15 @@ sections 3, 5 and 7 here.
       voice panel, settings, results
 - [x] Last Card table: hand, piles, seats, turn timer. Card and seat sizes come from the free space (`TableLayout`), up to
       230 in hand and 240 on the pile
-- [x] Fake `IRoomLink` with sample chat messages and speaking players
+- [x] Fake `IRoomLink` with sample chat messages and speaking players (sample friends and their messages removed 2026-12-23: Play mode has you and bots)
 - [x] UI colour and style: four styles drawn and compared, owner picked Game night (2026-12-22); Style guide and draft
       updated; the owner approved the style and colours (2026-12-22)
 - [x] Layout rebuilt after the owner's check (2026-12-22): top bar in its own strip, Start in the game panel, your hand and
       buttons together in the middle, chat beside or sliding over the screen. Screenshots: `production/qa/evidence/layout-*.png`
+- [x] Polish pass (owner, 2026-12-23): name, avatar and settings remembered on the device (`Core/Device/`), new cards, boards and
+      covers drawn in code, movement and effects in all three games, results moment, Reduce motion follows the device.
+      Screenshots: `production/qa/evidence/polish-*.png`
+- [ ] Home's How to play, Privacy and Terms links do nothing yet
 - [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
 
 ## 2b. The three games against bots, before the rooms (owner, 2026-12-22)
@@ -54,7 +58,8 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [x] Last Card: every rule and house rule, bots, turn timers with safe moves, points race; table with stacking, challenge,
       Catch, swap and score questions (2026-12-22). Tests: `LastCardRulesTests`, `LastCardMatchTests`. Screenshots:
       `production/qa/evidence/last-card-*.png`
-- [ ] Last Card, later: dragging a card to the pile, sounds, dealing animation
+- [x] Last Card: dragging a card to the pile, dealing and flying cards (2026-12-23)
+- [ ] Last Card, later: sounds
 - [x] Home Stretch: International and Vietnamese rules, 2 or 4 horses, extra-roll options, bots, move by itself, turn timer;
       board, horse bar and die at every window size (2026-12-22). Tests: `HomeStretchRulesTests`, `HomeStretchMatchTests`.
       Screenshots: `production/qa/evidence/home-stretch-*.png`
@@ -62,7 +67,8 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
       caps, Quick and Classic, bots, turn timer with reserve (2026-12-22). Tests: `BillionStreetRulesTests`,
       `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
 - [ ] Home Stretch, later: roll history, sounds
-- [ ] Billion Street, later: sounds, coins and flags moving, screens for trades and auctions (the rules are built and tested; bots always decline)
+- [x] Billion Street: flying coins and counting money (2026-12-23)
+- [ ] Billion Street, later: sounds, screens for trades and auctions (the rules are built and tested; bots always decline)
 - [x] Automatic test: 621 EditMode tests pass; about 180,000 bot-only games finished with none stuck (2026-12-22). Results:
       the balance sheet's Auto test tab
 - [ ] Owner decides: 2 horses by default in 3-player Vietnamese games (4 horses favour one seat, 41% to 25%); a Last Card round
@@ -71,9 +77,24 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [ ] Owner plays the three games in Unity
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
+## 2c. Five in a Row (cờ caro), before the rooms (owner, 2026-12-23)
+The smallest game, so it is also the first one played online. Design doc tab: Next games. Short Fuse (0.2) and Full Moon (0.3)
+are designed there too and come after the launch.
+- [ ] Rules engine and `FiveInARowRulesTests`: five or more wins, blocked at both ends (option, on), board edge, draw
+- [ ] Match: 20 s a move at Normal speed, first to 2 wins, the loser starts the next game
+- [ ] Bots: Easy, Normal and Hard; Hard's search is spread over frames. 200 bot-only games finish at each level
+- [ ] Screen: squared paper, X and O, last move ringed, winning line; tap to preview and tap again to place on phones, pinch to
+      zoom, arrow keys and Enter
+- [ ] More than two in the room: winner stays on, the others queue
+- [ ] Game picker, Home card and results screen
+- [ ] Numbers in a new balance sheet tab
+- [ ] Screenshots on phone and desktop in `production/qa/evidence/`
+- [ ] Played online by two people, once section 5 is in
+
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
-- [ ] Settings screen: volumes, Reduce motion, Interface size, Forget me, version number
+- [~] Settings screen: voice volume, Reduce motion, Interface size, vibration and Forget me work and are saved (2026-12-23).
+      The version number shows. Sound and music sliders are hidden until there are sounds
 - [ ] Stats panel: frame rate, ping, data per second, memory, voice quality
 
 ## 4. Voice (built; phone tests at the first deploy)
@@ -94,7 +115,7 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [ ] Room code spike: check the session join code against the code rules; else our own code as a session property
 - [ ] Room screen: seats, ready ticks, host start, kick, lock, turn speed, game picker (Coming soon), spectators
 - [ ] Dropped players: seat held 120 s, refresh back into the seat, newest tab wins, resume after background
-- [ ] Host migration spike (shared counter game): backup, new host, new Relay allocation, reconnect, restore;
+- [ ] Host migration spike (with Five in a Row): backup, new host, new Relay allocation, reconnect, restore;
       decision recorded in `production/qa/`
 - [ ] Multiplayer Play Mode set up for 2 to 4 players in the Editor
 - [ ] Every message in the Rooms and social error table
@@ -109,8 +130,8 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 
 ## 7. Website and deploy
 - [ ] Cloudflare API token secret in GitHub (domain is bought in 0.1; the free address until then)
-- [ ] Cloudflare Worker project: landing at `/`, `play/`, `/r/*` rewrite to `/play/`, Worker serving
-      `/play/Build/*` `.br` files untouched with immutable cache headers, CSP and Permissions-Policy, `/api/room/<session ID>`
+- [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
+      (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
 - [ ] GitHub Actions: EditMode tests, web build (GameCI; check a 6000.6.6f1 web image exists), Wrangler deploy;
       `version/*` to a preview address
 - [ ] Post-deploy check: SHA-256 of each build file matches, load size, microphone over HTTPS, a room link opens
@@ -121,7 +142,7 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [ ] The preview address loads on iPhone Safari, Android Chrome and desktop browsers within the loading budget
 - [ ] Two phones and a PC join one room (link and code), chat and talk
 - [ ] Refresh returns to the seat; a second tab takes the seat over
-- [ ] Host leaves in the counter test and the room carries on (or returns cleanly, per the spike decision)
+- [ ] Host leaves an online game of Five in a Row and the room carries on (or returns cleanly, per the spike decision)
 - [ ] Under-13 answer hides the text box and voice button
 - [ ] First download and iPhone memory measured and within budget
 - [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;

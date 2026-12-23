@@ -18,6 +18,22 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Last Card is playable against bots: all rules and house rules, turn timers, calling and catching, challenges and points race
 - Home Stretch is playable against bots: International and Vietnamese rules, 2 or 4 horses, extra-roll options and turn timer
 - Billion Street is playable against bots: every tile and Chance card, buyouts, raising money, instant wins, Quick and Classic
+- The device remembers your nickname, avatar and settings: the name question comes once, "Not you?" on Home changes it, and
+  Forget me clears everything
+- Last Card: new card faces and back, cards that deal, fly and turn over, drag to play, fans of cards for the others, a ring
+  that shows the direction, and a shake for a card that does not fit
+- Home Stretch: horse pieces, a wooden board with paddocks, a big die you can tap, and effects for captures and horses home
+- Billion Street: a street inside the tiles for the pawns, a city at night in the middle, coloured special tiles, flying coins and
+  money that counts up and down
+- Bots never use the same animal as someone else at the table
+- The sample friends who joined and chatted by themselves in Unity are gone: rooms have you, your bots and real people
+- Screens slide in, buttons answer the finger, Home shows each game's own pieces, and the winner gets a crown and confetti.
+  Reduce motion turns the movement off, and follows the device until the player chooses
+- The game fills the whole browser window behind a Board Box loading screen, with a message and Try again when loading fails
+- Room links (`/r/ABC234`) open the room, Copy and Share work in the browser, phones buzz when your turn starts
+- Security headers for the website; only this site may ask for the microphone
+- Three more games designed, not built yet: Five in a Row (cờ caro), Short Fuse (Mèo Nổ style) and Full Moon (Ma Sói). Five in a
+  Row comes next and will be the first game played online
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Playing with other people comes later
 
 # Template history (BaseGameUnity)

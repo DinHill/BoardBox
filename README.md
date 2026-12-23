@@ -4,7 +4,8 @@ Classic board and card games to play online with friends, in the browser, on a p
 shares its code; everyone in it plays, chats and talks together. No install and no account.
 
 Three games: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
-Street** (a property game for 2 to 4).
+Street** (a property game for 2 to 4). Next is **Five in a Row** (cờ caro), then **Short Fuse** and **Full Moon** after the
+launch; these three are designed but not built.
 
 ![The Billion Street board](production/qa/evidence/billion-street-board-1920x1080.png)
 
@@ -14,12 +15,13 @@ In development (0.0.1). The three games can be played against bots in Unity. Pla
 
 | Part | State |
 |---|---|
-| Last Card, Home Stretch, Billion Street | Playable against bots; no sounds yet, and no trade or auction screens |
-| Home, name, room, settings and results screens | Draft built in Unity, with sample data; fits any window size |
+| Last Card, Home Stretch, Billion Street | Playable against bots, with animated cards, horses and coins; no sounds yet, and no trade or auction screens |
+| Home, name, room, settings and results screens | Built, with sample data for other people; fits any window size. Name, avatar and settings are remembered on the device |
 | Text chat, quick chat, emotes, age question | Working on one PC |
 | Group voice | Working on one PC in Chrome; not tried on phones or the real Cloudflare service |
 | UI colours and style | Game night style chosen and used in the draft |
-| Online rooms, website | Not started |
+| Website | Loading page, room links and security headers work on one PC; not deployed |
+| Online rooms | Not started |
 
 ## How it works
 
@@ -41,7 +43,7 @@ You need Unity 6000.6.6f1 through Unity Hub, Git LFS, and Node.js for the websit
   npm start
   ```
 
-  Open http://127.0.0.1:8787/play/ in two windows and join the same room code.
+  Open http://127.0.0.1:8787 in two windows and join the same room code.
 - **Tests:** the EditMode tests in Unity's Test Runner, and `npm test` in `web/` (needs Chrome).
 
 ## Documents
