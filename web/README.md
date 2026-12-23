@@ -27,16 +27,40 @@ npm start
 ## Use the real voice service
 
 1. In the Cloudflare dashboard, open **Realtime** and create an SFU app. It gives an App ID and a secret.
-2. Copy `.dev.vars.example` to `.dev.vars` and fill in both. Git ignores this file. Never put the secret anywhere else.
+2. Copy `.dev.vars.example` to `.dev.vars` and fill in both. Git ignores this file. Never commit the secret.
 3. `npm start` now says "Voice goes through Cloudflare".
 
-To put it online, run `npx wrangler login`, then `npx wrangler secret put REALTIME_APP_ID`, the same for
-`REALTIME_APP_SECRET`, and `npm run deploy`. Without the two secrets everything but voice works. Then
-`npm run check-site -- https://address` compares every game file with the build, tries the room links and lets two people chat in a
-room. A deployed server only lets in players with a Unity sign-in for the project in
-`UNITY_PROJECT_ID` (`wrangler.jsonc`). To try voice on phones before sign-in exists, deploy a separate test copy with
-`npx wrangler deploy --name board-box-test --var GUESTS:on`, and set the secrets with `--name board-box-test` too. Anyone with
-its address can use it, so delete it after testing.
+## Deploy with GitHub Actions
+
+[build-and-deploy.yml](../.github/workflows/build-and-deploy.yml) does everything on GitHub's computers. Nothing is uploaded by hand.
+
+```text
+push ──> room server tests ───────────────────┐
+     └─> game tests ──> Unity web build ──────┴──> deploy ──> check the live site
+```
+
+| Push to | Goes to |
+|---|---|
+| `main` | The live site, Worker `boardbox` |
+| `version/...` | The preview site, Worker `boardbox-preview` |
+
+A failed test or check stops it. Changes to documents only do not start it. To start it by hand: **Actions > Build and deploy > Run
+workflow**.
+
+It needs these secrets, under **Settings > Secrets and variables > Actions** in the GitHub repository:
+
+| Secret | Where it comes from |
+|---|---|
+| `UNITY_LICENSE` | All text of `C:\ProgramData\Unity\Unity_lic.ulf`. If the file is missing: Unity Hub > Preferences > Licenses > **Add** > **Get a free personal license** |
+| `UNITY_EMAIL`, `UNITY_PASSWORD` | The Unity account of that licence. The password must not start with `@`, or the build tool could print it in the public log |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens > Create Token > template **Edit Cloudflare Workers** |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare > Workers & Pages, in the account details |
+| `REALTIME_APP_ID`, `REALTIME_APP_SECRET` | Optional, for voice: the SFU app from above. Without them everything but voice works |
+
+Cloudflare's own GitHub connection cannot build a Unity game. Keep it disconnected, or both will write to the same Worker.
+
+`GUESTS` in `wrangler.jsonc` is `on`: anyone with the address can open a room, without an account (owner, 2026-12-23). When it is `off`, only
+players with a Unity sign-in for the project in `UNITY_PROJECT_ID` get in, and the game does not send one yet.
 
 ## Files
 

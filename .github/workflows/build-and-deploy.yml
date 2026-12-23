@@ -1,0 +1,201 @@
+# Every push: tests, a Unity web build, then the website.
+#   main       -> the live site (Worker "boardbox")
+#   version/*  -> the preview site (Worker "boardbox-preview")
+# The secrets it needs are listed in web/README.md, "Deploy with GitHub Actions".
+name: Build and deploy
+
+on:
+  push:
+    branches: [main, "version/**"]
+    paths-ignore: ["**.md", "design/**", "docs/**", "production/**", ".claude/**"]
+  workflow_dispatch:
+
+# A newer push replaces a run that has not reached the deploy yet.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The program behind the two GameCI actions. Fixed, so a new release cannot break or change a build by surprise.
+  GAME_CI_CLI: v0.1.85
+
+jobs:
+  server-tests:
+    name: Room server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      # One file at a time: the voice tests measure sound in real time and need the computer to themselves.
+      - run: npm test -- --test-concurrency=1
+
+  game-tests:
+    name: Game tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: Check the Unity secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is missing (Settings > Secrets and variables > Actions)."; missing=1; }
+          done
+          [ -z "$missing" ] || exit 1
+          # game-ci/unity-builder issue 874: such a password is printed in the log, and this log is public.
+          case "$UNITY_PASSWORD" in @*) echo "::error::Choose a Unity password that does not start with @."; exit 1 ;; esac
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - &free-space
+        name: Make room for Unity
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-tests-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-tests-
+      - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: ${{ env.GAME_CI_CLI }}
+          testMode: editmode
+          coverageEnabled: false
+          artifactsPath: test-results
+          checkName: Game test results
+          githubToken: ${{ github.token }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 7
+
+  # After the tests, not beside them: a Personal licence is used on one computer at a time.
+  build:
+    name: Web build
+    needs: game-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *free-space
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-web-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-web-
+      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: ${{ env.GAME_CI_CLI }}
+          targetPlatform: WebGL
+          buildMethod: BaseGame.EditorTools.WebBuild.BuildFromCommandLine
+          versioning: None
+          allowDirtyBuild: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-build
+          path: Builds/Web
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy
+    needs: [server-tests, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A deploy that has started is always finished.
+    concurrency:
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
+      cancel-in-progress: false
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-build
+          path: Builds/Web
+      - run: npm ci
+      - name: Deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Optional. Without these two the site has no voice.
+          REALTIME_APP_ID: ${{ secrets.REALTIME_APP_ID }}
+          REALTIME_APP_SECRET: ${{ secrets.REALTIME_APP_SECRET }}
+          WORKER: ${{ github.ref == 'refs/heads/main' && 'boardbox' || 'boardbox-preview' }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is missing (Settings > Secrets and variables > Actions)."; missing=1; }
+          done
+          [ -z "$missing" ] || exit 1
+          options=(--name "$WORKER")
+          if [ -n "$REALTIME_APP_ID" ] && [ -n "$REALTIME_APP_SECRET" ]; then
+            secrets="$RUNNER_TEMP/voice.json"
+            jq -n '{REALTIME_APP_ID: env.REALTIME_APP_ID, REALTIME_APP_SECRET: env.REALTIME_APP_SECRET}' > "$secrets"
+            options+=(--secrets-file "$secrets")
+          else
+            echo "::notice::No Realtime secrets, so voice is not set by this deploy."
+          fi
+          npm run deploy -- "${options[@]}"
+          url=$(jq -r 'select(.type == "deploy") | .targets[]? | select(test("workers\\.dev"))' "$WRANGLER_OUTPUT_FILE_PATH" | head -n 1)
+          [ -n "$url" ] || { echo "::error::The site is uploaded, but Cloudflare gave no workers.dev address."; exit 1; }
+          case "$url" in https://*) ;; *) url="https://$url" ;; esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Online at $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the site
+        env:
+          SITE: ${{ steps.deploy.outputs.url }}
+        # A new version, or a new address, can take a few minutes to reach every Cloudflare location.
+        run: |
+          for try in 1 2 3 4 5 6; do
+            npm run --silent check-site -- "$SITE" && exit 0
+            [ "$try" = 6 ] || { echo "Not right yet, trying again in 30 seconds"; sleep 30; }
+          done
+          echo "::error::The site does not pass its check."
+          exit 1

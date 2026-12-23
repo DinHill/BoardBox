@@ -51,6 +51,8 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
   and all votes are listed
 - Complete README with pictures of the six games, and `npm run check-site` in `web/`: after a deploy it checks every game file, the room
   links, and that two people can meet and chat
+- GitHub Actions pipeline: every push runs all tests, builds the game and deploys it, `main` to the live site and `version/...` branches to a
+  preview site, then checks the site
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
   so far; the other five games follow with the rooms
 

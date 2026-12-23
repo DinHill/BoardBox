@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "board-box",
+  "name": "boardbox",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "public", "run_worker_first": ["/", "/r/*", "/api/*"] },
@@ -12,8 +12,8 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer", "VoiceBudget"] }],
   "vars": {
-    // "on" lets people in without a Unity sign-in. Only for local work and the voice test page.
-    "GUESTS": "off",
+    // "on" lets people in without a Unity sign-in, which the game does not send yet: anyone with the address can open a room.
+    "GUESTS": "on",
     // The Unity Cloud project whose players may come in.
     "UNITY_PROJECT_ID": "",
     "REALTIME_URL": "https://rtc.live.cloudflare.com/v1",

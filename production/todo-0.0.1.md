@@ -136,16 +136,15 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       build. UniKey-style typing and paste do. Likely fix: a real HTML text box over the chat field. Check on real phones too
 
 ## 7. Website and deploy
-- [ ] Cloudflare API token secret in GitHub (domain is bought in 0.1; the free address until then)
 - [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
       (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
-- [ ] GitHub Actions: EditMode tests, web build (GameCI; check a 6000.6.6f1 web image exists), Wrangler deploy;
-      `version/*` to a preview address
+- [~] GitHub Actions (owner, 2026-12-23: no uploads by hand): `.github/workflows/build-and-deploy.yml` runs the tests, the web build and the
+      deploy; `main` to `boardbox`, `version/*` to `boardbox-preview`. Written, not run yet: waits for the secrets
+- [ ] Owner: disconnect Cloudflare's own GitHub build from the Worker `boardbox`, and add the secrets (list in `web/README.md`)
 - [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;
       passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
-- [ ] Owner decides who may enter rooms on the first deploy: guests (`GUESTS` on), or only with a Unity sign-in, which the game does not
-      send yet
-- [ ] First deploy to the free Cloudflare address: owner signs in with `npx wrangler login`, then deploy and run the site check
+- [x] Guests may enter rooms on the deployed site, without an account (owner, 2026-12-23)
+- [ ] First deploy to the free Cloudflare address: by the pipeline, which also runs the site check
 - [ ] Privacy and terms pages before the address is shared widely
 - [ ] After the first deploy: microphone over HTTPS and a room link, on a real phone
 

@@ -115,17 +115,9 @@ Full Moon's rules exist twice, in C# and TypeScript, and both run the same test 
 
 ## Deployment
 
-The site is one Cloudflare Worker with the game's files, about 20 MB. From `web/`, after a web build in Unity:
-
-1. `npx wrangler login`, once per PC.
-2. For voice: create an SFU app under **Realtime** in the Cloudflare dashboard, then store its two values with
-   `npx wrangler secret put REALTIME_APP_ID` and `npx wrangler secret put REALTIME_APP_SECRET`. Without them everything but
-   voice works. Never put them in a file that is committed.
-3. Decide who may enter rooms: `GUESTS` in `web/wrangler.jsonc`. When it is `off`, only players with a Unity sign-in get in, which
-   the game does not send yet.
-4. `npm run deploy`, then `npm run check-site -- https://address`.
-
-More about the server and its limits is in [web/README.md](web/README.md).
+GitHub Actions does it all: a push runs the tests, builds the game with Unity, puts it on Cloudflare and checks the site. `main` goes to
+the live site and `version/...` branches to a preview site. The secrets it needs are listed in
+[web/README.md](web/README.md#deploy-with-github-actions).
 
 ## Documents
 
