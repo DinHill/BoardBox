@@ -149,17 +149,38 @@ test("a village: seats, timers and early ends", () => {
 
 test("a bot plays for somebody who left, until they are back", () => {
   const village = Village.begin(crowd(5), 0, 90, 1, 0);
-  village.setAway("p0", true);
+  village.setAway("p0", true, 0);
   village.data.moon.phase = "vote";
   village.data.endsAt = 30_000;
   village.data.botsAt = 5000;
   village.tick(5000);
   assert.notEqual(village.data.moon.picks[0], NONE);
   assert.equal(village.data.moon.picks[1], NONE);
-  village.setAway("p0", false);
+  village.setAway("p0", false, 0);
   assert.equal(village.viewFor("p1", 0).players[0].bot, false);
-  for (let i = 0; i < 5; i++) village.setAway("p" + i, true);
+  for (let i = 0; i < 5; i++) village.setAway("p" + i, true, 0);
   assert.equal(village.isEmpty, true);
+});
+
+test("when the last player everybody waits for leaves, the vote ends", () => {
+  const village = Village.begin(crowd(5), 0, 90, 1, 0);
+  village.data.moon.phase = "vote";
+  village.data.endsAt = 30_000;
+  for (let i = 1; i < 5; i++) village.pick("p" + i, SKIP, 1000);
+  assert.equal(village.data.endsAt, 30_000);
+  village.setAway("p0", true, 2000);
+  assert.notEqual(village.data.moon.picks[0], NONE);
+  assert.equal(village.data.endsAt, 3500);
+});
+
+test("what a bot says for somebody who just left is not lost", () => {
+  const village = Village.begin(crowd(5), 0, 90, 1, 0);
+  const { moon } = village.data;
+  moon.roles = ["seer", "wolf", "guard", "villager", "villager"];
+  moon.checked = [1];
+  moon.phase = "talk";
+  assert.deepEqual(village.setAway("p0", true, 0), [{ seat: 0, line: "wolf", about: 1 }]);
+  assert.equal(village.viewFor("p1", 0).players[0].away, true);
 });
 
 test("who hears whom, by night and by day", () => {

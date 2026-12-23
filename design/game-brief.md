@@ -4,7 +4,7 @@
 > with other people through the room server. Chat and voice work on one PC;
 > nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the three new games, then online
 > rooms for the other five. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.10, nine
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.11, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -30,7 +30,7 @@ How it's made page).
 English everywhere, including place and rule names. Rules are free to use; the UNO, Monopoly and Ludo King names,
 card designs and board art are not. All three names still need a trademark search before launch.
 
-### Next games (designed 2026-12-23, not built)
+### Next games (designed and built 2026-12-23)
 
 All three are well known in Vietnam, and none uses normal playing cards (owner, 2026-12-23). Names are working names. Full
 rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rates come from quick tests with simple bots.
@@ -43,12 +43,13 @@ rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rate
 
 Built 2026-12-23, all three, with these details added on the way:
 
-- **Five in a Row:** a game is a draw as soon as nobody can still make five; after three draws the match ends. The player who
+- **Five in a Row:** a game is a draw as soon as nobody can still make five; between two players, three draws end the match. The player who
   starts (X) won all 200 test games between Hard bots, so strong players will want the Swap2 opening rule later.
 - **Short Fuse:** the No Way window is 3 s at every turn speed. "Ghosts send cards" is a room option (on).
 - **Full Moon:** talk and vote end early once everyone is done; the night never does, so nobody can tell who is awake. After a vote
   everyone sees who voted for whom. With other people the server runs it and needs 5 real people (at most 2 bots); alone, you
-  practise against bots on your own device.
+  practise against bots on your own device. The seer taps twice, because the answer is final. By night nobody sees who joins or
+  mutes voice, and the chat says who can read you.
 
 Full Moon roles: 5 players have 1 wolf; 6, 7 and 8 have 2; always a seer and a guard. With 6 and 7 nobody dies on the first
 night. The village won 39 to 71% of test games, depending on the number of players and how well they vote.

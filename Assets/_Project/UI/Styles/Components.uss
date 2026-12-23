@@ -109,13 +109,16 @@
 
 /* In the top bar's strip on wide screens, and just under it where the bar has no free middle. */
 .toast-place { position: absolute; left: 0; right: 0; top: 0; align-items: center; }
+/* Not in %: Unity takes that twice here, and the text would break into two lines far too early. */
 .toast {
-    max-width: 46%; padding: 12px 24px; border-radius: 32px; background-color: var(--cream);
+    max-width: 620px; flex-shrink: 0; padding: 12px 24px; border-radius: 32px; background-color: var(--cream);
     border-width: 2px; border-color: var(--gold); -unity-font-definition: var(--bold-font); font-size: 20px; -unity-text-align: middle-center; white-space: normal;
     opacity: 0; translate: 0 -16px; transition: opacity 220ms, translate 220ms;
 }
 .toast--open { opacity: 1; translate: 0 0; }
 .phone .toast, .upright .toast { max-width: 92%; margin-top: 68px; padding: 8px 20px; font-size: 18px; }
+/* At a table the players sit right under the bar, so there the toast lies on the bar. Taps go through it. */
+.phone.app--at-table .toast, .upright.app--at-table .toast { margin-top: 6px; }
 
 /* ---- Fields ---- */
 .input { height: 64px; margin: 0; }

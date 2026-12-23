@@ -26,7 +26,7 @@ namespace BaseGame.UI
         private const float PawnSize = 0.66f;
 
         // Names only fit on tiles at least this big.
-        private const float NameSize = 62f;
+        private const float NameSize = 57f;
         private static readonly Color ResortBand = new Color32(0x1F, 0xA5, 0xA5, 255);
         private static readonly Color RoadColour = new Color32(0x2B, 0x1C, 0x36, 255);
         private static readonly Color StartPaper = new Color32(0x2F, 0xA8, 0x4F, 255);
@@ -47,6 +47,7 @@ namespace BaseGame.UI
         private readonly List<int> colours = new List<int>();
         private BillionStreetGame game;
         private Func<int, bool> isChoice;
+        private int pointed = -1;
 
         public StreetBoardView()
         {
@@ -68,6 +69,24 @@ namespace BaseGame.UI
 
         /// <summary>The middle of a tile, in this element's own space.</summary>
         public Vector2 PointOf(int tile) => TileRect(tile).center * Unit;
+
+        /// <summary>The tile chosen with the keyboard or a gamepad, or -1.</summary>
+        public int Pointed => pointed;
+
+        /// <summary>Goes to the next tile that can be picked, clockwise, or back with -1.</summary>
+        public void PointNext(int direction)
+        {
+            if (isChoice == null || game == null) return;
+            int from = pointed >= 0 ? pointed : direction > 0 ? -1 : 0;
+            for (int i = 1; i <= game.TileCount; i++)
+            {
+                int tile = ((from + i * direction) % game.TileCount + game.TileCount) % game.TileCount;
+                if (!isChoice(tile)) continue;
+                pointed = tile;
+                MarkDirtyRepaint();
+                return;
+            }
+        }
 
         private float Unit => contentRect.width / Width;
 
@@ -108,6 +127,7 @@ namespace BaseGame.UI
         public void Refresh(Func<int, bool> canPick = null)
         {
             isChoice = canPick;
+            if (canPick == null || (pointed >= 0 && !canPick(pointed))) pointed = -1;
             for (int tile = 0; tile < texts.Count; tile++)
             {
                 int owner = game.State.Owner[tile];
@@ -298,7 +318,11 @@ namespace BaseGame.UI
             }
             if (game.State.FestivalTile == tile) DrawFestival(painter, tile, unit);
             if (isChoice == null) return;
-            if (isChoice(tile)) Outline(painter, box, unit);
+            if (isChoice(tile))
+            {
+                Outline(painter, box, unit);
+                if (tile == pointed) Paint.RoundedLine(painter, box, unit * 0.12f, Mathf.Max(5f, unit * 0.13f), UiPalette.Danger);
+            }
             else Paint.RoundedBox(painter, box, unit * 0.12f, new Color(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 0.45f));
         }
 
@@ -393,6 +417,8 @@ namespace BaseGame.UI
                 number.style.color = tile.Kind == StreetTileKind.Chance ? UiPalette.Gold : colour >= 0 && colour != YellowSeat ? UiPalette.Cream : UiPalette.Ink;
             }
 
+            private const float SmallestName = 11f;
+
             // Cream on yellow is hard to read.
             private const int YellowSeat = 3;
 
@@ -403,7 +429,7 @@ namespace BaseGame.UI
                 style.width = box.width;
                 style.height = box.height;
                 tileName.style.display = hasName && tile.Kind != StreetTileKind.Chance ? DisplayStyle.Flex : DisplayStyle.None;
-                tileName.style.fontSize = unit * 0.17f;
+                tileName.style.fontSize = Mathf.Max(SmallestName, unit * 0.17f);
                 number.style.fontSize = unit * (!tile.IsProperty ? 0.6f : hasName ? 0.24f : number.text.Length > 3 ? 0.28f : 0.34f);
                 number.style.borderTopLeftRadius = number.style.borderTopRightRadius = number.style.borderBottomLeftRadius = number.style.borderBottomRightRadius = unit * 0.14f;
                 number.style.paddingLeft = number.style.paddingRight = unit * 0.07f;

@@ -225,7 +225,7 @@ namespace BaseGame.Rules.LastCard
                 hand.Remove(card);
                 s.Discard.Add(card);
             }
-            CardColour before = s.Colour;
+            CardColour before = s.ColourBefore = s.Colour;
             if (!card.IsWild) s.Colour = card.Colour;
             Remember(seat, card.IsWild ? (CardColour?)null : card.Colour);
             Tell(LastCardEventKind.Played, seat, count: copies, card: card);

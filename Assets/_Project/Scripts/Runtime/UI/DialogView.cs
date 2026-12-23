@@ -12,6 +12,9 @@ namespace BaseGame.UI
     {
         private const string OpenClass = "veil--open";
 
+        // A second tap that was meant for the table must not answer a question that has just opened.
+        private const float TooSoon = 0.25f;
+
         private readonly VisualElement veil;
         private readonly Label title;
         private readonly Label text;
@@ -21,6 +24,7 @@ namespace BaseGame.UI
         private Action onPrimary;
         private Action onSecondary;
         private Func<bool> canConfirm;
+        private float openedAt;
 
         public DialogView(VisualElement veil)
         {
@@ -72,9 +76,22 @@ namespace BaseGame.UI
             this.canConfirm = canConfirm;
             CanDismiss = secondaryText != null;
             IsOpen = true;
+            openedAt = Time.unscaledTime;
             veil.AddToClassList(OpenClass);
             Refresh();
+            FocusFirst();
         }
+
+        // Enter and a gamepad press the main button straight away. Somebody who is typing keeps their text field.
+        private void FocusFirst()
+        {
+            if (veil.panel?.focusController.focusedElement is VisualElement focused
+                && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null)) return;
+            Button first = primary.style.display == DisplayStyle.None ? content.Q<Button>() ?? secondary : primary;
+            first.Focus();
+        }
+
+        private bool IsTooSoon => Time.unscaledTime - openedAt < TooSoon;
 
         /// <summary>Changes the main button's text while the dialog is open, for example the price.</summary>
         public void SetPrimary(string text) => primary.text = text;
@@ -83,14 +100,17 @@ namespace BaseGame.UI
 
         public void Hide()
         {
+            if (!IsOpen) return;
             IsOpen = false;
             veil.RemoveFromClassList(OpenClass);
+            // Otherwise Enter would still press a button nobody can see.
+            if (veil.panel?.focusController.focusedElement is VisualElement focused && veil.Contains(focused)) focused.Blur();
         }
 
         /// <summary>Closes the dialog the way its second button does.</summary>
         public void Cancel()
         {
-            if (!IsOpen || !CanDismiss) return;
+            if (!IsOpen || !CanDismiss || IsTooSoon) return;
             Hide();
             onSecondary?.Invoke();
         }
@@ -98,7 +118,7 @@ namespace BaseGame.UI
         /// <summary>Presses the main button.</summary>
         public void Confirm()
         {
-            if (!IsOpen || onPrimary == null || !primary.enabledSelf) return;
+            if (!IsOpen || onPrimary == null || !primary.enabledSelf || IsTooSoon) return;
             Hide();
             onPrimary();
         }

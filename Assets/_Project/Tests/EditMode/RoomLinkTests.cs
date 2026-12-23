@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BaseGame.Core;
 using BaseGame.Core.Online;
+using BaseGame.Gameplay;
 using BaseGame.Gameplay.Draft;
 using BaseGame.UI;
 using BaseGame.Rules.FullMoon;
@@ -128,6 +129,60 @@ namespace BaseGame.Tests
             StringAssert.Contains("\"target\":-2", transport.Sent[1]);
             StringAssert.Contains("\"line\":\"trust\"", transport.Sent[2]);
             StringAssert.Contains("\"about\":3", transport.Sent[2]);
+        }
+
+        [Test]
+        public void Link_TellsTheServerWhoALineIsFor()
+        {
+            var notices = new List<ChatNotice>();
+            link.OnNotice += notices.Add;
+            Enter();
+            link.SendText("let us eat", ChatGroup.Wolves);
+            link.SendQuick(3);
+            StringAssert.Contains("\"group\":\"wolves\"", transport.Sent[0]);
+            StringAssert.Contains("\"group\":\"\"", transport.Sent[1]);
+            Arrive("{'t':'notice','code':'late'}");
+            CollectionAssert.AreEqual(new[] { ChatNotice.TooLate }, notices);
+        }
+
+        [Test]
+        public void Link_SaysWhenNoGameOfFullMoonRunsAndCountsTheTimeATabSlept()
+        {
+            MoonView view = null;
+            int off = 0;
+            link.OnMoon += moon => view = moon;
+            link.OnMoonOff += () => off++;
+            Enter();
+            Arrive("{'t':'moon','waited':9000,'moon':{'phase':'talk','day':1,'you':0,'left':12000,'game':'g1','players':[{'id':'me','name':'Lucky Fox','alive':true,'away':true}]}}", "{'t':'moon-off'}");
+            Assert.AreEqual(3000f, view.left);
+            Assert.AreEqual("g1", view.game);
+            Assert.IsTrue(view.players[0].away);
+            Assert.AreEqual(1, off);
+        }
+
+        [Test]
+        public void ServerVillage_TheClockRunsOnWhileTheTabSleeps()
+        {
+            double now = 100;
+            var village = new ServerVillage(link, new MoonView { phase = "talk", left = 60_000f }, () => now);
+            Assert.AreEqual(60f, village.TimeLeft, 0.01f);
+            now += 45;
+            Assert.AreEqual(15f, village.TimeLeft, 0.01f);
+            now += 45;
+            Assert.AreEqual(0f, village.TimeLeft);
+        }
+
+        [TestCase("night", "wolf", true, ChatGroup.Wolves, false)]
+        [TestCase("night", "seer", true, ChatGroup.Everyone, true)]
+        [TestCase("talk", "wolf", true, ChatGroup.Everyone, false)]
+        [TestCase("talk", "wolf", false, ChatGroup.Ghosts, false)]
+        [TestCase("night", "guard", false, ChatGroup.Ghosts, false)]
+        [TestCase("over", "wolf", false, ChatGroup.Everyone, false)]
+        public void ServerVillage_KnowsWhoCanReadYou(string phase, string role, bool alive, ChatGroup group, bool asleep)
+        {
+            var village = new ServerVillage(link, new MoonView { phase = phase, you = 0, players = new[] { new MoonSeatView { role = role, alive = alive } } });
+            Assert.AreEqual(group, village.Audience);
+            Assert.AreEqual(asleep, village.IsAsleep);
         }
 
         [Test]

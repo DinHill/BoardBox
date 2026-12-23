@@ -57,6 +57,46 @@ namespace BaseGame.Tests
             return null;
         }
 
+        // ---- What the screen tells the player ----
+
+        [Test]
+        public void WhyNot_NamesTheReason()
+        {
+            HomeStretchGame game = Table(Inter(), 3, new[] { S, 0, 55, Home });
+            Assert.AreEqual(HomeStretchBlock.NeedsBonus, game.WhyNot(Red, 0, 3));
+            Assert.AreEqual(HomeStretchBlock.None, game.WhyNot(Red, 1, 3));
+            Assert.AreEqual(HomeStretchBlock.TooFar, game.WhyNot(Red, 2, 3));
+            Assert.AreEqual(HomeStretchBlock.AlreadyHome, game.WhyNot(Red, 3, 3));
+
+            game = Table(Viet(), 3, new[] { S, 0, H1, 5 }, new[] { G(7), S, S, S });
+            Assert.AreEqual(HomeStretchBlock.StartTaken, game.WhyNot(Red, 0, 6));
+            Assert.AreEqual(HomeStretchBlock.NeedsNextNumber, game.WhyNot(Red, 2, 5));
+            Assert.AreEqual(HomeStretchBlock.InTheWay, game.WhyNot(Red, 3, 3));
+        }
+
+        [Test]
+        public void WhyNot_IsNoneExactlyWhenTheHorseCanMove([Values] bool isVietnamese)
+        {
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var random = new Pcg32(seed);
+                HomeStretchGame game = Table(isVietnamese ? Viet() : Inter(), 1, new[] { S, random.Next(50), H1 + random.Next(3), H4 + random.Next(3) }, new[] { S, random.Next(50), S, S });
+                for (int horse = 0; horse < 4; horse++)
+                {
+                    for (int roll = 1; roll <= 6; roll++)
+                        Assert.AreEqual(game.TargetOf(Red, horse, roll) != HomeStretchGame.NoTarget, game.WhyNot(Red, horse, roll) == HomeStretchBlock.None);
+                }
+            }
+        }
+
+        [Test]
+        public void HorsesDone_InVietnameseRulesCountsFromTheTopOfTheColumn()
+        {
+            Assert.AreEqual(2, Table(Viet(), 1, new[] { H6, H5, H3, 0 }).HorsesDone(Red));
+            Assert.AreEqual(0, Table(Viet(), 1, new[] { H5, H4, H3, 0 }).HorsesDone(Red));
+            Assert.AreEqual(1, Table(Inter(), 1, new[] { Home, 55, 54, 0 }).HorsesDone(Red));
+        }
+
         // ---- The board ----
 
         [Test]

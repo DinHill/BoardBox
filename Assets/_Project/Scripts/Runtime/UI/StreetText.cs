@@ -18,9 +18,23 @@ namespace BaseGame.UI
         public const string SellForMe = "Sell for me";
         public const string Out = "Out";
         public const string Island = "On the island";
+        public const string LastRound = "Last round!";
+        public const string TimeCapOver = "Time's up. This is the last round";
+        public const string SpareTime = "Your turn's time is over. Now your spare time runs";
+        public const string BankruptTitle = "You're bankrupt";
+        public const string KeepWatching = "Keep watching";
         public const string Bankrupt = "Bankrupt";
         public const string NoHouse = "None";
         public const string Houses = "Houses";
+
+        /// <summary>What there is to do on the island.</summary>
+        /// <param name="attempt">The number of this roll, from 1.</param>
+        public static string IslandTry(int attempt, int most) => "Roll doubles to leave. Try " + attempt + " of " + most;
+        public static string BankruptText(int amount, string creditor) =>
+            "You owed " + creditor + " " + Coins(amount) + " coins, more than everything you had left.";
+
+        /// <summary>A name in the middle of a sentence. Creditor -1 is the bank.</summary>
+        public static string Mid(int seat, Func<int, string> nameOf) => seat < 0 ? "the bank" : nameOf(seat) == "You" ? "you" : nameOf(seat);
 
         public static string Coins(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture);
         public static string Change(int amount) => (amount >= 0 ? "+" : "-") + Coins(Math.Abs(amount));
@@ -101,26 +115,42 @@ namespace BaseGame.UI
             return happened.Kind switch
             {
                 StreetEventKind.Rolled => name + " rolled " + (happened.Amount + happened.Other),
+                StreetEventKind.Drew => name + " drew a card",
                 StreetEventKind.ThreeDoubles => "Three doubles in a row!",
                 StreetEventKind.Salary => name + " collected " + coins,
-                StreetEventKind.Paid => happened.Other >= 0 ? name + " paid " + nameOf(happened.Other) + " " + coins : name + " paid " + coins,
+                StreetEventKind.Paid => name + " paid " + (happened.Other >= 0 ? Mid(happened.Other, nameOf) + " " : string.Empty) + coins + PaidFor(happened, config),
+                StreetEventKind.CannotAfford => name + " can't afford " + tile,
                 StreetEventKind.Received => name + " received " + coins,
                 StreetEventKind.Bought => name + " bought " + tile,
-                StreetEventKind.BoughtOut => name + " bought " + tile + " from " + nameOf(happened.Other),
+                StreetEventKind.BoughtOut => name + " bought " + tile + " from " + Mid(happened.Other, nameOf),
                 StreetEventKind.Built => happened.Amount == BillionStreetState.Landmark ? name + " built the landmark of " + tile : name + " built in " + tile,
                 StreetEventKind.Sold => name + " sold " + (happened.Other >= 0 ? "a building in " : string.Empty) + tile,
-                StreetEventKind.ShieldUsed => name + " used a rent shield",
+                StreetEventKind.ShieldUsed => name + " used a rent shield: no rent",
                 StreetEventKind.WentToIsland => name + " went to the island",
-                StreetEventKind.StayedOnIsland => name + " stayed on the island",
+                StreetEventKind.StayedOnIsland => happened.Amount >= config.IslandTurns ? "No doubles: " + Mid(happened.Seat, nameOf) + " must pay to leave" : name + " stayed on the island",
                 StreetEventKind.LeftIsland => name + " left the island",
                 StreetEventKind.Festival => happened.Tile >= 0 ? "Festival in " + tile + "!" : "The festival is over",
                 StreetEventKind.Typhoon => "A typhoon hit " + tile,
                 StreetEventKind.NoEffect => "Nothing happened",
                 StreetEventKind.RollAgain => "Doubles: roll again!",
-                StreetEventKind.MustRaise => name + " must raise " + coins,
-                StreetEventKind.Bankrupt => name + " went bankrupt",
-                StreetEventKind.RoundStarted when happened.Amount == config.RoundCap => "Last round!",
+                StreetEventKind.MustRaise => name + " must sell something to pay " + coins,
+                StreetEventKind.Bankrupt => name + " couldn't pay " + Mid(happened.Other, nameOf) + " and went bankrupt",
+                StreetEventKind.RoundStarted when happened.Amount == config.RoundCap => LastRound,
                 _ => null
+            };
+        }
+
+        private static string PaidFor(StreetEvent happened, BillionStreetConfig config)
+        {
+            if (happened.Tile < 0) return string.Empty;
+            StreetTile tile = config.Tiles[happened.Tile];
+            return tile.Kind switch
+            {
+                StreetTileKind.City or StreetTileKind.Resort => " for " + tile.Name,
+                StreetTileKind.Tax => " tax",
+                StreetTileKind.Island => " to leave the island",
+                StreetTileKind.Travel => " to travel",
+                _ => string.Empty
             };
         }
 

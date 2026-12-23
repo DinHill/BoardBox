@@ -92,16 +92,7 @@ namespace BaseGame.Rules.LastCard
         {
             // Newest first is the Wild Draw Four itself, so look at the turn before it too.
             CardColour? before = s.RecentColours[s.Accused, 1];
-            return before.HasValue && before.Value == ColourBefore(s);
-        }
-
-        private static CardColour ColourBefore(LastCardState s)
-        {
-            for (int i = s.Discard.Count - 2; i >= 0; i--)
-            {
-                if (!s.Discard[i].IsWild) return s.Discard[i].Colour;
-            }
-            return CardColour.Wild;
+            return before.HasValue && before.Value == s.ColourBefore;
         }
 
         private static CardColour FavouriteColour(List<PlayingCard> hand)

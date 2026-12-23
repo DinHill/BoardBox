@@ -74,6 +74,13 @@ namespace BaseGame.Gameplay
                 if (acted) Changed();
                 return;
             }
+            // Nobody loses their turn because you were quick.
+            for (int seat = 1; seat < acts.Length; seat++)
+            {
+                if (acts[seat] <= 0f) continue;
+                acts[seat] = 0f;
+                Act(seat);
+            }
             Game.Next();
             StartPhase();
             OnChanged?.Invoke();

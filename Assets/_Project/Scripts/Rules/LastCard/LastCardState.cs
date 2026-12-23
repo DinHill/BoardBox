@@ -53,6 +53,9 @@ namespace BaseGame.Rules.LastCard
         public int Direction = 1;
         public CardColour Colour;
 
+        /// <summary>The colour in play before the last card: what a challenge is about.</summary>
+        public CardColour ColourBefore;
+
         /// <summary>Cards the player whose turn it is has to draw, while a stack is building.</summary>
         public int Pending;
         public PlayingCard Drawn;

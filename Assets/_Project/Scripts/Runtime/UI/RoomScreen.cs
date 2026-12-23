@@ -113,6 +113,8 @@ namespace BaseGame.UI
             waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             start.EnableInClassList("btn--off", reason.Length > 0);
 
+            // The room can change a setting by itself, for example when a fourth player makes a race too long.
+            foreach ((DraftOption option, SegmentedChoice pills) in choices) pills.Select(option.Selected);
             if (shownGame == room.Game) return;
             shownGame = room.Game;
             BuildOptions();

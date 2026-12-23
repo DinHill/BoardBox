@@ -20,6 +20,9 @@ namespace BaseGame.Rules.FullMoon
         public string name = string.Empty;
         public string avatar = string.Empty;
         public bool bot;
+
+        /// <summary>The person left, and a bot plays on for them.</summary>
+        public bool away;
         public bool alive = true;
 
         /// <summary>Empty while you may not know it.</summary>
@@ -41,6 +44,8 @@ namespace BaseGame.Rules.FullMoon
     [Serializable]
     public sealed class MoonView
     {
+        /// <summary>Different for every game on the room server. Empty in practice.</summary>
+        public string game = string.Empty;
         public string phase = string.Empty;
         public int day = 1;
 

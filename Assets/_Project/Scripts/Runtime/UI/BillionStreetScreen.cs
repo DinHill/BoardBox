@@ -20,8 +20,12 @@ namespace BaseGame.UI
         private const float HopTime = 0.12f;
         private const float LongestWalk = 1.8f;
         private const float ReadTime = 0.6f;
+        private const float LongRead = 1.4f;
         private const float CardTime = 1.6f;
         private const float PayTime = 0.4f;
+
+        // With Reduce motion the dice do not roll, so their numbers stay in view this long first.
+        private const float StillDice = 0.5f;
         private const int CoinsPerPay = 6;
 
         private readonly BoardLayout layout = new BoardLayout();
@@ -50,6 +54,7 @@ namespace BaseGame.UI
         private float endTimer;
         private bool isStale;
         private bool isTravelling;
+        private bool wasOnReserve;
 
         // The open question belongs to a move. An open tile card does not, and may stay.
         private bool isAsking;
@@ -106,9 +111,11 @@ namespace BaseGame.UI
             effects.Stop();
             Ui.Prompt.Hide();
             endTimer = 0f;
-            isTravelling = isAsking = false;
+            isTravelling = isAsking = wasOnReserve = false;
+            foreach (DieView die in dies) die.Reset();
             match = new BillionStreetMatch(BillionStreetMatch.ConfigFor(Ui.BillionStreetRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
+            WatchTime(match);
 
             shownCash.Clear();
             var colours = new List<int>();
@@ -144,9 +151,30 @@ namespace BaseGame.UI
                 return;
             }
             match.Tick(deltaTime);
-            if (Ui.Current != ScreenId.BillionStreet) return;
+            // The next player only lights up when the last move has been shown.
+            if (timeline.IsBusy || Ui.Current != ScreenId.BillionStreet) return;
             ShowLive(match.Decider, match.TimeLeft);
-            if (!Ui.IsBusy && !Ui.Prompt.IsOpen && GameInput.RollPressed) Roll();
+            bool isOnReserve = match.Decider == You && match.IsOnReserve;
+            if (isOnReserve && !wasOnReserve) Ui.Toast(StreetText.SpareTime);
+            wasOnReserve = isOnReserve;
+            if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
+        }
+
+        private void ReadKeys()
+        {
+            if (GameInput.ExtraPressed && onExtra != null)
+            {
+                onExtra();
+                return;
+            }
+            if (!IsPicking)
+            {
+                if (GameInput.RollPressed) Roll();
+                return;
+            }
+            Vector2Int step = GameInput.StepPressed;
+            if (step != Vector2Int.zero) board.PointNext(step.x + step.y > 0 ? 1 : -1);
+            else if (GameInput.ConfirmPressed && board.Pointed >= 0) TapTile(board.Pointed);
         }
 
         public override void OnLayoutChanged()
@@ -184,7 +212,11 @@ namespace BaseGame.UI
 
         private void Roll()
         {
-            if (IsYours && State.Step == StreetStep.Roll && !isTravelling) Submit(StreetAction.Roll);
+            if (match == null || match.IsOver) return;
+            if (match.Decider != You) Ui.Toast(UiText.NotYourTurn);
+            else if (timeline.IsBusy) return;
+            else if (IsPicking) Ui.Toast(StreetText.PickTile);
+            else if (State.Step == StreetStep.Roll) Submit(StreetAction.Roll);
         }
 
         private void TapTile(int tile)
@@ -317,12 +349,17 @@ namespace BaseGame.UI
 
         private void ShowMove()
         {
+            // The time cap changes nothing yet, so an open question stays open.
+            if (Game.History[Game.History.Count - 1].Action == StreetAction.TimeUp)
+            {
+                Ui.Toast(StreetText.TimeCapOver);
+                return;
+            }
             if (isAsking) Ui.Prompt.Hide();
-            isAsking = false;
+            isAsking = isTravelling = false;
             ShowNothingToDo();
             foreach (StreetEvent happened in Game.Events) AddMotion(happened);
             isStale = true;
-            match.Hold(timeline.Left);
             if (match.IsOver) endTimer = EndPause;
             if (!timeline.IsBusy) Refresh();
         }
@@ -340,17 +377,19 @@ namespace BaseGame.UI
                         dies[0].ShowRoll(amount, happened.Amount);
                         dies[1].ShowRoll(amount, happened.Other);
                     });
+                    if (UiMotion.Reduced) timeline.Wait(StillDice);
                     break;
                 case StreetEventKind.Moved: AddWalk(happened); break;
                 case StreetEventKind.Drew:
                     (string name, string effect) = StreetText.Card((StreetCardKind)happened.Amount, Game.Config);
                     timeline.Then(() =>
                     {
+                        line.text = text;
                         chanceName.text = name;
                         chanceText.text = effect;
                         ShowCard(true);
                     });
-                    timeline.Add(CardTime, _ => { });
+                    timeline.Wait(CardTime);
                     break;
             }
             if (text != null) timeline.Then(() => line.text = text);
@@ -366,7 +405,7 @@ namespace BaseGame.UI
                     break;
                 case StreetEventKind.Paid:
                     Pay(seat, happened.Other, happened.Amount);
-                    timeline.Add(ReadTime, _ => { });
+                    timeline.Wait(ReadTime);
                     break;
                 case StreetEventKind.BoughtOut:
                     Pay(seat, happened.Other, happened.Amount);
@@ -375,7 +414,7 @@ namespace BaseGame.UI
                         board.Refresh();
                         Burst(happened.Tile, 1.1f, UiPalette.Seat(Players[seat].Seat));
                     });
-                    timeline.Add(ReadTime, _ => { });
+                    timeline.Wait(ReadTime);
                     break;
                 case StreetEventKind.Bought:
                 case StreetEventKind.Built:
@@ -385,19 +424,36 @@ namespace BaseGame.UI
                         bool isLandmark = happened.Kind == StreetEventKind.Built && happened.Amount == BillionStreetState.Landmark;
                         Burst(happened.Tile, isLandmark ? 2f : 1.1f, isLandmark ? UiPalette.Gold : UiPalette.Seat(Players[seat].Seat));
                     });
-                    timeline.Add(ReadTime * 0.5f, _ => { });
+                    timeline.Wait(ReadTime * 0.5f);
                     break;
                 case StreetEventKind.Festival:
                 case StreetEventKind.Typhoon:
-                case StreetEventKind.Bankrupt:
                     timeline.Then(() => board.Refresh());
-                    timeline.Add(ReadTime * 0.5f, _ => { });
+                    timeline.Wait(ReadTime);
+                    break;
+                case StreetEventKind.Bankrupt:
+                    timeline.Then(() =>
+                    {
+                        board.Refresh();
+                        Plates[seat].Say(StreetText.Bankrupt);
+                        Plates[seat].Shake();
+                        if (seat == You)
+                            Ui.Prompt.Show(StreetText.BankruptTitle, StreetText.BankruptText(happened.Amount, StreetText.Mid(happened.Other, NameOf)), null, null, StreetText.KeepWatching);
+                    });
+                    timeline.Wait(LongRead);
+                    break;
+                case StreetEventKind.RoundStarted when happened.Amount == Game.Config.RoundCap:
+                    timeline.Then(() => Ui.Toast(StreetText.LastRound));
+                    timeline.Wait(ReadTime);
                     break;
                 case StreetEventKind.ShieldUsed:
+                case StreetEventKind.CannotAfford:
+                case StreetEventKind.MustRaise:
+                case StreetEventKind.NoEffect:
                 case StreetEventKind.ThreeDoubles:
                 case StreetEventKind.WentToIsland:
                 case StreetEventKind.StayedOnIsland:
-                    timeline.Add(ReadTime, _ => { });
+                    timeline.Wait(ReadTime);
                     break;
             }
         }
@@ -544,7 +600,10 @@ namespace BaseGame.UI
             }
             roll.EnableInClassList("btn--off", false);
             foreach (DieView die in dies) die.IsWaiting = true;
+            // The last card has been read by now, and it lies on the dice.
+            ShowCard(false);
             status.text = State.IsOnIsland[You] ? StreetText.Island : UiText.YourTurn;
+            if (State.IsOnIsland[You]) line.text = StreetText.IslandTry(State.IslandRolls[You] + 1, Game.Config.IslandTurns);
             if (Game.IsLegal(new BillionStreetMove(You, StreetAction.UseFerry))) SetExtra(StreetText.UseFerry, () => Submit(StreetAction.UseFerry));
             else if (Game.IsLegal(new BillionStreetMove(You, StreetAction.PayIsland))) SetExtra(StreetText.Pay(Game.Config.IslandFee), () => Submit(StreetAction.PayIsland));
             else if (State.CanTravel[You] && State.Cash[You] >= Game.Config.TravelFee) SetExtra(StreetText.Travel(Game.Config.TravelFee), () => SetTravelling(true));

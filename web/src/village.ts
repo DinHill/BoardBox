@@ -26,12 +26,16 @@ export interface Seat {
 
 /** One running game, in plain data, so it survives the room server sleeping. */
 export interface VillageData {
+  /** Different for every game, so a player who missed one end does not mix two games up. */
+  game: string;
   moon: Moon;
   seats: Seat[];
   talk: number;
   endsAt: number;
   /** When the bots act in this phase. 0 when they have. */
   botsAt: number;
+  /** By night: who was in voice, and muted, when it began. Only wolves talk then, so a change would show who they are. */
+  voices: Record<string, { voice: boolean; muted: boolean }> | null;
 }
 
 const random = (count: number) => crypto.getRandomValues(new Uint32Array(1))[0]! % count;
@@ -54,7 +58,7 @@ export class Village {
     const wanted = Math.min(Math.max(0, Math.trunc(bots) || 0), MOST_BOTS, MOON_PLAYERS.max - seats.length);
     for (const [name, avatar] of BOTS.slice(0, wanted)) seats.push({ id: "bot-" + avatar, secret: "", name, avatar, bot: true, away: false });
     const village = new Village(
-      { moon: start(deal(seats.length, random)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },
+      { game: crypto.randomUUID(), voices: null, moon: start(deal(seats.length, random)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },
       speed,
     );
     village.startPhase(now);
@@ -79,11 +83,33 @@ export class Village {
     return this.data.seats.findIndex((seat) => seat.id === id);
   }
 
-  setAway(id: string, away: boolean): void {
-    const seat = this.data.seats[this.seatOf(id)];
-    if (!seat || seat.bot) return;
+  /** Somebody left, or came back. A bot does what they had not done yet. Returns what it said. */
+  setAway(id: string, away: boolean, now: number): Said[] {
+    const { moon, seats } = this.data;
+    const seat = seats[this.seatOf(id)];
+    if (!seat || seat.bot || seat.away === away) return [];
     seat.away = away;
-    if (away) this.botsAct([this.seatOf(id)]);
+    if (!away) return [];
+    const before = moon.said.length;
+    this.botsAct([this.seatOf(id)]);
+    // They may have been the last one everybody waited for.
+    this.hurry(now);
+    return moon.said.slice(before);
+  }
+
+  /** The people who should be playing: seats without a bot. */
+  get playing(): string[] {
+    return this.data.seats.flatMap((seat) => (seat.bot || seat.away ? [] : [seat.id]));
+  }
+
+  /** Which part of which game this is. */
+  get part(): string {
+    const { game, moon } = this.data;
+    return `${game} ${moon.phase} ${moon.day}`;
+  }
+
+  get isNight(): boolean {
+    return this.data.moon.phase === "night";
   }
 
   /** Someone picks a player at night, or votes. */
@@ -127,9 +153,9 @@ export class Village {
   }
 
   /** What one person may see, with the milliseconds left in this phase. */
-  viewFor(id: string, now: number): MoonView & { left: number } {
-    const people = this.data.seats.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot: bot || away }));
-    return { ...viewOf(this.data.moon, this.seatOf(id), people), left: this.isOver ? 0 : Math.max(0, this.data.endsAt - now) };
+  viewFor(id: string, now: number): MoonView & { left: number; game: string } {
+    const people = this.data.seats.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot: bot || away, away }));
+    return { ...viewOf(this.data.moon, this.seatOf(id), people), game: this.data.game, left: this.isOver ? 0 : Math.max(0, this.data.endsAt - now) };
   }
 
   /**

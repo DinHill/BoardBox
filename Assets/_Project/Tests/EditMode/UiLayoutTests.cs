@@ -60,6 +60,11 @@ namespace BaseGame.Tests
                 layout.Compute(room, opponents, fit.IsCompact);
                 CheckParts(layout, room, window + " with " + opponents + " opponents");
                 for (int cards = 1; cards <= 20; cards++) CheckHand(layout, cards, window + " with " + cards + " cards");
+                for (int cards = 2; cards <= 30; cards++)
+                {
+                    Assert.Greater(layout.HandStrip(cards), 0f);
+                    Assert.LessOrEqual(layout.HandStrip(cards), layout.HandStrip(cards - 1), "more cards, thinner strips");
+                }
             }
         }
 

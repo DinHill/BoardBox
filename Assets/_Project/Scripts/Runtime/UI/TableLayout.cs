@@ -82,6 +82,13 @@ namespace BaseGame.UI
                 Lift + HandCard * (FanRoom + FanDrop * along * along * spread));
         }
 
+        /// <summary>How much of each card shows beside the next one, when a hand has this many.</summary>
+        public float HandStrip(int count)
+        {
+            float width = HandCard * CardShape;
+            return count > 1 ? Mathf.Min(width, (Hand.width - HandCard * FanRoom * 2f - width) / (count - 1)) : width;
+        }
+
         private float HandZone => Lift + HandCard * (1f + FanRoom * 2f + FanDrop);
 
         // Opponents along the top, piles in the middle, and one row at the bottom: you, your hand, the buttons.

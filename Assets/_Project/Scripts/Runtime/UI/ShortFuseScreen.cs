@@ -33,6 +33,9 @@ namespace BaseGame.UI
         private const float DeckShakeSeconds = 0.5f;
         private const float TipGap = 10f;
 
+        // Somebody with two turns has to mean the second draw: a double tap takes only one card.
+        private const float DrawPause = 0.6f;
+
         private static readonly float[] Leans = { 2f, -5f, 6f, -2f, 4f, -7f, 0f, -4f };
 
         private readonly TableLayout layout = new TableLayout();
@@ -88,6 +91,9 @@ namespace BaseGame.UI
         private int shownCards;
         private CardSpot from;
         private CardSpot fromSecond;
+        private float drawWait;
+        private bool wasGiving;
+        private bool wasWindow;
 
         public ShortFuseScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -179,11 +185,14 @@ namespace BaseGame.UI
             endTimer = stageRest = stageLeft = 0f;
             stageEnds = null;
             stage.style.display = DisplayStyle.None;
-            isPeeking = false;
+            isPeeking = isAiming = wasGiving = wasWindow = false;
+            drawWait = 0f;
+            asked = Question.None;
             Unselect();
             pointed = -1;
             match = new ShortFuseMatch(ShortFuseMatch.ConfigFor(Ui.ShortFuseRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
+            WatchTime(match);
             needsDeal = true;
             layoutFrames = 0;
             dealLeft = 0f;
@@ -199,6 +208,7 @@ namespace BaseGame.UI
             flights.Tick(deltaTime);
             hand.Tick(deltaTime);
             TickDeck(deltaTime);
+            drawWait -= deltaTime;
             if (needsDeal)
             {
                 // The places are only known after the layout has run.
@@ -345,7 +355,9 @@ namespace BaseGame.UI
                 Refresh();
                 return;
             }
-            bool isSure = !hand.WasTouched || hand.WasDragged || selected == index;
+            // Nobody gives away their Water Bucket by accident.
+            bool isPrecious = IsGiving && card == FuseCard.WaterBucket;
+            bool isSure = (!hand.WasTouched && !isPrecious) || hand.WasDragged || selected == index;
             if (!CanUse(card))
             {
                 if (isSure) Refuse(index, card);
@@ -420,30 +432,37 @@ namespace BaseGame.UI
 
         private void DrawCard()
         {
-            if (IsShowing) return;
+            if (IsShowing || (drawWait > 0f && State.Turn == You)) return;
             if (!IsYourTurn)
             {
-                Ui.Toast(UiText.NotYourTurn);
+                Ui.Toast(NotNow);
                 return;
             }
+            drawWait = DrawPause;
             Unselect();
             match.Submit(new ShortFuseMove(You, ShortFuseAction.Draw));
         }
 
+        // Your own card waits for a No Way: then it is still your turn, but there is nothing to do.
+        private string NotNow => State.Step == ShortFuseStep.Window && State.Turn == You ? UiText.WindowIsYours : UiText.NotYourTurn;
+
         private void Refuse(int index, FuseCard card)
         {
             hand.Refuse(index);
-            Ui.Toast(card == FuseCard.WaterBucket ? UiText.BucketWaits : card == FuseCard.NoWay ? UiText.NoWayWaits : !IsYourTurn ? UiText.NotYourTurn : UiText.NeedsPair);
+            Ui.Toast(card == FuseCard.WaterBucket ? UiText.BucketWaits : card == FuseCard.NoWay ? UiText.NoWayWaits : !IsYourTurn ? NotNow : UiText.NeedsPair);
         }
 
         private bool CanUse(FuseCard card) => IsGiving || (IsYourTurn && Game.CanPlay(You, card)) || (card == FuseCard.NoWay && CanSayNoWay);
 
         private void Select(int index)
         {
+            bool wasAiming = isAiming;
             isAiming = false;
             selected = index;
             hand.Raise(index);
             ShowTip();
+            // The players can no longer be tapped.
+            if (wasAiming) Refresh();
         }
 
         private void Unselect() => Select(-1);
@@ -481,7 +500,10 @@ namespace BaseGame.UI
             }
         }
 
-        private void Vote(int seat) => match.Submit(new ShortFuseMove(You, ShortFuseAction.Vote, target: seat));
+        private void Vote(int seat)
+        {
+            if (match.Submit(new ShortFuseMove(You, ShortFuseAction.Vote, target: seat))) Ui.Toast(UiText.VotedFor(Players[seat].Name));
+        }
 
         // ---- What a card does, in a bubble over your hand ----
 
@@ -604,14 +626,19 @@ namespace BaseGame.UI
                     ShowHappened(seat, card);
                     break;
                 case ShortFuseEventKind.Drew:
+                    // What you saw is not on top any more.
+                    if (seat == You) isPeeking = false;
                     ShowArrival(seat, new CardSpot(CentreOf(deckCard), deckCard.Height), null);
                     break;
                 case ShortFuseEventKind.Took:
                     ShowTaken(seat, happened.Target, card);
                     break;
                 case ShortFuseEventKind.Gift:
-                    Ui.Toast(UiText.GhostGift(NameOf(seat), seat == You));
-                    ShowArrival(seat, PileSpot(0f), card);
+                    AfterStage(() =>
+                    {
+                        Ui.Toast(UiText.GhostGift(NameOf(seat), seat == You));
+                        ShowArrival(seat, PileSpot(0f), card);
+                    });
                     break;
                 case ShortFuseEventKind.FoundFirecracker:
                     ShowFirecracker(seat);
@@ -624,6 +651,22 @@ namespace BaseGame.UI
                     Plates[seat].Say(UiText.Turns(State.TurnsLeft));
                     break;
             }
+        }
+
+        // While a Firecracker lies open, other news would give away how it ends.
+        private void AfterStage(Action show)
+        {
+            if (stageEnds == null)
+            {
+                show();
+                return;
+            }
+            Action end = stageEnds;
+            stageEnds = () =>
+            {
+                end();
+                show();
+            };
         }
 
         private string NameOf(int seat) => Players[seat].IsYou ? "You" : Players[seat].Name;
@@ -702,7 +745,8 @@ namespace BaseGame.UI
             CardSpot bucket = seat == You ? new CardSpot(CentreOf(handPlace), layout.HandCard) : PlateSpot(seat);
             stageLeft = Suspense;
             stageEnds = () => EndFirecracker(seat, isSaved, bucket);
-            match.Hold(Suspense + AfterSuspense);
+            // The match does not run during the suspense, so only what follows counts.
+            match.Hold(AfterSuspense);
             Unselect();
             Plates[seat].Say(UiText.UhOh);
             var middle = new CardSpot(layout.Direction.center, stage.Height);
@@ -792,10 +836,15 @@ namespace BaseGame.UI
                 turn.RemoveFromClassList("table__turn--yours");
                 deckCount.text = State.Deck.Count.ToString();
                 draw.AddToClassList("btn--off");
-                noWay.style.display = DisplayStyle.None;
+                noWay.style.visibility = Visibility.Hidden;
                 Ask();
                 return;
             }
+            // A raised card belongs to what you could do a moment ago.
+            bool isWindow = State.Step == ShortFuseStep.Window;
+            if ((isWindow && !wasWindow) || (IsGiving && !wasGiving)) Unselect();
+            wasWindow = isWindow;
+            wasGiving = IsGiving;
             if (Hand.Count != shownCards) pointed = -1;
             if (selected >= Hand.Count || Hand.Count != shownCards || (isAiming && !IsYourTurn)) Unselect();
             shownCards = Hand.Count;
@@ -810,7 +859,8 @@ namespace BaseGame.UI
             bool isOut = Game.IsOut(You);
             draw.style.display = isOut ? DisplayStyle.None : DisplayStyle.Flex;
             draw.EnableInClassList("btn--off", !IsYourTurn);
-            noWay.style.display = CanSayNoWay ? DisplayStyle.Flex : DisplayStyle.None;
+            // It keeps its place while it is hidden: Draw must not slide under a finger that taps twice.
+            noWay.style.visibility = CanSayNoWay ? Visibility.Visible : Visibility.Hidden;
             for (int place = 0; place < Players.Count; place++)
             {
                 int seat = place;

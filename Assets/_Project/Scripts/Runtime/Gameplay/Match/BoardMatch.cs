@@ -33,6 +33,9 @@ namespace BaseGame.Gameplay
         /// <summary>Raised after every move, by anyone. The rules engine lists what happened.</summary>
         public event Action OnMoved;
 
+        /// <summary>Raised with a person's seat when their time is over, just after the game moved for them.</summary>
+        public event Action<int> OnTimeOver;
+
         public abstract bool IsOver { get; }
 
         /// <summary>The seat that has to decide now.</summary>
@@ -93,7 +96,14 @@ namespace BaseGame.Gameplay
 
         protected abstract void MoveSafely(int seat);
 
-        protected virtual void OnTimeUp() => MoveSafely(Decider);
+        protected virtual void OnTimeUp() => MoveForAbsent(Decider);
+
+        /// <summary>The safe move for somebody whose time is over, and the news that it happened.</summary>
+        protected void MoveForAbsent(int seat)
+        {
+            MoveSafely(seat);
+            OnTimeOver?.Invoke(seat);
+        }
 
         /// <summary>How much of the running timer is used, in seconds.</summary>
         protected float Spent

@@ -72,6 +72,13 @@ namespace BaseGame.UI
             style.scale = new Scale(Vector2.one * (1f + hop * 0.16f));
         }
 
+        /// <summary>Lies still, for a new game.</summary>
+        public void Reset()
+        {
+            IsWaiting = false;
+            Rest();
+        }
+
         private void Rest()
         {
             style.rotate = new Rotate(0f);

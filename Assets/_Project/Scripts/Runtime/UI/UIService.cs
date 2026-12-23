@@ -95,6 +95,10 @@ namespace BaseGame.UI
         private float toastLeft;
         private int unread;
         private bool isBuilt;
+
+        // The key that closes a dialog or sends a chat line must not also make a move at the table.
+        private bool tookKeys;
+        private bool tookKeysNow;
         private string codeToJoin;
         private BoardGame? gameToOpen;
 
@@ -134,7 +138,9 @@ namespace BaseGame.UI
         public UiScreen ScreenOf(ScreenId id) => screens[id];
 
         /// <summary>True while a dialog, settings or a text field takes the keyboard.</summary>
-        public bool IsBusy => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
+        public bool IsBusy => TakesKeys || tookKeys;
+
+        private bool TakesKeys => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
 
         private bool IsTyping
         {
@@ -186,6 +192,8 @@ namespace BaseGame.UI
             // Pausing sets the time scale to 0, and the interface keeps moving through it.
             float delta = Mathf.Min(Mathf.Max(deltaTime, Time.unscaledDeltaTime), 0.1f);
             RefreshProfile();
+            tookKeys = tookKeysNow;
+            tookKeysNow = TakesKeys || Prompt.IsOpen;
             if (GameInput.PausePressed) GoBack();
             Page.Tick();
             link.Tick(delta);
@@ -516,8 +524,9 @@ namespace BaseGame.UI
             app.Q<Button>("settings-button").clicked += settingsPanel.Show;
             app.Q<Button>("leave").clicked += AskLeave;
 
-            // Focus rings only for people who use the keyboard.
+            // Focus rings only for people who use the keyboard or a gamepad.
             app.RegisterCallback<KeyDownEvent>(key => { if (key.keyCode == KeyCode.Tab) app.AddToClassList("kbd"); }, TrickleDown.TrickleDown);
+            app.RegisterCallback<NavigationMoveEvent>(_ => app.AddToClassList("kbd"), TrickleDown.TrickleDown);
             app.RegisterCallback<PointerDownEvent>(_ => app.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
             stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
 
@@ -529,6 +538,8 @@ namespace BaseGame.UI
             link.OnEnded += EndRoom;
             link.OnMoon += ShowMoon;
             link.OnMoonSaid += said => onlineVillage?.Hear(said);
+            link.OnMoonOff += LeaveMoon;
+            link.OnStatusChanged += ShowConnection;
             Voice.OnChanged += RefreshVoice;
             Voice.OnProblem += problem => Toast(UiText.Problem(problem));
             ClearUnread();
@@ -578,6 +589,8 @@ namespace BaseGame.UI
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
             ClearUnread();
+            onlineVillage = null;
+            sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
             link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp);
         }
@@ -598,14 +611,18 @@ namespace BaseGame.UI
         private void ShowMoon(MoonView view)
         {
             if (!current.HasTopBar) return;
-            if (onlineVillage != null && Current == ScreenId.FullMoon)
+            if (onlineVillage != null && Current == ScreenId.FullMoon && onlineVillage.View.game == view.game)
             {
                 onlineVillage.Take(view);
             }
             else
             {
                 // Somebody leaving after the end changes the view once more. That starts nothing.
-                if (view.Phase == MoonPhase.Over) return;
+                if (view.Phase == MoonPhase.Over)
+                {
+                    LeaveMoon();
+                    return;
+                }
                 Dialog.Hide();
                 onlineVillage = new ServerVillage(link, view);
                 Room.SetGame(BoardGame.FullMoon);
@@ -613,6 +630,35 @@ namespace BaseGame.UI
                 moonScreen.Follow(onlineVillage);
             }
             if (view.Phase == MoonPhase.Over) onlineVillage = null;
+            sideContent.RefreshAudience();
+        }
+
+        // The game you still see ended while you were away.
+        private void LeaveMoon()
+        {
+            if (onlineVillage == null) return;
+            onlineVillage = null;
+            sideContent.RefreshAudience();
+            if (Current != ScreenId.FullMoon) return;
+            Dialog.Hide();
+            Show(ScreenId.Room);
+            Toast(UiText.GameEnded);
+        }
+
+        /// <summary>Who can read what you write now. In a game of Full Moon that changes with the time of the day.</summary>
+        public ChatGroup ChatAudience => onlineVillage?.Audience ?? ChatGroup.Everyone;
+
+        /// <summary>It is night in Full Moon, and you may not talk.</summary>
+        public bool IsChatAsleep => onlineVillage != null && onlineVillage.IsAsleep;
+
+        // Something the player has to know for as long as it lasts.
+        private string LastingHint => Voice.NeedsTap ? UiText.TapToHear
+            : link.Status == RoomStatus.Reconnecting && current.HasTopBar && HasFriends() ? UiText.LostConnection : null;
+
+        private void ShowConnection(RoomStatus status)
+        {
+            if (LastingHint == UiText.LostConnection) Toast(UiText.LostConnection);
+            else if (status == RoomStatus.Open && toast.text == UiText.LostConnection) Toast(UiText.Connected);
         }
 
         private bool HasFriends()
@@ -651,10 +697,10 @@ namespace BaseGame.UI
             if (Room.You != null) RefreshBar();
         }
 
-        // The tap hint stays until the player taps.
         private void EndToast()
         {
-            if (Voice.NeedsTap) Toast(UiText.TapToHear);
+            string hint = LastingHint;
+            if (hint != null) Toast(hint);
             else
             {
                 toastLeft = 0f;

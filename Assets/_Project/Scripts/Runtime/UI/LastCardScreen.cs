@@ -31,6 +31,12 @@ namespace BaseGame.UI
         // How each new card on the pile lies, so it looks like hands put it there.
         private static readonly float[] Leans = { 2f, -5f, 6f, -2f, 4f, -7f, 0f, -4f };
 
+        // A finger needs a strip of card this wide, in browser pixels. On thinner ones the first tap only raises the card.
+        private const float FingerStrip = 45f;
+
+        // The table stays in view this long before the scoreboard covers it.
+        private const float ScorePause = 1.3f;
+
         private const float TightPlate = 165f;
         private const float BigCard = 180f;
 
@@ -63,7 +69,11 @@ namespace BaseGame.UI
         private readonly Button draw;
         private readonly VisualElement colourPicker;
         private readonly CardView bigCard = new CardView(BigCard);
+        private readonly VisualElement drawnCard = new VisualElement();
+        private readonly Button playOne;
+        private readonly Button callFirst;
         private readonly VisualElement scores = new VisualElement();
+        private readonly List<PlayingCard> sorted = new List<PlayingCard>();
         private LastCardMatch match;
         private string markClass;
         private float endTimer;
@@ -75,6 +85,8 @@ namespace BaseGame.UI
         private int layoutFrames;
         private float dealLeft;
         private int lean;
+        private int raised = -1;
+        private float scoresIn;
 
         public LastCardScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -125,6 +137,16 @@ namespace BaseGame.UI
             flightLayer.Add(effects);
             flightLayer.Add(shout);
             colourPicker = MakeColourPicker();
+            playOne = PromptButton(UiText.OneCard, () =>
+            {
+                Ui.Prompt.Hide();
+                PlayFromPrompt(LastCardAction.Play, twin);
+            });
+            callFirst = PromptButton(UiText.LastCard, CallLastCard);
+            drawnCard.AddToClassList("drawn-card");
+            drawnCard.Add(bigCard);
+            drawnCard.Add(playOne);
+            drawnCard.Add(callFirst);
 
             // Again whenever the space changes: first layout, chat panel, window.
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
@@ -148,9 +170,12 @@ namespace BaseGame.UI
             for (int place = 0; place < Players.Count; place++) Plates[place].Show(Players[place], Players[place].Seat);
             flights.Stop();
             effects.Stop();
-            endTimer = 0f;
+            endTimer = scoresIn = 0f;
+            asked = Question.None;
+            Raise(-1);
             match = new LastCardMatch(LastCardMatch.ConfigFor(Ui.LastCardRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
+            WatchTime(match);
             PrepareDeal();
             Refresh();
             OnLayoutChanged();
@@ -173,6 +198,8 @@ namespace BaseGame.UI
                 Refresh();
             }
 
+            if (scoresIn > 0f && (scoresIn -= deltaTime) <= 0f) Ask(Wanted());
+
             if (match.IsOver)
             {
                 if (endTimer <= 0f) return;
@@ -183,7 +210,7 @@ namespace BaseGame.UI
 
             match.Tick(deltaTime);
             ShowLive(Game.IsRoundOver ? -1 : match.Decider, match.TimeLeft);
-            if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
+            if (!Ui.IsBusy) ReadKeys();
         }
 
         public override void OnLayoutChanged()
@@ -294,14 +321,22 @@ namespace BaseGame.UI
 
         private void PlayCard(int index)
         {
-            if (IsDealing || index >= Hand.Count || Game.IsRoundOver) return;
-            PlayingCard card = Hand[index];
+            if (IsDealing || index >= sorted.Count || Game.IsRoundOver) return;
+            PlayingCard card = sorted[index];
+            bool isThin = layout.HandStrip(sorted.Count) * Ui.Fit.Scale < FingerStrip;
+            if (isThin && hand.WasTouched && !hand.WasDragged && raised != index && CanPlay(card))
+            {
+                Raise(index);
+                turn.text = UiText.TapToRaise;
+                return;
+            }
             // Read before playing: the hand closes up straight away.
             CardSpot spot = hand.SpotOf(index);
             from = new CardSpot(flightLayer.WorldToLocal(handPlace.LocalToWorld(spot.Centre)), spot.Height, spot.Lean);
             if (match.Submit(new LastCardMove(You, LastCardAction.JumpIn, card))) return;
-            if (!IsYourTurn) Refuse(index, UiText.NotYourTurn);
-            else if (!Game.Fits(card)) Refuse(index, UiText.NoMatch);
+            if (IsPickingSwap) Refuse(index, UiText.PickSwap);
+            else if (!IsYourTurn) Refuse(index, UiText.NotYourTurn);
+            else if (!Game.Fits(card)) Refuse(index, State.Pending > 0 ? UiText.OnlyStack : UiText.NoMatch);
             else if (Game.IsLegal(new LastCardMove(You, LastCardAction.PlayTwo, card)))
             {
                 twin = card;
@@ -310,8 +345,17 @@ namespace BaseGame.UI
             else Move(LastCardAction.Play, card);
         }
 
+        private bool IsPickingSwap => State.Step == LastCardStep.PickSwap && State.Turn == You;
+
+        private void Raise(int index)
+        {
+            raised = index;
+            hand.Raise(index);
+        }
+
         private void Refuse(int index, string why)
         {
+            Raise(-1);
             hand.Refuse(index);
             Ui.Toast(why);
         }
@@ -319,7 +363,7 @@ namespace BaseGame.UI
         private void DrawCard()
         {
             if (IsDealing) return;
-            if (!IsYourTurn || !Move(LastCardAction.Draw)) Ui.Toast(UiText.NotYourTurn);
+            if (!IsYourTurn || !Move(LastCardAction.Draw)) Ui.Toast(IsPickingSwap ? UiText.PickSwap : UiText.NotYourTurn);
         }
 
         private void CallLastCard()
@@ -333,7 +377,25 @@ namespace BaseGame.UI
 
         private void ReadKeys()
         {
+            // These two are a race, so a question on the table does not stop them.
             if (GameInput.CallPressed) CallLastCard();
+            if (GameInput.CatchPressed && State.Exposed > 0) Move(LastCardAction.Catch, target: State.Exposed);
+            if (Ui.Prompt.IsOpen)
+            {
+                for (int i = 0; i < 4 && asked == Question.Colour; i++)
+                {
+                    if (GameInput.ChoicePressed(i, false)) Move(LastCardAction.PickColour, colour: (CardColour)i);
+                }
+                return;
+            }
+            if (IsPickingSwap)
+            {
+                for (int seat = 1; seat < Players.Count && IsPickingSwap; seat++)
+                {
+                    if (GameInput.ChoicePressed(seat - 1, false)) Move(LastCardAction.PickSwap, target: seat);
+                }
+                return;
+            }
             if (!IsYourTurn) return;
             if (GameInput.DrawPressed)
             {
@@ -341,11 +403,12 @@ namespace BaseGame.UI
                 return;
             }
             int nth = 0;
-            for (int i = 0; i < Hand.Count; i++)
+            for (int i = 0; i < sorted.Count; i++)
             {
-                if (!Game.Fits(Hand[i])) continue;
+                if (!Game.Fits(sorted[i])) continue;
                 if (GameInput.ChoicePressed(nth++, false))
                 {
+                    raised = i;
                     PlayCard(i);
                     return;
                 }
@@ -357,7 +420,7 @@ namespace BaseGame.UI
         private Question Wanted()
         {
             if (IsDealing) return Question.None;
-            if (State.Step == LastCardStep.RoundOver) return Question.Scores;
+            if (State.Step == LastCardStep.RoundOver) return scoresIn > 0f ? Question.None : Question.Scores;
             if (State.Turn != You) return Question.None;
             return State.Step switch
             {
@@ -381,18 +444,20 @@ namespace BaseGame.UI
                     break;
                 case Question.Drawn:
                     bigCard.Show(State.Drawn);
+                    playOne.style.display = DisplayStyle.None;
                     prompt.Show(UiText.DrewCard, string.Empty, UiText.PlayIt, () => PlayFromPrompt(LastCardAction.Play, State.Drawn), UiText.KeepIt,
-                        content: bigCard, onSecondary: () => Move(LastCardAction.Keep));
+                        content: drawnCard, onSecondary: () => Move(LastCardAction.Keep));
                     break;
                 case Question.PlayTwo:
                     bigCard.Show(twin);
-                    prompt.Show(UiText.PlayTwo, string.Empty, UiText.BothCards, () => PlayFromPrompt(LastCardAction.PlayTwo, twin), UiText.OneCard,
-                        content: bigCard, onSecondary: () => PlayFromPrompt(LastCardAction.Play, twin));
+                    playOne.style.display = DisplayStyle.Flex;
+                    prompt.Show(UiText.PlayTwo, string.Empty, UiText.BothCards, () => PlayFromPrompt(LastCardAction.PlayTwo, twin), UiText.Back,
+                        content: drawnCard, onSecondary: () => asked = Question.None);
                     break;
                 case Question.Challenge:
                     LastCardConfig rules = Game.Config;
                     prompt.Show(UiText.ChallengeTitle,
-                        UiText.ChallengeText(Players[State.Accused].Name, rules.WildDrawFour, rules.WildDrawFour + rules.LostChallengeExtra),
+                        UiText.ChallengeText(Players[State.Accused].Name, State.ColourBefore, rules.WildDrawFour, rules.WildDrawFour + rules.LostChallengeExtra),
                         UiText.Challenge, () => Move(LastCardAction.Challenge), UiText.Draw(rules.WildDrawFour), onSecondary: () => Move(LastCardAction.Draw));
                     break;
                 case Question.Scores:
@@ -416,6 +481,8 @@ namespace BaseGame.UI
         private void FillScores()
         {
             scores.Clear();
+            // Eight rows are higher than a phone on its side.
+            scores.EnableInClassList("scores--two", Players.Count > 4 && Ui.Fit.IsCompact && !Ui.Fit.IsUpright);
             var order = new List<int>();
             for (int seat = 0; seat < Players.Count; seat++) order.Add(seat);
             order.Sort((a, b) => State.Scores[a] != State.Scores[b] ? State.Scores[b].CompareTo(State.Scores[a]) : a.CompareTo(b));
@@ -434,6 +501,15 @@ namespace BaseGame.UI
                 row.Add(points);
                 scores.Add(row);
             }
+        }
+
+        private static Button PromptButton(string text, System.Action tapped)
+        {
+            var button = new Button(tapped) { text = text };
+            button.RemoveFromClassList(Button.ussClassName);
+            button.AddToClassList("btn");
+            button.AddToClassList("btn--secondary");
+            return button;
         }
 
         private VisualElement MakeColourPicker()
@@ -460,6 +536,7 @@ namespace BaseGame.UI
 
         private void ShowMove()
         {
+            Raise(-1);
             foreach (LastCardEvent happened in Game.Events) ShowEvent(happened);
             Refresh();
             if (!match.IsOver) return;
@@ -478,7 +555,10 @@ namespace BaseGame.UI
                     layoutFrames = 1;
                     break;
                 case LastCardEventKind.Played:
-                    ShowPlayed(seat, happened.Card);
+                    ShowPlayed(seat, happened.Card, happened.Count);
+                    break;
+                case LastCardEventKind.ColourPicked:
+                    shout.Show(UiText.ColourShout(happened.Card.Colour), UiPalette.Card(happened.Card.Colour));
                     break;
                 case LastCardEventKind.Drew:
                     ShowDrawn(seat, happened.Count);
@@ -510,43 +590,67 @@ namespace BaseGame.UI
                     TakeHandFrom(State.Direction > 0 ? Players.Count - 1 : 1);
                     break;
                 case LastCardEventKind.Reshuffled:
-                    Ui.Toast(UiText.Reshuffled);
+                    // Who won a challenge matters more.
+                    if (!HasChallengeNews()) Ui.Toast(UiText.Reshuffled);
                     break;
                 case LastCardEventKind.ChallengeWon:
-                    Ui.Toast(UiText.ChallengeWon(NameOf(happened.Target), happened.Count));
+                    Ui.Toast(UiText.ChallengeWon(NameOf(happened.Target), happened.Target == You, happened.Count));
                     break;
                 case LastCardEventKind.ChallengeLost:
-                    Ui.Toast(UiText.ChallengeLost(NameOf(seat), happened.Count));
+                    Ui.Toast(UiText.ChallengeLost(NameOf(seat), seat == You, happened.Count));
                     break;
                 case LastCardEventKind.RoundWon:
+                    WaitForScores();
                     scoreTitle = UiText.RoundWon(Players[seat].Name, Players[seat].IsYou, happened.Count);
                     break;
                 case LastCardEventKind.RoundTied:
+                    WaitForScores();
                     scoreTitle = UiText.RoundTie;
                     break;
             }
         }
 
+        private void WaitForScores()
+        {
+            scoresIn = ScorePause;
+            match.Hold(ScorePause);
+        }
+
+        private bool HasChallengeNews()
+        {
+            foreach (LastCardEvent happened in Game.Events)
+            {
+                if (happened.Kind is LastCardEventKind.ChallengeWon or LastCardEventKind.ChallengeLost) return true;
+            }
+            return false;
+        }
+
         private string NameOf(int seat) => Players[seat].IsYou ? "You" : Players[seat].Name;
 
-        private void ShowPlayed(int place, PlayingCard card)
+        private void ShowPlayed(int place, PlayingCard card, int copies)
+        {
+            for (int copy = 1; copy <= copies; copy++) ShowPlayed(place, card, (copy - 1) * DrawStep, copy == copies ? copies : 0);
+        }
+
+        // The last copy tells what they do together.
+        private void ShowPlayed(int place, PlayingCard card, float delay, int landing)
         {
             float before = Leans[lean];
             lean = (lean + 1) % Leans.Length;
             float after = Leans[lean];
-            flights.Fly(place == You ? from : PlateSpot(place), PileSpot(after), card, place != You, 0f, () =>
+            flights.Fly(place == You ? from : PlateSpot(place), PileSpot(after), card, place != You, delay, () =>
             {
                 pileUnder.Show(pileTop.Card);
                 pileUnder.style.rotate = new Rotate(before);
                 pileUnder.style.visibility = pileTop.parent.style.visibility = Visibility.Visible;
                 pileTop.Show(card);
                 pileTop.style.rotate = new Rotate(after);
-                ShowLanding(card);
+                if (landing > 0) ShowLanding(card, landing);
             });
         }
 
         // Cards that do something land with a splash and a word.
-        private void ShowLanding(PlayingCard card)
+        private void ShowLanding(PlayingCard card, int copies)
         {
             if (card.Kind == CardKind.Number) return;
             effects.Pop(CentreOf(pileTop), layout.PileCard * 0.85f, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour), UiPalette.Cream);
@@ -554,7 +658,7 @@ namespace BaseGame.UI
             {
                 CardKind.Skip => UiText.SkipShout,
                 CardKind.Reverse => UiText.ReverseShout,
-                CardKind.DrawTwo => UiText.Drew(Game.Config.DrawTwo),
+                CardKind.DrawTwo => UiText.Drew(Game.Config.DrawTwo * copies),
                 CardKind.WildDrawFour => UiText.Drew(Game.Config.WildDrawFour),
                 _ => null
             };
@@ -612,8 +716,11 @@ namespace BaseGame.UI
             draw.EnableInClassList("btn--primary", mustDraw);
             draw.EnableInClassList("btn--secondary", !mustDraw);
             draw.EnableInClassList("btn--off", !IsYourTurn);
-            lastCard.style.display = Game.IsLegal(new LastCardMove(You, LastCardAction.CallLastCard)) ? DisplayStyle.Flex : DisplayStyle.None;
-            bool isPickingSwap = State.Step == LastCardStep.PickSwap && State.Turn == You;
+            // It keeps its place while it is hidden: Draw must not slide under a finger that taps twice.
+            bool canCall = Game.IsLegal(new LastCardMove(You, LastCardAction.CallLastCard));
+            lastCard.style.visibility = canCall ? Visibility.Visible : Visibility.Hidden;
+            callFirst.style.display = canCall ? DisplayStyle.Flex : DisplayStyle.None;
+            bool isPickingSwap = IsPickingSwap;
             for (int place = 0; place < Players.Count; place++)
             {
                 int seat = place;
@@ -633,9 +740,15 @@ namespace BaseGame.UI
             direction.EnableInClassList("table__direction--back", State.Direction < 0);
             ring.Direction = State.Direction;
             ring.Colour = markClass != null && !IsDealing ? UiPalette.Card(State.Colour) : UiPalette.Gold;
-            hand.Show(needsDeal ? System.Array.Empty<PlayingCard>() : (IReadOnlyList<PlayingCard>)Hand, CanPlay);
+            sorted.Clear();
+            if (!needsDeal) sorted.AddRange(Hand);
+            sorted.Sort((a, b) => OrderOf(a).CompareTo(OrderOf(b)));
+            hand.Show(sorted, CanPlay);
             Ask(Wanted());
         }
+
+        // By colour and then by number, with the wild cards at the end.
+        private static int OrderOf(PlayingCard card) => ((int)card.Colour * 6 + (int)card.Kind) * 10 + card.Number;
 
         private bool CanPlay(PlayingCard card) =>
             !IsDealing && ((IsYourTurn && Game.Fits(card)) || Game.IsLegal(new LastCardMove(You, LastCardAction.JumpIn, card)));

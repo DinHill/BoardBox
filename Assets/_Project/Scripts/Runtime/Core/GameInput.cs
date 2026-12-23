@@ -91,18 +91,26 @@ namespace BaseGame.Core
             }
         }
 
+        /// <summary>E or gamepad Select: the second button of a board game, for example to pay and leave the island.</summary>
+        public static bool ExtraPressed =>
+            (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            || (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame);
+
         /// <summary>D: draw a card.</summary>
         public static bool DrawPressed => Keyboard.current != null && Keyboard.current.dKey.wasPressedThisFrame;
 
         /// <summary>L: call Last card.</summary>
         public static bool CallPressed => Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame;
 
+        /// <summary>C: catch somebody who did not call.</summary>
+        public static bool CatchPressed => Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame;
+
         /// <summary>V is held down: push to talk.</summary>
         public static bool TalkHeld => Keyboard.current != null && Keyboard.current.vKey.isPressed;
 
         /// <summary>
         /// Picks choice <paramref name="index"/> (0-based): number keys 1–9 or the numpad.
-        /// With <paramref name="includeGamepad"/>, choices 0, 1 and 2 are also West, North and East.
+        /// With <paramref name="includeGamepad"/>, choices 0 to 3 are also West, North, East and the right shoulder button.
         /// </summary>
         public static bool ChoicePressed(int index, bool includeGamepad = true)
         {
@@ -120,6 +128,7 @@ namespace BaseGame.Core
                 case 0: return gamepad.buttonWest.wasPressedThisFrame;
                 case 1: return gamepad.buttonNorth.wasPressedThisFrame;
                 case 2: return gamepad.buttonEast.wasPressedThisFrame;
+                case 3: return gamepad.rightShoulder.wasPressedThisFrame;
                 default: return false;
             }
         }

@@ -29,6 +29,7 @@ namespace BaseGame.Gameplay.Draft
         public event Action<RoomEnd> OnEnded;
         public event Action<MoonView> OnMoon;
         public event Action<MoonSaid> OnMoonSaid;
+        public event Action OnMoonOff;
         public event Action<VoiceProblem> OnProblem;
 #pragma warning restore CS0067
 
@@ -56,12 +57,12 @@ namespace BaseGame.Gameplay.Draft
 
         public void SetGrownUp(bool isGrownUp) { }
 
-        public void SendText(string text)
+        public void SendText(string text, ChatGroup group = ChatGroup.Everyone)
         {
             if (!string.IsNullOrWhiteSpace(text)) Echo(new RoomMessage(YourId, text.Trim(), RoomMessageKind.Text));
         }
 
-        public void SendQuick(int quick) => Echo(new RoomMessage(YourId, string.Empty, RoomMessageKind.Quick, quick));
+        public void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone) => Echo(new RoomMessage(YourId, string.Empty, RoomMessageKind.Quick, quick));
         public void SetLocked(bool locked) => room.SetLocked(locked);
         public void Kick(string playerId) => room.Remove(room.ById(playerId));
 

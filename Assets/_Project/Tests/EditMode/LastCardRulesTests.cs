@@ -183,6 +183,7 @@ namespace BaseGame.Tests
             Do(game, 0, LastCardAction.Play, WildFour);
             Do(game, 0, LastCardAction.PickColour, colour: G);
             Assert.AreEqual(LastCardStep.Challenge, game.State.Step);
+            Assert.AreEqual(R, game.State.ColourBefore, "what the challenge is about");
             Do(game, 1, LastCardAction.Challenge);
             Assert.AreEqual(6, Cards(game, 0));
             Assert.AreEqual(1, game.State.Turn);

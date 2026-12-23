@@ -18,10 +18,10 @@ after(async () => {
   await server?.close();
 });
 
-async function enter(room, name, prepare) {
+async function enter(room, name, prepare, at = server) {
   const page = await (await browser.newContext()).newPage();
   if (prepare) await page.addInitScript(prepare);
-  await page.goto(server.url + "/voice-test.html");
+  await page.goto(at.url + "/voice-test.html");
   await page.fill("#code", room);
   await page.fill("#name", name);
   await page.click("#enter button");
@@ -141,6 +141,47 @@ describe("voice", { concurrency: true }, () => {
     await binh.waitForFunction(() => document.getElementById("note").textContent === "");
     assert.equal(await binh.evaluate(() => window.room.voice.tapNeeded), false);
     await Promise.all([an, binh].map((page) => page.context().close()));
+  });
+
+  test("by night nobody can see that a wolf starts to talk, and in the morning everyone can", async () => {
+    const night = await startServer({ forceLocal: true, persist: false, vars: { MOON_SPEED: "3" } });
+    try {
+      const pages = await Promise.all(["An", "Binh", "Chi", "Dung", "Em", "Giang"].map((name) => enter("VOICE9", name, undefined, night)));
+      await Promise.all(pages.map(async (page) => {
+        await page.evaluate(() => {
+          window.got = [];
+          const receive = window.room.onEvent;
+          window.room.onEvent = (event) => { window.got.push(event); receive(event); };
+          window.room.voice.join(true);
+        });
+        await voiceIs(page, "on");
+      }));
+      await Promise.all(pages.map((page) => page.waitForFunction(() => [...document.querySelectorAll("li")].filter((row) => row.textContent.includes("in voice, muted")).length === 6)));
+      // Whoever is host starts the game: the others are not listened to.
+      for (const page of pages) await page.evaluate(() => window.room.send({ t: "moon-start", bots: 0, talk: 60 }));
+      const phase = (page, name) => page.waitForFunction((n) => window.got.findLast((event) => event.t === "moon")?.moon.phase === n, name, { timeout: 15_000 });
+      await Promise.all(pages.map((page) => phase(page, "night")));
+      const isWolf = await Promise.all(pages.map((page) => page.evaluate(() => {
+        const { moon } = window.got.findLast((event) => event.t === "moon");
+        window.got.length = 0;
+        return moon.players[moon.you].role === "wolf";
+      })));
+      const wolf = isWolf.indexOf(true);
+      const partner = isWolf.lastIndexOf(true);
+      const name = await pages[wolf].inputValue("#name");
+      await pages[wolf].evaluate(() => window.room.voice.setMuted(false));
+      const row = (page, text) => page.waitForFunction(([n, t]) => [...document.querySelectorAll("li")].some((li) => li.textContent.startsWith(n) && li.textContent.endsWith(t)), [name, text], { timeout: 15_000 });
+      await row(pages[partner], ", in voice");
+      await pages[partner].waitForSelector("li.speaking", { timeout: 5000 });
+      for (const [index, page] of pages.entries()) {
+        if (isWolf[index]) continue;
+        assert.deepEqual(await page.evaluate(() => window.got.filter((event) => event.t === "person" || (event.t === "speaking" && event.on))), []);
+        assert.equal(await page.evaluate(() => window.got.findLast((event) => event.t === "moon")?.moon.phase ?? "night"), "night");
+      }
+      await Promise.all(pages.map((page) => row(page, ", in voice")));
+    } finally {
+      await night.close();
+    }
   });
 
   test("the ninth talker is told voice is full, and others can take a free place", async () => {

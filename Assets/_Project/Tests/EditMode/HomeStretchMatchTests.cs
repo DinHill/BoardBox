@@ -96,5 +96,29 @@ namespace BaseGame.Tests
             Assert.AreEqual(2, config.Horses);
             Object.DestroyImmediate(rules);
         }
+
+        [Test]
+        public void Room_VietnameseFirstAndThenAFourthPlayerTurnsQuickOnToo()
+        {
+            var rules = ScriptableObject.CreateInstance<HomeStretchRules>();
+            var room = new DraftRoom();
+            room.Open("KTM482", "Lucky Fox", "fox");
+            room.SetGame(BoardGame.HomeStretch);
+            room.SetChoice(room.Options[0], 1);
+            Assert.AreEqual(4, HomeStretchMatch.ConfigFor(rules, room).Horses);
+            while (room.AddBot()) { }
+            Assert.AreEqual(2, HomeStretchMatch.ConfigFor(rules, room).Horses);
+            Object.DestroyImmediate(rules);
+        }
+
+        [Test]
+        public void RunningOutOfTime_IsToldOnceForThePersonAndNeverForBots()
+        {
+            HomeStretchMatch match = Start(new[] { false, true, true, true }, new HomeStretchConfig { Horses = 2 });
+            var seats = new System.Collections.Generic.HashSet<int>();
+            match.OnTimeOver += seat => seats.Add(seat);
+            for (int i = 0; i < 6000; i++) match.Tick(Frame);
+            CollectionAssert.AreEqual(new[] { 0 }, seats);
+        }
     }
 }

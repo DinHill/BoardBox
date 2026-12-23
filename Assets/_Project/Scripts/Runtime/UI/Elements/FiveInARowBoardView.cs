@@ -77,7 +77,7 @@ namespace BaseGame.UI
         public event Action OnChoice;
 
         /// <summary>The square that waits for a second tap, or -1.</summary>
-        public int Choice => IsConfirming ? choice : -1;
+        public int Choice => IsConfirming && choice >= 0 && marks[choice] < 0 ? choice : -1;
 
         /// <summary>True when the chosen square needs a second tap, Enter or the Place button.</summary>
         public bool IsConfirming { get; private set; }
@@ -121,6 +121,7 @@ namespace BaseGame.UI
             {
                 marks[square] = mark;
                 last = drawing = square;
+                Reveal(square);
                 if (choice == square) Choose(-1, false);
                 settled.MarkDirtyRepaint();
             }
@@ -130,6 +131,8 @@ namespace BaseGame.UI
 
         public void ShowLine(int from, int to, float amount)
         {
+            // The whole line has to be seen, also by somebody who zoomed in.
+            if (lineFrom != from && zoom > 1f) SetZoom(1f, Vector2.zero);
             lineFrom = from;
             lineTo = to;
             lineDrawn = amount;
@@ -161,6 +164,17 @@ namespace BaseGame.UI
             int column = Mathf.Clamp(from % size + step.x, 0, size - 1);
             int row = Mathf.Clamp(from / size - step.y, 0, size - 1);
             Choose(row * size + column, true);
+            Reveal(choice);
+        }
+
+        // On zoomed paper: moves it when a square lies outside the frame.
+        private void Reveal(int square)
+        {
+            if (zoom <= 1f) return;
+            Vector2 at = PointOf(square);
+            float edge = SquareSize;
+            if (at.x >= edge && at.y >= edge && at.x <= contentRect.width - edge && at.y <= contentRect.height - edge) return;
+            SetZoom(zoom, contentRect.size * 0.5f - CentreOf(square) * zoom);
         }
 
         /// <summary>Places the chosen mark: the Place button and Enter.</summary>

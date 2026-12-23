@@ -20,6 +20,21 @@ namespace BaseGame.Rules.HomeStretch
 
     public enum HomeStretchStep { Roll, Move, GameOver }
 
+    /// <summary>Why a horse cannot use a roll.</summary>
+    public enum HomeStretchBlock
+    {
+        None,
+        NeedsBonus,
+        /// <summary>One of the player's own horses stands on the start square.</summary>
+        StartTaken,
+        /// <summary>A horse stands on the way, or one of the player's own on the last square.</summary>
+        InTheWay,
+        TooFar,
+        /// <summary>The Vietnamese column is climbed one number at a time.</summary>
+        NeedsNextNumber,
+        AlreadyHome
+    }
+
     /// <summary>Everything about one game, in plain data. Only <see cref="HomeStretchGame"/> changes it; tests set it up.</summary>
     public sealed class HomeStretchState
     {

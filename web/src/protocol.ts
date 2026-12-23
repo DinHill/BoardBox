@@ -53,8 +53,9 @@ export type ChatGroup = "" | "wolves" | "ghosts";
 export type ClientMessage =
   | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string }
   | { t: "age"; grownUp: boolean }
-  | { t: "chat"; text: string }
-  | { t: "quick"; phrase: number }
+  // `group`: who the sender thinks can read it. A line for the wolves that arrives after the night is not sent.
+  | { t: "chat"; text: string; group?: ChatGroup }
+  | { t: "quick"; phrase: number; group?: ChatGroup }
   | { t: "kick"; id: string }
   | { t: "lock"; on: boolean }
   | { t: "speaking"; on: boolean }
@@ -78,10 +79,13 @@ export type ServerMessage =
   | { t: "chat"; from: string; text: string; phrase: number; hidden: boolean; group: ChatGroup }
   | { t: "locked"; on: boolean }
   | { t: "speaking"; id: string; on: boolean }
-  /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps). */
-  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "moon-people" }
+  /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps),
+   *  "late" (meant for fewer people than would read it now). */
+  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" }
   /** Full Moon as you may see it. `left`: milliseconds until this part ends. */
-  | { t: "moon"; moon: MoonView & { left: number } }
+  | { t: "moon"; moon: MoonView & { left: number; game: string } }
+  /** No game is running here. Someone who still shows one missed its end. */
+  | { t: "moon-off" }
   /** A living player used a talk button. Seats are places in `moon.players`. */
   | { t: "moon-said"; seat: number; line: MoonLine; about: number }
   | { t: "voice-go"; attempt: number; iceServers: unknown[] }

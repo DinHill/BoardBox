@@ -125,6 +125,21 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void OnceEveryPersonIsOut_TheBotsHurry()
+        {
+            float[] times = new float[2];
+            for (int round = 0; round < 2; round++)
+            {
+                BillionStreetMatch match = Start(new[] { false, true, true });
+                match.Game.State.IsOut[0] = round == 1;
+                match.Game.State.Turn = 1;
+                match.Submit(new BillionStreetMove(-1, StreetAction.TimeUp));
+                while (match.Game.History.Count < 2) { match.Tick(Frame); times[round] += Frame; }
+            }
+            Assert.Less(times[1], times[0] * 0.7f);
+        }
+
+        [Test]
         public void Room_PresetAndInstantWinsReachTheRules()
         {
             var rules = ScriptableObject.CreateInstance<BillionStreetRules>();

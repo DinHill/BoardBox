@@ -50,6 +50,19 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Night_TheWolfAttacksHoweverQuickYouAre()
+        {
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                PracticeVillage village = Start(seed, MoonRole.Seer, MoonRole.Wolf, MoonRole.Villager, MoonRole.Villager, MoonRole.Villager);
+                RunTo(village, MoonPhase.Night);
+                village.Pick(2);
+                RunTo(village, MoonPhase.Morning);
+                Assert.GreaterOrEqual(village.View.@out, 0, "nobody protects here, so somebody is out");
+            }
+        }
+
+        [Test]
         public void Night_IsShortWithNothingToDo()
         {
             PracticeVillage village = Start(1, MoonRole.Villager, MoonRole.Wolf, MoonRole.Guard, MoonRole.Seer, MoonRole.Villager);

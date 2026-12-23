@@ -1,6 +1,6 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.10, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.11, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
@@ -87,6 +87,9 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       server's cases too), `PracticeVillageTests`, `RoomLinkTests`
 - [x] Full Moon played once from start to end by Unity and four simulated people on the local server (2026-12-23)
 - [x] Home and game picker for six games. Screenshots: `production/qa/evidence/{five-in-a-row,short-fuse,full-moon,home-six}*.png`
+- [x] Deep check of all six games, rules and interface; problems fixed (2026-12-23)
+- [ ] Owner decides: a How to play page for each game (first time it opens, and a ? button at the table)
+- [ ] Owner decides: when time runs out in Five in a Row, place the square the player was pointing at instead of a bot's move
 - [ ] Owner plays the three new games
 - [ ] Full Moon with 5 to 8 real people, with voice
 - [ ] Balance sheet tabs for the three games

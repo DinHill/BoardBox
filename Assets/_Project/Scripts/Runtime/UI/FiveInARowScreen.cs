@@ -19,9 +19,13 @@ namespace BaseGame.UI
         private const float LineTime = 0.5f;
         private const float SheetTime = 0.55f;
 
+        // The last paper stays a little longer than other tables: the line is worth a look.
+        private const float LastLook = 2.6f;
+
         private readonly RowLayout layout = new RowLayout();
         private readonly Timeline timeline = new Timeline();
         private readonly EffectsLayer effects = new EffectsLayer();
+        private readonly List<MarkBadge> badges = new List<MarkBadge>();
         private readonly FiveInARowBoardView board;
         private readonly VisualElement area;
         private readonly VisualElement controls;
@@ -44,6 +48,9 @@ namespace BaseGame.UI
             {
                 var plate = new PlayerPlate("icon-trophy");
                 plate.AddToClassList("plate--opponent");
+                var badge = new MarkBadge();
+                plate.Portrait.Add(badge);
+                badges.Add(badge);
                 Plates.Add(plate);
                 root.Q("plates").Add(plate);
             }
@@ -70,6 +77,7 @@ namespace BaseGame.UI
             endTimer = 0f;
             match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
+            WatchTime(match);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].Show(Players[seat], Players[seat].Seat);
             NewSheet();
             Refresh();
@@ -88,6 +96,8 @@ namespace BaseGame.UI
                 return;
             }
             match.Tick(deltaTime);
+            // The next player only lights up when the last mark has been drawn.
+            if (timeline.IsBusy) return;
             ShowLive(State.Step == FiveInARowStep.Play ? match.Decider : -1, match.TimeLeft);
             if (Ui.IsBusy || !IsYourTurn) return;
             Vector2Int step = GameInput.StepPressed;
@@ -123,6 +133,7 @@ namespace BaseGame.UI
         private void NewSheet()
         {
             board.Begin(Game.Config.Size, ColourOf(State.Playing[0]), ColourOf(State.Playing[1]));
+            for (int seat = 0; seat < Players.Count; seat++) badges[seat].Show(Game.MarkOf(seat), ColourOf(seat));
             OnLayoutChanged();
         }
 
@@ -135,8 +146,7 @@ namespace BaseGame.UI
             board.SetTurn(-1);
             foreach (FiveInARowEvent happened in Game.Events) AddMotion(happened);
             isStale = true;
-            match.Hold(timeline.Left);
-            if (match.IsOver) endTimer = EndPause;
+            if (match.IsOver) endTimer = LastLook;
             if (!timeline.IsBusy) Refresh();
         }
 
@@ -159,6 +169,9 @@ namespace BaseGame.UI
                         Vector2 middle = (board.PointOf(from) + board.PointOf(to)) * 0.5f;
                         effects.Pop(effects.WorldToLocal(board.LocalToWorld(middle)), layout.Board.width * 0.22f, UiPalette.Gold, ColourOf(seat));
                     });
+                    break;
+                case FiveInARowEventKind.Drawn:
+                    timeline.Then(() => Ui.Toast(UiText.RowDrawWhy));
                     break;
                 case FiveInARowEventKind.NextGame:
                     timeline.Add(SheetTime, amount => board.ShowNextSheet(amount, NewSheet));

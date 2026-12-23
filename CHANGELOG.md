@@ -39,6 +39,16 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Full Moon (Ma Sói) is playable with friends through the room server, and alone against bots to learn it. The server keeps every
   role secret, only lets wolves chat and talk with wolves at night, and lets a bot play on for somebody who left
 - Home and the game picker show six games at every window size
+- Deep check of all six games. In every game: a message when your time runs out and the game moves for you, dialogs that work with
+  keyboard and gamepad, and messages that no longer cover the players on a phone
+- Home Stretch: numbers on your horses, and the reason when a horse cannot move. Billion Street: says why you cannot buy, who
+  paid whom and why somebody is out, arrow keys choose tiles, and bots finish quickly once every person is out
+- Five in a Row: X or O on each portrait, and three draws only end a match between two players
+- Last Card: your cards are sorted, thin cards on a phone need a second tap, and the challenge names its colour. Short Fuse: a
+  short pause when you draw, and buttons that keep their place
+- Full Moon: nobody can see a wolf join or mute voice at night, a wolf's late message never reaches the village, the clock is right
+  after switching tabs, a lost connection is shown, whoever missed the end goes back to the room, the seer confirms with a second tap,
+  and all votes are listed
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
   so far; the other five games follow with the rooms
 

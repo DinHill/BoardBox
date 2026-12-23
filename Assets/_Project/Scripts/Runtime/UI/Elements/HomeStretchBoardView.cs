@@ -28,6 +28,9 @@ namespace BaseGame.UI
         private readonly List<(float Down, Horse Piece)> order = new List<(float, Horse)>();
         private readonly bool[] plays = new bool[HomeStretchBoard.Colours];
         private readonly int[,] shown = new int[HomeStretchBoard.Colours, MaxHorses];
+        private readonly List<(int Number, int Step)> targets = new List<(int, int)>();
+        private int choiceColour;
+        private int yourColour;
         private int horsesEach = MaxHorses;
         private int turns;
         private bool hasStars;
@@ -77,6 +80,7 @@ namespace BaseGame.UI
         public void Set(IReadOnlyList<int> colours, int yourColour, int horseCount, bool showStars)
         {
             turns = BottomLeftColour - yourColour;
+            this.yourColour = yourColour;
             horsesEach = horseCount;
             hasStars = showStars;
             for (int colour = 0; colour < plays.Length; colour++) plays[colour] = false;
@@ -87,6 +91,8 @@ namespace BaseGame.UI
                 {
                     shown[colour, number] = HomeStretchBoard.Stable;
                     horses[colour, number].style.display = plays[colour] && number < horseCount ? DisplayStyle.Flex : DisplayStyle.None;
+                    // Only yours carry the numbers of the horse bar.
+                    horses[colour, number].Number = colour == yourColour ? number + 1 : 0;
                 }
             }
             ShowChoices(0, null, null);
@@ -128,14 +134,26 @@ namespace BaseGame.UI
             {
                 for (int number = 0; number < MaxHorses; number++) horses[other, number].IsLit = false;
             }
-            for (int i = 0; i < ghosts.Length; i++)
+            choiceColour = colour;
+            targets.Clear();
+            for (int i = 0; numbers != null && i < numbers.Count; i++)
             {
-                bool used = numbers != null && i < numbers.Count;
-                ghosts[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!used) continue;
                 horses[colour, numbers[i]].IsLit = true;
                 horses[colour, numbers[i]].BringToFront();
-                Vector2 at = CentreOf(colour, numbers[i], targetOf(numbers[i])) * Cell;
+                targets.Add((numbers[i], targetOf(numbers[i])));
+            }
+            PlaceGhosts();
+        }
+
+        private void PlaceGhosts()
+        {
+            int colour = choiceColour;
+            for (int i = 0; i < ghosts.Length; i++)
+            {
+                bool used = i < targets.Count;
+                ghosts[i].style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!used) continue;
+                Vector2 at = CentreOf(colour, targets[i].Number, targets[i].Step) * Cell;
                 float size = Cell * 0.92f;
                 ghosts[i].style.width = ghosts[i].style.height = size;
                 ghosts[i].style.translate = new Translate(at.x - size * 0.5f, at.y - size * 0.5f);
@@ -180,6 +198,7 @@ namespace BaseGame.UI
             order.Sort((a, b) => a.Down.CompareTo(b.Down));
             foreach ((float _, Horse piece) in order) piece.BringToFront();
             PlaceNumbers();
+            PlaceGhosts();
         }
 
         // The last stretch is climbed one number at a time in the Vietnamese rules.
@@ -350,7 +369,10 @@ namespace BaseGame.UI
             // How far under the middle of its square the horse's foot stands.
             private const float Foot = 0.4f;
 
+            private const float SmallestNumber = 13f;
+
             private readonly HorseView piece;
+            private readonly Label number = new Label { pickingMode = PickingMode.Ignore };
 
             public Horse(int colour)
             {
@@ -358,6 +380,18 @@ namespace BaseGame.UI
                 piece = new HorseView(colour);
                 piece.style.flexGrow = 1f;
                 Add(piece);
+                number.AddToClassList("horse__number");
+                Add(number);
+            }
+
+            /// <summary>The number on the piece, or 0 for none.</summary>
+            public int Number
+            {
+                set
+                {
+                    number.text = value.ToString();
+                    number.style.display = value > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                }
             }
 
             public bool IsLit { set => piece.IsLit = value; }
@@ -367,6 +401,7 @@ namespace BaseGame.UI
                 float height = size * HorseView.Tall;
                 style.width = size;
                 style.height = height;
+                number.style.fontSize = Mathf.Max(SmallestNumber, size * 0.42f);
                 style.translate = new Translate(centre.x - size * 0.5f, centre.y + size * Foot - height);
                 style.rotate = new Rotate(0f);
             }

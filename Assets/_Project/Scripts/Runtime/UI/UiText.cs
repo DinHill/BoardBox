@@ -2,6 +2,7 @@ using BaseGame.Core;
 using BaseGame.Gameplay.Draft;
 using BaseGame.Rules.FullMoon;
 using BaseGame.Rules.HomeStretch;
+using BaseGame.Rules.LastCard;
 using BaseGame.Rules.ShortFuse;
 
 namespace BaseGame.UI
@@ -17,6 +18,13 @@ namespace BaseGame.UI
         public const string VoiceLeft = "You left voice";
         public const string TapToHear = "Tap anywhere to hear voice";
         public const string ChatReconnecting = "Chat is reconnecting...";
+        public const string LostConnection = "Connection lost. Trying again...";
+        public const string Connected = "Connected again";
+        public const string GameEnded = "The game ended while you were away";
+        public const string ChatAsleep = "The village sleeps: no chat until morning";
+        public const string ProtectedLastNight = "Last protected";
+        public const string BotPlays = "A bot plays";
+        public const string SaidAlready = "You already said that today";
         public const string MessageHidden = "Message hidden";
         public const string AgeTitle = "What year were you born?";
         public const string AgeText = "This decides which kinds of chat you can use. The year itself is never sent or saved.";
@@ -31,6 +39,7 @@ namespace BaseGame.UI
         public const string NoRoom = "No room with that code. Check the letters and try again.";
         public const string TableFull = "The table is full";
         public const string YourTurn = "Your turn";
+        public const string TimeOver = "Time's up. The game moved for you";
         public const string PickColour = "Pick a colour";
         public const string PickSwap = "Swap with who?";
         public const string PlayIt = "Play it";
@@ -39,6 +48,7 @@ namespace BaseGame.UI
         public const string PlayTwo = "You have two of these";
         public const string BothCards = "Play both";
         public const string OneCard = "Play one";
+        public const string Back = "Back";
         public const string ChallengeTitle = "Challenge it?";
         public const string Challenge = "Challenge";
         public const string Catch = "Catch!";
@@ -61,12 +71,15 @@ namespace BaseGame.UI
         public const string NextRound = "Next round";
         public const string RoundTie = "Nobody wins this round";
         public const string NotYourTurn = "Wait for your turn";
+        public const string OnlyStack = "Only a card that draws helps now, or draw";
+        public const string TapToRaise = "Tap it again to play";
         public const string NoMatch = "That card does not match the pile";
         public const string LastCard = "Last card!";
         public const string NextUp = "Next up";
         public const string TapAgain = "Tap again to place";
         public const string FiveShout = "Five!";
-        public const string RowDraw = "Nobody can make five: a draw";
+        public const string RowDraw = "A draw";
+        public const string RowDrawWhy = "Nobody can make five any more";
         public const string NoWay = "No Way";
         public const string NoWayShout = "No Way!";
         public const string YesWayShout = "Yes Way!";
@@ -90,6 +103,7 @@ namespace BaseGame.UI
         public const string NeedsPair = "You need two of the same";
         public const string TapToPlay = "Tap again to play";
         public const string TapToGive = "Tap again to give";
+        public const string WindowIsYours = "Wait a moment: somebody may stop your card";
         public const string PeekText = "The one on the left comes first.";
         public const string GotIt = "Got it";
         public const string HideTitle = "Hide the Firecracker";
@@ -169,6 +183,16 @@ namespace BaseGame.UI
         /// <summary>Behind a name in the chat, when not everyone can read the line.</summary>
         public static string GroupOf(ChatGroup group) => group == ChatGroup.Wolves ? WolvesOnly : group == ChatGroup.Ghosts ? GhostsOnly : string.Empty;
 
+        /// <summary>Over the chat, when not everyone can read you now. Empty when everyone can.</summary>
+        public static string OnlyFor(ChatGroup group) => group == ChatGroup.Wolves ? "Only the wolves can read you now"
+            : group == ChatGroup.Ghosts ? "Only players who are out can read you" : string.Empty;
+
+        /// <summary>The line in the text field was meant for fewer people than would read it now.</summary>
+        public static string SendAgain(ChatGroup readers) => readers == ChatGroup.Ghosts ? "Only players who are out will read this now. Send again?"
+            : "Everyone will read this now. Send again?";
+
+        public static string CheckThem(string name) => "Tap " + name + " again to find out";
+
         /// <summary>What happens now, or what there is for you to do.</summary>
         /// <param name="nameOf">The name of a seat, "You" for your own.</param>
         public static string MoonNews(MoonView view, System.Func<int, string> nameOf)
@@ -209,7 +233,7 @@ namespace BaseGame.UI
             switch (view.YourRole)
             {
                 case MoonRole.Wolf:
-                    return view.quiet ? "No attack in the first night" : pick < 0 ? "Who do the wolves attack?" : "You attack " + nameOf(pick);
+                    return view.quiet ? view.game.Length > 0 ? "No attack tonight. Only the wolves can chat now" : "No attack in the first night" : pick < 0 ? "Who do the wolves attack?" : "You attack " + nameOf(pick);
                 case MoonRole.Seer:
                     return pick < 0 ? "Who do you want to know about?" : nameOf(pick) + (view.players[pick].found == "wolf" ? " is a wolf!" : " is not a wolf");
                 case MoonRole.Guard:
@@ -287,6 +311,7 @@ namespace BaseGame.UI
             _ => "Two the same: take a random card"
         };
 
+        public static string VotedFor(string name) => "You voted for " + name;
         public static string FuseShout(FuseCard card) => FuseName(card) + "!";
         public static string Turns(int turns) => turns + " turns";
         public static string YourTurns(int turns) => "Your turn, " + turns + " to go";
@@ -328,6 +353,7 @@ namespace BaseGame.UI
         {
             ChatNotice.TooFast => "Slow down a little",
             ChatNotice.Night => "The village sleeps. You can talk in the morning",
+            ChatNotice.TooLate => "The night was over, so that was not sent",
             ChatNotice.NeedsPeople => "Full Moon needs at least 5 people. Alone in the room, you can practise with bots",
             ChatNotice.Shortened => "Your message was too long, so it was cut",
             _ => "Answer the age question to chat"
@@ -360,15 +386,42 @@ namespace BaseGame.UI
         public static string Answer(int cards) => "Stack or draw " + cards;
         public static string MustDraw(int cards) => "You draw " + cards;
         public static string TurnOf(string name, int cards) => name + "'s turn, +" + cards;
-        public static string ChallengeText(string name, int cards, int wrong) =>
-            name + " played a Wild Draw Four. If they could have played the colour, they draw " + cards + ". If not, you draw " + wrong + ".";
-        public static string ChallengeWon(string name, int cards) => name + " was bluffing and draws " + cards;
-        public static string ChallengeLost(string name, int cards) => "No bluff: " + name + " draws " + cards;
+
+        /// <param name="colour">The colour that counted before the card.</param>
+        public static string ChallengeText(string name, CardColour colour, int cards, int wrong) =>
+            name + " played a Wild Draw Four on " + ColourName(colour) + ". If they also had a " + ColourName(colour) + " card, they draw " + cards + ". If not, you draw " + wrong + ".";
+        public static string ChallengeWon(string name, bool isYou, int cards) => isYou ? "You were bluffing and draw " + cards : name + " was bluffing and draws " + cards;
+        public static string ChallengeLost(string name, bool isYou, int cards) => "No bluff: " + (isYou ? "you draw " : name + " draws ") + cards;
+        public static string ColourName(CardColour colour) => colour switch
+        {
+            CardColour.Red => "red",
+            CardColour.Blue => "blue",
+            CardColour.Green => "green",
+            CardColour.Yellow => "yellow",
+            _ => "any colour"
+        };
+        public static string ColourShout(CardColour colour) => colour switch
+        {
+            CardColour.Red => "Red!",
+            CardColour.Blue => "Blue!",
+            CardColour.Green => "Green!",
+            _ => "Yellow!"
+        };
         public static string RoundWon(string name, bool isYou, int points) => (isYou ? "You win" : name + " wins") + " the round: " + Points(points);
         public static string Points(int points) => points == 1 ? "1 point" : points + " points";
-        public static string CannotLeave(bool isVietnamese, bool isStartTaken) =>
-            isStartTaken ? "Your start square is taken" : isVietnamese ? "It needs a 1 or a 6 to leave" : "It needs a 6 to leave";
-        public static string CannotUse(int roll) => "That horse can't use a " + roll;
+
+        /// <summary>Why a horse cannot move.</summary>
+        /// <param name="step">Where the horse is.</param>
+        public static string HorseBlocked(HomeStretchBlock why, int roll, int step, bool isVietnamese) => why switch
+        {
+            HomeStretchBlock.NeedsBonus => isVietnamese ? "It needs a 1 or a 6 to leave" : "It needs a 6 to leave",
+            HomeStretchBlock.StartTaken => "Your start square is taken",
+            HomeStretchBlock.InTheWay => "Another horse is in the way",
+            HomeStretchBlock.TooFar => "A " + roll + " is too far for that horse",
+            HomeStretchBlock.NeedsNextNumber => "That horse needs a " + (step - HomeStretchBoard.Gate + 1),
+            HomeStretchBlock.AlreadyHome => "That horse is home",
+            _ => "That horse can't use a " + roll
+        };
 
         /// <summary>Where a horse is, for the horse bar.</summary>
         public static string HorsePlace(int step) => step switch
@@ -380,7 +433,7 @@ namespace BaseGame.UI
             _ => step + "/" + HomeStretchBoard.Gate
         };
         public static string RaceResult(int home, int captures) => home + " home, " + (captures == 1 ? "1 capture" : captures + " captures");
-        public static string GameWon(string name, bool isYou) => (isYou ? "You win" : name + " wins") + " this game";
+        public static string GameWon(string name, bool isYou) => isYou ? "You win!" : name + " wins";
         public static string GamesWon(int games) => games == 1 ? "1 game won" : games + " games won";
 
         /// <param name="ahead">How many people in the queue play before you.</param>

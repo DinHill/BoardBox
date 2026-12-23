@@ -35,6 +35,9 @@ namespace BaseGame.Core.Online
         public int reason;
         public bool muted;
         public string problem;
+
+        /// <summary>Milliseconds this lay in the browser before the game read it.</summary>
+        public float waited;
         public bool ok;
         public bool needed;
     }
@@ -51,6 +54,7 @@ namespace BaseGame.Core.Online
         public string secret;
         public string text;
         public int phrase;
+        public string group;
         public bool on;
         public int bots;
         public int talk;

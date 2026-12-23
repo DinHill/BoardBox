@@ -292,6 +292,14 @@
 .score > .avatar { width: 48px; height: 48px; margin-right: 12px; }
 .phone .score { width: 380px; padding: 1px 8px; }
 .phone .score > .avatar { width: 40px; height: 40px; }
+.scores--two { flex-direction: row; flex-wrap: wrap; width: 660px; }
+.phone .scores--two > .score { width: 330px; }
+.drawn-card { align-items: center; }
+.drawn-card > .btn { min-width: 200px; margin: 12px 0 0 0; }
+.phone .drawn-card { flex-direction: row; }
+.phone .drawn-card > .btn { margin: 0 0 0 12px; }
+.phone.upright .drawn-card { flex-direction: column; }
+.phone.upright .drawn-card > .btn { margin: 8px 0 0 0; }
 .colour-picker { flex-direction: row; }
 .colour-picker__button { width: 96px; height: 96px; margin: 0 8px; padding: 0; align-items: center; justify-content: center; border-width: 4px; border-color: var(--ink); border-radius: 48px; }
 .colour-picker__button:hover { border-color: var(--gold); }
@@ -332,6 +340,8 @@
 .phone .plate__cards-icon { width: 15px; height: 15px; }
 
 /* ---- Five in a Row: RowLayout.cs sets every place and size ---- */
+.mark-badge { position: absolute; right: -8px; bottom: -4px; width: 38px; height: 38px; }
+.phone .mark-badge { right: -6px; width: 28px; height: 28px; }
 .row-board { overflow: hidden; border-radius: 14px; }
 .row-queue { -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--cream); -unity-text-align: upper-center; white-space: nowrap; }
 .phone .row-queue { font-size: 16px; }
@@ -374,9 +384,9 @@
 .village__line { margin: 8px 0 0 0; padding: 0; flex-shrink: 0; -unity-font-definition: var(--bold-font); font-size: 26px; color: var(--cream); white-space: normal; -unity-text-align: middle-center; }
 .village__middle { flex-direction: row; flex-grow: 1; flex-basis: 0; min-height: 0; margin: 8px 0; align-items: center; justify-content: center; overflow: hidden; }
 .village__log { align-self: stretch; flex-grow: 1; flex-basis: 0; justify-content: flex-end; }
-.village__log--votes { justify-content: center; }
+.village__log--votes { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; align-content: center; }
 .upright .village__middle { flex-direction: column; }
-.village__said { margin: 2px 0; padding: 0; -unity-font-definition: var(--bold-font); font-size: 21px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.village__said { margin: 2px 0; padding: 0; flex-shrink: 0; -unity-font-definition: var(--bold-font); font-size: 21px; color: var(--cream); -unity-text-align: middle-center; white-space: normal; }
 .village__buttons { flex-direction: row; justify-content: center; flex-shrink: 0; }
 .village__buttons > .btn { flex-grow: 1; flex-basis: 0; max-width: 240px; margin: 0 5px; padding: 0 8px; }
 .phone .village { padding: 8px 10px; border-radius: 18px; }
@@ -391,6 +401,8 @@
 .phone .village__buttons > .btn { margin: 0 3px; padding: 0 4px; font-size: 18px; }
 .phone.upright .village__line { font-size: 21px; }
 .phone.upright .village__said { margin: 3px 0; font-size: 19px; }
+.village__log--votes > .village__said, .phone .village__log--votes > .village__said { margin: 2px 12px; max-width: 100%; }
+.upright .village__log--votes { flex-direction: column; flex-wrap: nowrap; }
 .plate--villager .plate__cards { display: none; }
 .plate--picked > .plate__words, .plate--tap.plate--picked:hover > .plate__words { background-color: var(--gold); border-color: var(--cream); }
 .plate--picked .plate__name { color: var(--ink); }
@@ -402,6 +414,7 @@
 /* ---- Board games: BoardLayout.cs sets every place and size ---- */
 .race-board__ghost { position: absolute; left: 0; top: 0; border-width: 3px; border-radius: 100px; background-color: rgba(255, 185, 56, 0.45); }
 .horse { position: absolute; left: 0; top: 0; }
+.horse__number { position: absolute; left: 0; right: 0; bottom: 6%; margin: 0; padding: 0; -unity-font-definition: var(--heavy-font); color: var(--cream); -unity-text-align: lower-center; -unity-text-outline-width: 1px; -unity-text-outline-color: var(--ink); }
 .race-board__number { position: absolute; -unity-font-definition: var(--display-font); color: rgba(255, 244, 226, 0.8); -unity-text-align: middle-center; }
 .die { width: 88px; height: 88px; flex-shrink: 0; }
 .phone .die { width: 68px; height: 68px; }
@@ -420,6 +433,7 @@
 .horse-bar--row { flex-wrap: nowrap; align-items: center; justify-content: flex-start; }
 .horse-button { width: 84px; height: 72px; margin: 4px; padding: 0; align-items: center; justify-content: center; border-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 20px; background-color: var(--cream); opacity: 0.75; transition: scale 160ms ease-out-back, opacity 160ms; }
 .horse-button__icon { width: 34px; height: 40px; margin-top: -6px; }
+.horse-button__number { position: absolute; left: 7px; top: 3px; margin: 0; padding: 0; -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--ink); }
 .horse-button__place { -unity-font-definition: var(--heavy-font); font-size: 16px; color: var(--ink); }
 .horse-button--lit { border-color: var(--gold-dark); background-color: var(--gold); opacity: 1; scale: 1.05; }
 .phone .horse-button { width: 64px; height: 64px; margin: 3px; }
@@ -450,7 +464,15 @@
 .street__chance-name { -unity-font-definition: var(--title-font); font-size: 36px; color: var(--ink); white-space: nowrap; }
 .phone .street__chance-name { font-size: 18px; }
 .street__chance-text { max-width: 100%; font-size: 24px; color: var(--ink); white-space: normal; -unity-text-align: middle-center; }
-.phone .street__chance-text { font-size: 14px; }
+.phone .street__chance-text { font-size: 16px; }
+/* Laptops: everything in the middle of the board has to fit in about 320 pixels. */
+.short .street__round { height: 32px; font-size: 24px; }
+.short .street__dice { margin: 10px 0; }
+.short .street__dice > .die { width: 88px; height: 88px; margin: 0 8px; }
+.short .street__chance { margin: 8px 0; padding: 10px 12px; }
+.short .street__chance-name { font-size: 28px; }
+.short .street__chance-text { font-size: 20px; }
+.short .street__line { height: 76px; padding: 0 8px; font-size: 20px; }
 .street__houses { flex-direction: row; align-items: center; justify-content: center; margin-top: 16px; }
 .street__houses-label { margin-right: 12px; -unity-font-definition: var(--bold-font); font-size: 18px; color: var(--ink); }
 .street__houses .segmented__pill { min-width: 64px; }
@@ -468,9 +490,9 @@
 .phone .rent__picture { width: 38px; height: 22px; }
 .rent__count { -unity-font-definition: var(--title-font); font-size: 20px; color: var(--ink); -unity-text-align: middle-center; }
 .rent__number { margin: 0; -unity-font-definition: var(--heavy-font); font-size: 18px; color: var(--ink); -unity-text-align: middle-center; }
-.phone .rent__number { font-size: 15px; }
+.phone .rent__number { font-size: 16px; }
 .plate__second { height: 24px; margin: 0; -unity-font-definition: var(--bold-font); font-size: 17px; color: var(--cream); white-space: nowrap; }
-.phone .plate__second { height: 19px; font-size: 14px; }
+.phone .plate__second { height: 20px; font-size: 16px; }
 .plate--out { opacity: 0.45; }
 
 /* ---- Results ---- */

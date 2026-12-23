@@ -55,7 +55,7 @@ namespace BaseGame.Core
     public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, Error }
 
     /// <summary>A line you sent was held back or changed.</summary>
-    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople }
+    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate }
 
     /// <summary>
     /// The game's one connection to the room server: who is here, chat, and who is speaking.
@@ -86,8 +86,10 @@ namespace BaseGame.Core
 
         /// <summary>Tells the server the answer to the age question changed.</summary>
         void SetGrownUp(bool isGrownUp);
-        void SendText(string text);
-        void SendQuick(int quick);
+
+        /// <param name="group">Who the player thinks can read it. The server refuses it when more people would.</param>
+        void SendText(string text, ChatGroup group = ChatGroup.Everyone);
+        void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone);
 
         /// <summary>Host only: keeps new people out.</summary>
         void SetLocked(bool locked);
@@ -100,6 +102,9 @@ namespace BaseGame.Core
 
         /// <summary>A living player used one of Full Moon's talk buttons.</summary>
         event Action<MoonSaid> OnMoonSaid;
+
+        /// <summary>No game of Full Moon is running in the room. If you still see one, you missed its end.</summary>
+        event Action OnMoonOff;
 
         /// <summary>Host only: starts Full Moon for everyone in the room.</summary>
         /// <param name="bots">How many empty seats bots may fill.</param>

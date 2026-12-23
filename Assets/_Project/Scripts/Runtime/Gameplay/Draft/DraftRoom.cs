@@ -178,6 +178,7 @@ namespace BaseGame.Gameplay.Draft
             bot.IsBot = true;
             bot.IsReady = true;
             GiveBotsTheirOwnAvatar();
+            KeepRaceShort();
             OnChanged?.Invoke();
             return true;
         }
@@ -203,6 +204,7 @@ namespace BaseGame.Gameplay.Draft
                 else if (player.IsBot) players.RemoveAt(i);
                 else player.Seat = -1;
             }
+            KeepRaceShort();
             OnChanged?.Invoke();
         }
 
@@ -211,9 +213,14 @@ namespace BaseGame.Gameplay.Draft
             if (option?.Choices == null || index < 0 || index >= option.Choices.Length || option.Selected == index) return;
             option.Selected = index;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
-            // A full Vietnamese game with four players takes over 90 minutes. The host can set it back.
-            if (option.Label == RoomOptions.RuleSet && index == 1 && players.Count == SeatsFor(BoardGame.HomeStretch))
-                SetChoice(options[BoardGame.HomeStretch].Find(other => other.Label == RoomOptions.Horses), 1);
+            if (option.Label == RoomOptions.RuleSet) KeepRaceShort();
+        }
+
+        // A full Vietnamese game with four players takes over 90 minutes, whichever of the two came first. The host can set it back.
+        private void KeepRaceShort()
+        {
+            if (Game != BoardGame.HomeStretch || Choice(RoomOptions.RuleSet) != 1 || players.Count < MaxSeats) return;
+            SetChoice(options[Game].Find(option => option.Label == RoomOptions.Horses), 1);
         }
 
         public void SetSwitch(DraftOption option, bool on)

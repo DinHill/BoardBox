@@ -12,6 +12,8 @@ namespace BaseGame.Gameplay
     /// </summary>
     public sealed class BillionStreetMatch : BoardMatch
     {
+        private const float QuickPace = 0.4f;
+
         // Keeps the two counters apart in one number.
         private const long SideDecision = 1L << 32;
 
@@ -80,6 +82,19 @@ namespace BaseGame.Gameplay
             return true;
         }
 
+        // Once every person is out, the bots finish quickly.
+        protected override float BotPace
+        {
+            get
+            {
+                for (int seat = 0; seat < Players; seat++)
+                {
+                    if (!IsBot(seat) && !Game.State.IsOut[seat]) return 1f;
+                }
+                return QuickPace;
+            }
+        }
+
         private bool IsAside => Game.State.Step == StreetStep.Auction || Game.Decider != Game.State.Turn;
         private bool UsesReserve => Game.State.Step != StreetStep.Trade;
         private float FullReserve => Speed * Timing.StreetReserve;
@@ -121,7 +136,7 @@ namespace BaseGame.Gameplay
                 reserves[seat] -= lastDelta;
                 if (reserves[seat] > 0f) return;
             }
-            MoveSafely(seat);
+            MoveForAbsent(seat);
         }
     }
 }

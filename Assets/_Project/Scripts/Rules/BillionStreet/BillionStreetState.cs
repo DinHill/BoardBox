@@ -170,6 +170,8 @@ namespace BaseGame.Rules.BillionStreet
         /// <summary>Amount is the card.</summary>
         Drew,
         ShieldUsed,
+        /// <summary>Seat landed on the free Tile without its price, Amount.</summary>
+        CannotAfford,
         WentToIsland,
         StayedOnIsland,
         LeftIsland,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BaseGame.Gameplay;
 using BaseGame.Gameplay.Draft;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -79,6 +80,9 @@ namespace BaseGame.UI
             for (int i = 0; i < players.Count; i++)
                 plates[i].SetLive(players[i].IsSpeaking && !players[i].IsMutedForMe, i == decider ? timeLeft : -1f);
         }
+
+        /// <summary>Tells you when the game moved for you. The others only see the move.</summary>
+        protected void WatchTime(BoardMatch match) => match.OnTimeOver += seat => { if (seat == You) Ui.Toast(UiText.TimeOver); };
 
         /// <summary>The free space of an element, or zero before its first layout.</summary>
         protected static Vector2 SizeOf(VisualElement area)

@@ -14,7 +14,7 @@ namespace BaseGame.UI
     /// </summary>
     public sealed class FullMoonScreen : GameScreen
     {
-        private const int LogLines = 5;
+        private const int LogLines = 9;
         private const int HurrySeconds = 5;
         private const float OverPause = 3.5f;
         private const float LargestCard = 240f;
@@ -44,11 +44,13 @@ namespace BaseGame.UI
         private readonly List<DraftPlayer> seated = new List<DraftPlayer>();
         private readonly Queue<Label> lines = new Queue<Label>();
         private readonly List<string> voters = new List<string>();
+        private readonly HashSet<(MoonLine, int)> saidToday = new HashSet<(MoonLine, int)>();
         private IVillage game;
         private MoonPhase shownPhase;
         private int shownDay;
         private int shownTime = -1;
         private int asking = MoonGame.None;
+        private int aimed = MoonGame.None;
         private string roleIcon;
         private float overTimer;
 
@@ -95,8 +97,8 @@ namespace BaseGame.UI
             front.Add(shout);
             MakeAbout();
 
-            seer.clicked += () => game?.Say(MoonLine.Seer, MoonGame.None);
-            skipTalk.clicked += () => game?.Say(MoonLine.Skip, MoonGame.None);
+            seer.clicked += () => Say(MoonLine.Seer, MoonGame.None);
+            skipTalk.clicked += () => Say(MoonLine.Skip, MoonGame.None);
             voteNow.clicked += () => game?.WantVote();
             skip.clicked += () => game?.Pick(MoonGame.Skip);
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
@@ -130,6 +132,7 @@ namespace BaseGame.UI
             shownDay = 0;
             shownTime = -1;
             asking = MoonGame.None;
+            saidToday.Clear();
             effects.Stop();
             ClearLog();
             sky.Show(View.Phase, atOnce: true);
@@ -191,12 +194,30 @@ namespace BaseGame.UI
             for (int seat = 0; seat < seated.Count; seat++) Plates[seat].Show(seated[seat], seat);
         }
 
+        // Somebody who left and came back is a new person in the room's list.
+        private void KeepPeople()
+        {
+            bool changed = false;
+            for (int seat = 0; seat < seated.Count; seat++)
+            {
+                DraftPlayer known = Ui.Room.ById(View.players[seat].id);
+                if (known == null) seated[seat].IsSpeaking = false;
+                if (known == null || known == seated[seat]) continue;
+                seated[seat] = known;
+                changed = true;
+            }
+            if (!changed) return;
+            SetPlayers(seated);
+            for (int seat = 0; seat < seated.Count; seat++) Plates[seat].Show(seated[seat], seat);
+        }
+
         private string NameOf(int seat) => seat == View.you ? "You" : View.players[seat].name;
 
         private void Refresh()
         {
             MoonView view = View;
             bool isNew = view.Phase != shownPhase || view.day != shownDay;
+            KeepPeople();
             if (isNew) StartPhase(view);
             for (int seat = 0; seat < view.players.Length; seat++) ShowSeat(view, seat);
 
@@ -205,13 +226,15 @@ namespace BaseGame.UI
             yourRoleName.text = !view.IsWatching && !view.IsAlive ? UiText.Out : UiText.RoleName(yours);
             Swap(view.IsWatching || view.IsAlive ? RoleCardView.IconOf(yours) : "icon-ghost-fill");
             title.text = UiText.MoonTitle(view.Phase, view.day);
-            line.text = UiText.MoonNews(view, NameOf);
+            line.text = aimed >= 0 ? UiText.CheckThem(NameOf(aimed)) : UiText.MoonNews(view, NameOf);
             ShowMiddle(view);
 
             bool canTalk = view.Phase == MoonPhase.Talk && view.IsAlive;
             Toggle(seer, canTalk);
             Toggle(skipTalk, canTalk);
             Toggle(voteNow, canTalk);
+            seer.EnableInClassList("btn--off", saidToday.Contains((MoonLine.Seer, MoonGame.None)));
+            skipTalk.EnableInClassList("btn--off", saidToday.Contains((MoonLine.Skip, MoonGame.None)));
             voteNow.EnableInClassList("btn--off", canTalk && view.players[view.you].done);
             Toggle(skip, view.Phase == MoonPhase.Vote && view.IsAlive);
             skip.EnableInClassList("btn--off", view.YourPick == MoonGame.Skip);
@@ -225,12 +248,26 @@ namespace BaseGame.UI
             PlayerPlate plate = Plates[seat];
             MoonSeatView shown = view.players[seat];
             plate.EnableInClassList("plate--out", !shown.alive && view.Phase != MoonPhase.Over);
-            plate.EnableInClassList("plate--picked", view.IsAlive && view.YourPick == seat);
+            plate.EnableInClassList("plate--picked", view.IsAlive && (view.YourPick == seat || aimed == seat));
             plate.SetSecond(SecondLine(view, seat));
             string shownName = NameOf(seat);
-            if (view.CanPick(seat)) plate.SetTap(shownName, () => game.Pick(target));
+            if (view.CanPick(seat)) plate.SetTap(shownName, () => Choose(target));
             else if (view.Phase == MoonPhase.Talk && view.IsAlive && seat != view.you && shown.alive) plate.SetTap(shownName, () => AskAbout(target));
             else plate.SetTap(null, null);
+        }
+
+        // What the seer learns cannot be taken back, so the first tap only points.
+        private void Choose(int seat)
+        {
+            bool isFinal = View.Phase == MoonPhase.Night && View.YourRole == MoonRole.Seer;
+            if (isFinal && aimed != seat)
+            {
+                aimed = seat;
+                Refresh();
+                return;
+            }
+            aimed = MoonGame.None;
+            game.Pick(seat);
         }
 
         // The most useful thing you may know about somebody now.
@@ -253,7 +290,9 @@ namespace BaseGame.UI
             if (view.Phase == MoonPhase.Vote && shown.done) return UiText.Voted;
             if (view.Phase == MoonPhase.Talk && shown.done) return UiText.WantsVote;
             if (seat != view.you && shown.Role != MoonRole.Unknown) return UiText.RoleName(shown.Role);
-            return shown.found == "wolf" ? UiText.RoleName(MoonRole.Wolf) : shown.found == "clear" ? UiText.NotWolf : string.Empty;
+            if (shown.found.Length > 0) return shown.found == "wolf" ? UiText.RoleName(MoonRole.Wolf) : UiText.NotWolf;
+            if (view.IsAlive && view.guarded == seat) return UiText.ProtectedLastNight;
+            return shown.away ? UiText.BotPlays : string.Empty;
         }
 
         // ---- The village ----
@@ -264,8 +303,13 @@ namespace BaseGame.UI
             shownPhase = view.Phase;
             shownDay = view.day;
             shownTime = -1;
+            aimed = MoonGame.None;
             sky.Show(view.Phase);
-            if (view.Phase == MoonPhase.Talk) ClearLog();
+            if (view.Phase == MoonPhase.Talk)
+            {
+                ClearLog();
+                saidToday.Clear();
+            }
             else if (view.Phase == MoonPhase.Verdict) ShowVotes(view);
             if (view.Phase == MoonPhase.Night && !isFirst) shout.Show(UiText.Awoo, UiPalette.Seat(4));
             else if (view.Phase == MoonPhase.Vote) shout.Show(UiText.VoteShout, UiPalette.Seat(5));
@@ -318,7 +362,7 @@ namespace BaseGame.UI
                 {
                     int target = asking;
                     CloseAbout();
-                    game.Say(said, target);
+                    Say(said, target);
                 }) { text = UiText.AboutButton(one) };
                 button.RemoveFromClassList(Button.ussClassName);
                 button.AddToClassList("btn");
@@ -339,9 +383,21 @@ namespace BaseGame.UI
             Ui.Prompt.Hide();
         }
 
+        // The same thing twice would only push out what the others said.
+        private void Say(MoonLine what, int target)
+        {
+            if (saidToday.Contains((what, target))) Ui.Toast(UiText.SaidAlready);
+            else game?.Say(what, target);
+        }
+
         private void ShowSaid(MoonSaid said)
         {
             if (said.Seat < 0 || said.Seat >= View.players.Length) return;
+            if (said.Seat == View.you)
+            {
+                saidToday.Add((said.Line, said.About));
+                Refresh();
+            }
             string target = said.About >= 0 ? NameOf(said.About) : string.Empty;
             Plates[said.Seat].Say(UiText.SaidShort(said.Line, target));
             AddLine(NameOf(said.Seat) + ": " + UiText.SaidLong(said.Line, target));
@@ -366,13 +422,14 @@ namespace BaseGame.UI
         {
             Label oldest = lines.Dequeue();
             oldest.text = text;
+            oldest.style.display = DisplayStyle.Flex;
             oldest.BringToFront();
             lines.Enqueue(oldest);
         }
 
         private void ClearLog()
         {
-            foreach (Label one in lines) one.text = string.Empty;
+            foreach (Label one in lines) one.style.display = DisplayStyle.None;
         }
 
         private void ReadKeys()
@@ -392,7 +449,7 @@ namespace BaseGame.UI
                 if (!isAbout && !view.CanPick(seat)) continue;
                 if (!GameInput.ChoicePressed(nth++, false)) continue;
                 if (isAbout) AskAbout(seat);
-                else game.Pick(seat);
+                else Choose(seat);
                 return;
             }
         }

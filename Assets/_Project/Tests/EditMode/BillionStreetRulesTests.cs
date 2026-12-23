@@ -189,6 +189,7 @@ namespace BaseGame.Tests
             S.Cash[A] = 279;
             Land(DaLat);
             Assert.AreEqual(B, S.Turn);
+            Assert.AreEqual(280, game.Events.First(happened => happened.Kind == StreetEventKind.CannotAfford).Amount, "the player is told why");
         }
 
         [Test]
@@ -762,6 +763,7 @@ namespace BaseGame.Tests
             Assert.IsTrue(S.IsOut[A]);
             Assert.AreEqual(0, S.Cash[A]);
             Assert.AreEqual(2000 + 200 + 140 + 70 + 35, S.Cash[B]);
+            Assert.AreEqual(760, game.Events.First(happened => happened.Kind == StreetEventKind.Bankrupt).Amount, "what A could not pay");
             Assert.AreEqual(None, S.Owner[DaLat]);
             Assert.AreEqual(0, S.Level[DaLat]);
             Assert.Contains(StreetCardKind.FreeFerry, S.Used);

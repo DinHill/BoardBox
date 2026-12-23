@@ -9,7 +9,7 @@ var RoomBridge = {
     // Speaking changes can pile up while the game sleeps, and old ones do not matter.
     add: function (event) {
       if (event.t === "speaking" && BoardBox.inbox.length > 200) return;
-      BoardBox.inbox.push(JSON.stringify(event));
+      BoardBox.inbox.push({ at: performance.now(), event: event });
     },
 
     open: function () {
@@ -44,7 +44,10 @@ var RoomBridge = {
     if (BoardBox.room) BoardBox.room.close();
   },
   BoardBoxRoomRead: function () {
-    return BoardBox.inbox.length > 0 ? stringToNewUTF8(BoardBox.inbox.shift()) : 0;
+    var next = BoardBox.inbox.shift();
+    if (!next) return 0;
+    next.event.waited = performance.now() - next.at;
+    return stringToNewUTF8(JSON.stringify(next.event));
   },
 
   BoardBoxVoiceJoin: function (muted) {

@@ -31,6 +31,7 @@ namespace BaseGame.Core.Online
         public event Action<RoomEnd> OnEnded;
         public event Action<MoonView> OnMoon;
         public event Action<MoonSaid> OnMoonSaid;
+        public event Action OnMoonOff;
 
         /// <summary>Voice, microphone and sound news from the browser, for <see cref="WebVoice"/>.</summary>
         internal event Action<RoomEvent> OnVoiceEvent;
@@ -68,12 +69,12 @@ namespace BaseGame.Core.Online
             Send(new RoomCommand { t = "age", grownUp = isGrownUp });
         }
 
-        public void SendText(string text)
+        public void SendText(string text, ChatGroup group = ChatGroup.Everyone)
         {
-            if (!string.IsNullOrWhiteSpace(text)) Send(new RoomCommand { t = "chat", text = text.Trim() });
+            if (!string.IsNullOrWhiteSpace(text)) Send(new RoomCommand { t = "chat", text = text.Trim(), group = NameOf(group) });
         }
 
-        public void SendQuick(int quick) => Send(new RoomCommand { t = "quick", phrase = quick });
+        public void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone) => Send(new RoomCommand { t = "quick", phrase = quick, group = NameOf(group) });
         public void SetLocked(bool locked) => Send(new RoomCommand { t = "lock", on = locked });
         public void Kick(string playerId) => Send(new RoomCommand { t = "kick", id = playerId });
 
@@ -126,7 +127,12 @@ namespace BaseGame.Core.Online
                 case "notice":
                     OnNotice?.Invoke(NoticeOf(message.code));
                     break;
-                case "moon": OnMoon?.Invoke(message.moon); break;
+                case "moon":
+                    // The browser may have held it back while the tab slept.
+                    message.moon.left = Mathf.Max(0f, message.moon.left - message.waited);
+                    OnMoon?.Invoke(message.moon);
+                    break;
+                case "moon-off": OnMoonOff?.Invoke(); break;
                 case "moon-said": OnMoonSaid?.Invoke(new MoonSaid(message.seat, MoonNames.Read<MoonLine>(message.line), message.about)); break;
                 case "voice":
                 case "mic":
@@ -190,11 +196,14 @@ namespace BaseGame.Core.Online
 
         private static ChatGroup GroupOf(string group) => group == "wolves" ? ChatGroup.Wolves : group == "ghosts" ? ChatGroup.Ghosts : ChatGroup.Everyone;
 
+        private static string NameOf(ChatGroup group) => group == ChatGroup.Wolves ? "wolves" : group == ChatGroup.Ghosts ? "ghosts" : string.Empty;
+
         private static ChatNotice NoticeOf(string code) => code switch
         {
             "slow" => ChatNotice.TooFast,
             "cut" => ChatNotice.Shortened,
             "night" => ChatNotice.Night,
+            "late" => ChatNotice.TooLate,
             "moon-people" => ChatNotice.NeedsPeople,
             _ => ChatNotice.NeedsAge
         };

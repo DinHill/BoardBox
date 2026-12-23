@@ -51,6 +51,8 @@ export interface SeatView {
   name: string;
   avatar: string;
   bot: boolean;
+  /** The person left, and a bot plays on for them. */
+  away?: boolean;
   alive: boolean;
   /** Empty while this player may not know it. */
   role: Role | "";
@@ -210,7 +212,7 @@ function winnerOf(moon: Moon): Moon["winner"] {
 }
 
 /** Everything one player may know, and nothing else. `you` is NONE for someone who only watches. */
-export function viewOf(moon: Moon, you: number, people: { id: string; name: string; avatar: string; bot: boolean }[]): MoonView {
+export function viewOf(moon: Moon, you: number, people: { id: string; name: string; avatar: string; bot: boolean; away?: boolean }[]): MoonView {
   const yourRole = moon.roles[you];
   const isOver = moon.phase === "over";
   const isPack = (seat: number) => yourRole === "wolf" && moon.roles[seat] === "wolf";

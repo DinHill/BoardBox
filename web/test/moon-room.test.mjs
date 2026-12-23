@@ -103,6 +103,33 @@ describe("Full Moon in a room", { concurrency: true }, () => {
     }
   });
 
+  test("a line for the wolves that comes too late is not read out to the village", async () => {
+    const players = await table("MOON4", 6);
+    players[0].send({ t: "moon-start", bots: 0, talk: 120 });
+    await Promise.all(players.map((player) => player.phase("talk")));
+    const wolf = players.find((player) => player.role === "wolf" && player.moon.players[player.moon.you].alive);
+    wolf.send({ t: "chat", text: "let us eat Mai", group: "wolves" });
+    await wolf.until((message) => message.t === "notice" && message.code === "late");
+    wolf.send({ t: "chat", text: "good morning", group: "" });
+    await Promise.all(players.map((player) => player.until((message) => message.t === "chat")));
+    for (const player of players) assert.deepEqual(player.lines(), ["good morning"]);
+  });
+
+  test("whoever missed the end of a game is told that it is over", async () => {
+    const players = await table("MOON5", 5);
+    players[0].send({ t: "moon-start", bots: 0, talk: 60 });
+    await players[0].phase("roles");
+    const watcher = await Player.join("MOON5", "Watcher");
+    await watcher.until((message) => message.t === "moon");
+    assert.equal(watcher.moon.you, -1);
+    assert.equal(watcher.moon.game, players[0].moon.game);
+    for (const player of players) player.socket.close(4000);
+    await watcher.until((message) => message.t === "moon-off");
+    const back = await Player.join("MOON5", "P1", { id: players[1].id, secret: players[1].secret });
+    await back.until((message) => message.t === "moon-off");
+    assert.equal(back.moon, undefined);
+  });
+
   test("somebody who was gone for long gets the seat back, and the game reaches its end", async () => {
     const players = await table("MOON3", 5);
     players[0].send({ t: "moon-start", bots: 1, talk: 60 });

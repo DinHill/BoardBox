@@ -31,6 +31,7 @@ namespace BaseGame.UI
         private readonly Button voiceMain;
         private readonly Button voiceLeave;
         private readonly List<PersonRow> rows = new List<PersonRow>();
+        private ChatGroup writtenFor;
 
         public SidePanel(UIService ui, VisualElement root)
         {
@@ -74,6 +75,10 @@ namespace BaseGame.UI
             {
                 if (key.keyCode is KeyCode.Return or KeyCode.KeypadEnter) SendEntry();
             }, TrickleDown.TrickleDown);
+            entry.RegisterValueChangedCallback(change =>
+            {
+                if (string.IsNullOrEmpty(change.previousValue)) writtenFor = ui.ChatAudience;
+            });
             send.clicked += SendEntry;
             askAge.clicked += () => ui.WithAge(() => entry.Focus());
 
@@ -113,6 +118,9 @@ namespace BaseGame.UI
             if (age == AgeGroup.Under13) ShowVoice(false);
         }
 
+        /// <summary>In Full Moon, says who can read you now.</summary>
+        public void RefreshAudience() => RefreshStatus();
+
         /// <summary>Empties the chat, for a new room.</summary>
         public void ClearChat() => messages.Clear();
 
@@ -124,7 +132,7 @@ namespace BaseGame.UI
 
         private Button AddQuick(ScrollView list, int number, string look)
         {
-            var button = new Button(() => link.SendQuick(number));
+            var button = new Button(() => link.SendQuick(number, ui.ChatAudience));
             button.RemoveFromClassList(Button.ussClassName);
             button.AddToClassList(look);
             list.Add(button);
@@ -141,8 +149,9 @@ namespace BaseGame.UI
         private void RefreshStatus()
         {
             bool waiting = link.Status is RoomStatus.Connecting or RoomStatus.Reconnecting;
-            status.text = UiText.ChatReconnecting;
-            Show(status, waiting);
+            string audience = ui.IsChatAsleep ? UiText.ChatAsleep : UiText.OnlyFor(ui.ChatAudience);
+            status.text = waiting ? UiText.ChatReconnecting : audience;
+            Show(status, waiting || audience.Length > 0);
             send.SetEnabled(!waiting);
         }
 
@@ -152,7 +161,14 @@ namespace BaseGame.UI
         {
             // While reconnecting, the line stays in the field to be sent later.
             if (string.IsNullOrWhiteSpace(entry.value) || link.Status != RoomStatus.Open) return;
-            link.SendText(entry.value);
+            // The night ended while a wolf was writing: they look at it once more before the village reads it.
+            if (writtenFor != ChatGroup.Everyone && writtenFor != ui.ChatAudience)
+            {
+                writtenFor = ui.ChatAudience;
+                ui.Toast(UiText.SendAgain(writtenFor));
+                return;
+            }
+            link.SendText(entry.value, ui.ChatAudience);
             entry.value = string.Empty;
             // Enter takes the focus away from the field: give it back so the next line can be typed.
             entry.schedule.Execute(() => entry.Focus());

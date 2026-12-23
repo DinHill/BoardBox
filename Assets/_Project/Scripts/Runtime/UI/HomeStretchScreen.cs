@@ -17,6 +17,9 @@ namespace BaseGame.UI
         private const int MaxHorses = 4;
         private const float RollTime = 0.9f;
         private const float HopTime = 0.12f;
+
+        // With Reduce motion the die does not roll, so the number stays in view this long before the horse moves.
+        private const float StillDie = 0.5f;
         private const float LeaveTime = 0.3f;
         private const float BackTime = 0.5f;
         private const float ThrownHop = 2.2f;
@@ -57,7 +60,7 @@ namespace BaseGame.UI
             for (int i = 0; i < MaxHorses; i++)
             {
                 int horse = i;
-                buttons[i] = new HorseButton(() => TapHorse(horse));
+                buttons[i] = new HorseButton(horse + 1, () => TapHorse(horse));
                 bar.Add(buttons[i]);
             }
             roll.clicked += Roll;
@@ -83,9 +86,11 @@ namespace BaseGame.UI
             List<bool> bots = TakeSeats(room);
             timeline.Clear();
             effects.Stop();
+            die.Reset();
             endTimer = 0f;
             match = new HomeStretchMatch(HomeStretchMatch.ConfigFor(Ui.HomeStretchRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
+            WatchTime(match);
 
             var colours = new List<int>();
             for (int seat = 0; seat < Players.Count; seat++)
@@ -112,13 +117,14 @@ namespace BaseGame.UI
                 return;
             }
             match.Tick(deltaTime);
-            if (Ui.Current != ScreenId.HomeStretch) return;
+            // The next player only lights up when the last move has been shown.
+            if (timeline.IsBusy || Ui.Current != ScreenId.HomeStretch) return;
             ShowLive(match.Decider, match.TimeLeft);
             if (Ui.IsBusy) return;
             if (GameInput.RollPressed) Roll();
             for (int i = 0; i < Game.Config.Horses; i++)
             {
-                if (GameInput.ChoicePressed(i, false)) TapHorse(i);
+                if (GameInput.ChoicePressed(i)) TapHorse(i);
             }
         }
 
@@ -154,7 +160,10 @@ namespace BaseGame.UI
 
         private void Roll()
         {
-            if (IsYourTurn && State.Step == HomeStretchStep.Roll) match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll));
+            if (match == null || match.IsOver) return;
+            if (State.Turn != You) Ui.Toast(UiText.NotYourTurn);
+            else if (timeline.IsBusy) return;
+            else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll))) Ui.Toast(UiText.PickHorse);
         }
 
         private void TapHorse(int horse)
@@ -163,7 +172,7 @@ namespace BaseGame.UI
             if (State.Turn != You) Ui.Toast(UiText.NotYourTurn);
             else if (State.Step == HomeStretchStep.Roll) Ui.Toast(UiText.RollFirst);
             else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Move, horse)))
-                Ui.Toast(State.Steps[You, horse] == HomeStretchBoard.Stable ? UiText.CannotLeave(Game.Config.IsVietnamese, Game.Config.IsBonus(State.Roll)) : UiText.CannotUse(State.Roll));
+                Ui.Toast(UiText.HorseBlocked(Game.WhyNot(You, horse, State.Roll), State.Roll, State.Steps[You, horse], Game.Config.IsVietnamese));
         }
 
         // ---- What happened on the table ----
@@ -173,7 +182,6 @@ namespace BaseGame.UI
             ShowNothingToDo();
             foreach (HomeStretchEvent happened in Game.Events) AddMotion(happened);
             isStale = true;
-            match.Hold(timeline.Left);
             if (match.IsOver) endTimer = EndPause;
             if (!timeline.IsBusy) Refresh();
         }
@@ -187,6 +195,7 @@ namespace BaseGame.UI
             {
                 case HomeStretchEventKind.Rolled:
                     timeline.Add(RollTime, amount => die.ShowRoll(amount, happened.To));
+                    if (UiMotion.Reduced) timeline.Wait(StillDie);
                     break;
                 case HomeStretchEventKind.Moved:
                     if (happened.From == HomeStretchBoard.Stable)
@@ -247,10 +256,11 @@ namespace BaseGame.UI
             ShowNothingToDo();
             bool yours = IsYourTurn;
             bool picks = yours && State.Step == HomeStretchStep.Move;
+            bool movesItself = picks && Game.Config.AutoMove && match.Choices.Count == 1;
             roll.EnableInClassList("btn--off", !yours || picks);
             die.IsWaiting = yours && !picks;
-            status.text = match.IsOver ? string.Empty : picks ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
-            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesHome(seat) + "/" + Game.Config.Horses);
+            status.text = match.IsOver ? string.Empty : picks && !movesItself ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
+            for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesDone(seat) + "/" + Game.Config.Horses);
             for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[You, i]), Game.ColourOf(You));
             if (!picks) return;
             IReadOnlyList<int> choices = match.Choices;
@@ -272,13 +282,16 @@ namespace BaseGame.UI
             private readonly HorseView icon = new HorseView();
             private readonly Label place = new Label { pickingMode = PickingMode.Ignore };
 
-            public HorseButton(System.Action tapped) : base(tapped)
+            public HorseButton(int number, System.Action tapped) : base(tapped)
             {
+                var name = new Label(number.ToString()) { pickingMode = PickingMode.Ignore };
+                name.AddToClassList("horse-button__number");
                 RemoveFromClassList(ussClassName);
                 AddToClassList("horse-button");
                 icon.AddToClassList("horse-button__icon");
                 place.AddToClassList("horse-button__place");
                 Add(icon);
+                Add(name);
                 Add(place);
                 focusable = false;
             }

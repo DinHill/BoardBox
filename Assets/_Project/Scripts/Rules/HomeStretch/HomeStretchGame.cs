@@ -71,6 +71,18 @@ namespace BaseGame.Rules.HomeStretch
             return target;
         }
 
+        /// <summary>Why a horse cannot use this roll, for a player who tries.</summary>
+        public HomeStretchBlock WhyNot(int seat, int horse, int roll)
+        {
+            if (TargetOf(seat, horse, roll) != NoTarget) return HomeStretchBlock.None;
+            int step = State.Steps[seat, horse];
+            if (step == Stable) return Config.IsBonus(roll) ? HomeStretchBlock.StartTaken : HomeStretchBlock.NeedsBonus;
+            if (step == Home) return HomeStretchBlock.AlreadyHome;
+            if (!Config.IsVietnamese) return HomeStretchBlock.TooFar;
+            if (step > Gate) return roll == step - Gate + 1 ? HomeStretchBlock.InTheWay : HomeStretchBlock.NeedsNextNumber;
+            return step < Gate && step + roll > Gate ? HomeStretchBlock.TooFar : HomeStretchBlock.InTheWay;
+        }
+
         public bool IsLegal(HomeStretchMove move)
         {
             if (IsOver || move.Seat != State.Turn) return false;
@@ -135,6 +147,18 @@ namespace BaseGame.Rules.HomeStretch
             {
                 if (Config.IsVietnamese ? State.Steps[seat, horse] > Gate : State.Steps[seat, horse] == Home) count++;
             }
+            return count;
+        }
+
+        /// <summary>
+        /// Horses that need no more moves. In Vietnamese rules these fill the column from the top, so this only reaches
+        /// the number of horses when the game is won.
+        /// </summary>
+        public int HorsesDone(int seat)
+        {
+            if (!Config.IsVietnamese) return HorsesHome(seat);
+            int count = 0;
+            while (count < Config.Horses && Holds(seat, Home - count)) count++;
             return count;
         }
 

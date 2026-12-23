@@ -139,7 +139,18 @@ namespace BaseGame.UI
         /// <summary>Raises one card and lowers the others, or lowers all with -1.</summary>
         public void Raise(int index)
         {
-            for (int i = 0; i < hand.Count; i++) hand[i].IsRaised = i == index;
+            bool isNewOrder = false;
+            for (int i = 0; i < hand.Count; i++)
+            {
+                isNewOrder |= hand[i].IsRaised != (i == index);
+                hand[i].IsRaised = i == index;
+            }
+            if (isNewOrder)
+            {
+                // The raised card lies on the others, so all of it can be read.
+                foreach (HandCard card in hand) card.View.BringToFront();
+                if (index >= 0 && index < hand.Count) hand[index].View.BringToFront();
+            }
             Aim();
         }
 
@@ -207,7 +218,9 @@ namespace BaseGame.UI
             view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (dragged == card) LetGo(); });
             view.RegisterCallback<PointerEnterEvent>(enter => Hover(card, enter.pointerType == UnityEngine.UIElements.PointerType.mouse));
             view.RegisterCallback<PointerLeaveEvent>(_ => Hover(card, false));
-            view.RegisterCallback<FocusInEvent>(_ => OnPointedAt?.Invoke(card.Index));
+            // A finger or a click also gives the card the focus. That is no pointing: it would never end.
+            view.RegisterCallback<FocusInEvent>(_ => { if (dragged != card) OnPointedAt?.Invoke(card.Index); });
+            view.RegisterCallback<FocusOutEvent>(_ => OnPointedAt?.Invoke(-1));
             view.RegisterCallback<NavigationSubmitEvent>(_ =>
             {
                 WasTouched = WasDragged = false;

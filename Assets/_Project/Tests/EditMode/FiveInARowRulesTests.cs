@@ -148,6 +148,21 @@ namespace BaseGame.Tests
             Assert.AreEqual(1, game.PlaceOf(1));
         }
 
+        [Test]
+        public void ThreeDrawsDoNotEndTheMatchWhenOthersWait()
+        {
+            FiveInARowGame game = Start(3);
+            for (int i = 0; i < 3; i++)
+            {
+                game.StartNext();
+                FillButOne(game);
+                XWins(game, 0);
+            }
+            Assert.AreEqual(3, game.State.Draws);
+            Assert.IsFalse(game.IsOver);
+            Assert.IsTrue(game.StartNext());
+        }
+
         private static void Win(FiveInARowGame game, int mark)
         {
             if (game.State.Turn != mark) game.Place(game.Decider, At(14, 14));

@@ -191,7 +191,11 @@ namespace BaseGame.Rules.BillionStreet
             if (owner == None)
             {
                 if (State.Cash[seat] >= Config.Tiles[tile].Price) State.Step = StreetStep.Buy;
-                else LeaveUnbought();
+                else
+                {
+                    Tell(StreetEventKind.CannotAfford, seat, tile, Config.Tiles[tile].Price);
+                    LeaveUnbought();
+                }
                 return;
             }
             if (owner == seat)
@@ -541,7 +545,7 @@ namespace BaseGame.Rules.BillionStreet
             s.IsOnIsland[seat] = false;
             s.CanTravel[seat] = false;
             s.OutOrder.Add(seat);
-            Tell(StreetEventKind.Bankrupt, seat, amount: left, other: debt.Creditor);
+            Tell(StreetEventKind.Bankrupt, seat, amount: debt.Amount, other: debt.Creditor);
             if (PlayersLeft == 1) End(Array.IndexOf(s.IsOut, false), StreetWin.LastPlayer);
         }
 

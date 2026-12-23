@@ -112,7 +112,8 @@ namespace BaseGame.Rules.FiveInARow
             {
                 s.Draws++;
                 events.Add(new FiveInARowEvent(FiveInARowEventKind.Drawn, FiveInARowState.None));
-                EndGame(s.Draws >= Config.DrawLimit);
+                // With more players the queue brings somebody new after every draw.
+                EndGame(Players == 2 && s.Draws >= Config.DrawLimit);
             }
             else s.Turn = 1 - s.Turn;
             return true;
