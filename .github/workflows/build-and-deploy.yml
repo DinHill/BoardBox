@@ -1,12 +1,11 @@
-# Every push: tests, a Unity web build, then the website.
-#   main       -> the live site (Worker "boardbox")
-#   version/*  -> the preview site (Worker "boardbox-preview")
+# Every push to main: tests, a Unity web build, then the website (Worker "boardbox").
+# Other branches are version control only: a push there starts nothing. Started by hand on one, it tests and builds without a deploy.
 # The secrets it needs are listed in web/README.md, "Deploy with GitHub Actions".
 name: Build and deploy
 
 on:
   push:
-    branches: [main, "version/**"]
+    branches: [main]
     paths-ignore: ["**.md", "design/**", "docs/**", "production/**", ".claude/**"]
   workflow_dispatch:
 
@@ -138,14 +137,15 @@ jobs:
   deploy:
     name: Deploy
     needs: [server-tests, build]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # A deploy that has started is always finished.
     concurrency:
-      group: deploy-${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
+      group: deploy-live
       cancel-in-progress: false
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'live' || 'preview' }}
+      name: live
       url: ${{ steps.deploy.outputs.url }}
     defaults:
       run:
@@ -172,14 +172,13 @@ jobs:
           # Optional. Without these two the site has no voice.
           REALTIME_APP_ID: ${{ secrets.REALTIME_APP_ID }}
           REALTIME_APP_SECRET: ${{ secrets.REALTIME_APP_SECRET }}
-          WORKER: ${{ github.ref == 'refs/heads/main' && 'boardbox' || 'boardbox-preview' }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
         run: |
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             [ -n "${!name}" ] || { echo "::error::The secret $name is missing (Settings > Secrets and variables > Actions)."; missing=1; }
           done
           [ -z "$missing" ] || exit 1
-          options=(--name "$WORKER")
+          options=()
           if [ -n "$REALTIME_APP_ID" ] && [ -n "$REALTIME_APP_SECRET" ]; then
             secrets="$RUNNER_TEMP/voice.json"
             jq -n '{REALTIME_APP_ID: env.REALTIME_APP_ID, REALTIME_APP_SECRET: env.REALTIME_APP_SECRET}' > "$secrets"
