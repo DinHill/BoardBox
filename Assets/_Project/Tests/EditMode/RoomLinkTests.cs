@@ -61,6 +61,57 @@ namespace BaseGame.Tests
         private void Enter() => Arrive("{'t':'status','state':'open','reason':0}", Welcome);
 
         [Test]
+        public void Link_ReadsATableAndItsMoves()
+        {
+            RoomTable table = null;
+            RoomSetup setup = null;
+            var moves = new List<TableMove>();
+            var news = new List<string>();
+            link.OnTable += seen => table = seen;
+            link.OnSetup += seen => setup = seen;
+            link.OnTableMove += moves.Add;
+            link.OnTableSeat += (id, seat, isAway) => news.Add(id + " " + seat + " " + isAway);
+            link.OnTableDriver += news.Add;
+            link.OnTableOff += isStopped => news.Add("off " + isStopped);
+            Enter();
+            Assert.IsFalse(link.IsSettled);
+            Arrive("{'t':'setup','setup':{'game':3,'options':[1,2],'seats':['me','','bot:frog:0']}}",
+                "{'t':'table','waited':500,'table':{'id':'t1','build':'b','seed':'18446744073709551615','setup':{'game':3,'options':[1],'seats':['me','bot:frog:0']},"
+                + "'driver':'me','age':1500,'moves':['0 0 5'],'seats':[{'id':'me','name':'Lucky Fox','avatar':'fox','bot':false,'away':false},{'id':'bot:frog:0','name':'','avatar':'frog','bot':true,'away':false}]}}",
+                "{'t':'table-play','id':'t1','at':1,'move':'1 1 6'}", "{'t':'table-seat','id':'t1','seat':1,'away':true}", "{'t':'table-driver','driver':'an'}", "{'t':'table-off','stopped':true}");
+            Assert.IsTrue(link.IsSettled);
+            CollectionAssert.AreEqual(new[] { "me", "", "bot:frog:0" }, setup.seats);
+            Assert.AreEqual(2000f, table.age);
+            CollectionAssert.AreEqual(new[] { "0 0 5" }, table.moves);
+            Assert.AreEqual("1 1 6", moves[0].Text);
+            CollectionAssert.AreEqual(new[] { "t1 1 True", "an", "off True" }, news);
+            var online = new OnlineTable(link, table, () => 0.0);
+            Assert.AreEqual(ulong.MaxValue, online.Seed);
+            Assert.AreEqual(0, online.YourSeat);
+            Assert.AreEqual(2f, online.Age);
+
+            Arrive("{'t':'status','state':'reconnecting','reason':0}");
+            Assert.IsFalse(link.IsSettled, "The room may have changed since.");
+        }
+
+        [Test]
+        public void Link_SendsWhatTheServerExpects()
+        {
+            Enter();
+            transport.Sent.Clear();
+            var setup = new RoomSetup { game = 3, options = new[] { 1 }, seats = new[] { "me", "bot:frog:0" } };
+            link.SendSetup(setup);
+            link.StartTable(setup, "b1");
+            link.SendMove("t1", 4, true, "4 0 7");
+            link.FinishTable("t1", 5);
+            StringAssert.Contains("\"t\":\"setup\"", transport.Sent[0]);
+            StringAssert.Contains("\"setup\":{\"game\":3,\"options\":[1],\"seats\":[\"me\",\"bot:frog:0\"]}", transport.Sent[0]);
+            StringAssert.Contains("\"build\":\"b1\"", transport.Sent[1]);
+            StringAssert.Contains("\"at\":4,\"own\":true,\"move\":\"4 0 7\"", transport.Sent[2]);
+            StringAssert.Contains("\"at\":5", transport.Sent[3]);
+        }
+
+        [Test]
         public void Link_WelcomeFillsTheRoomWithoutJoinLines()
         {
             Enter();
@@ -247,6 +298,15 @@ namespace BaseGame.Tests
         [TestCase(1905, false)]
         public void Age_ImpossibleYearsAreRefused(int birthYear, bool expected) =>
             Assert.AreEqual(expected, AgeAnswer.IsPossible(birthYear, 2026));
+
+        [TestCase("1998", true)]
+        [TestCase("98", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        [TestCase("19a8", false)]
+        [TestCase("2027", false)]
+        public void Age_OnlyAWholeYearCounts(string typed, bool expected) =>
+            Assert.AreEqual(expected, AgeAnswer.IsYear(typed, 2026, out _));
 
         // ---- Real people at the table ----
 

@@ -8,6 +8,7 @@ namespace BaseGame.UI
     public sealed class RoomScreen : UiScreen
     {
         private readonly List<(DraftOption Option, SegmentedChoice Pills)> choices = new List<(DraftOption, SegmentedChoice)>();
+        private readonly List<(DraftOption Option, SwitchToggle Toggle)> switches = new List<(DraftOption, SwitchToggle)>();
         private const int SeatCount = 8;
         private const int SeatsInRow = 4;
 
@@ -15,6 +16,7 @@ namespace BaseGame.UI
         private readonly SeatTile[] seats = new SeatTile[SeatCount];
         private readonly ScrollView options;
         private readonly Button start;
+        private readonly Button changeGame;
         private readonly Label waiting;
         private readonly Label count;
         private readonly VisualElement[] rows;
@@ -39,7 +41,8 @@ namespace BaseGame.UI
             }
 
             root.Q<Button>("lock").clicked += () => ui.SetLocked(!room.IsLocked);
-            root.Q<Button>("change-game").clicked += PickGame;
+            changeGame = root.Q<Button>("change-game");
+            changeGame.clicked += PickGame;
             start.clicked += () => ui.StartGame();
             room.OnChanged += Refresh;
         }
@@ -67,6 +70,7 @@ namespace BaseGame.UI
 
         public void PickGame()
         {
+            if (!Ui.MayChangeRoom()) return;
             var list = new VisualElement();
             list.AddToClassList("game-list");
             foreach (BoardGame game in DraftRoom.Games)
@@ -99,7 +103,7 @@ namespace BaseGame.UI
 
         private void Refresh()
         {
-            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i));
+            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i), room.You.IsHost);
             // Seats this game does not use are left out, so an empty seat always means "someone can sit here".
             rows[1].style.display = room.MaxSeats > SeatsInRow ? DisplayStyle.Flex : DisplayStyle.None;
             count.text = UiText.PlayerCount(room.Players.Count, room.MaxSeats);
@@ -114,13 +118,25 @@ namespace BaseGame.UI
             lockIcon.EnableInClassList("icon-lock-simple", room.IsLocked);
             lockIcon.EnableInClassList("icon-lock-simple-open", !room.IsLocked);
 
-            string reason = room.WaitingFor();
+            string reason = Ui.WhyNoStart();
+            bool isHost = room.You.IsHost;
+            changeGame.style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
+            Root.Q("lock").style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
             waiting.text = reason;
             waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             start.EnableInClassList("btn--off", reason.Length > 0);
 
             // The room can change a setting by itself, for example when a fourth player makes a race too long.
-            foreach ((DraftOption option, SegmentedChoice pills) in choices) pills.Select(option.Selected);
+            foreach ((DraftOption option, SegmentedChoice pills) in choices)
+            {
+                pills.Select(option.Selected);
+                pills.SetEnabled(isHost);
+            }
+            foreach ((DraftOption option, SwitchToggle toggle) in switches)
+            {
+                toggle.SetWithoutNotify(option.IsOn);
+                toggle.SetEnabled(isHost);
+            }
             if (shownGame == room.Game) return;
             shownGame = room.Game;
             BuildOptions();
@@ -130,6 +146,7 @@ namespace BaseGame.UI
         {
             options.Clear();
             choices.Clear();
+            switches.Clear();
             foreach (DraftOption option in room.Options)
             {
                 DraftOption current = option;
@@ -150,6 +167,7 @@ namespace BaseGame.UI
                         // One choice can change another.
                         foreach ((DraftOption other, SegmentedChoice pills) in choices) pills.Select(other.Selected);
                     };
+                    choice.SetEnabled(room.You.IsHost);
                     choices.Add((option, choice));
                     row.Add(choice);
                 }
@@ -159,6 +177,8 @@ namespace BaseGame.UI
                     var toggle = new SwitchToggle();
                     toggle.SetWithoutNotify(option.IsOn);
                     toggle.OnChanged += on => room.SetSwitch(current, on);
+                    toggle.SetEnabled(room.You.IsHost);
+                    switches.Add((option, toggle));
                     row.Add(toggle);
                 }
                 options.Add(row);
@@ -169,8 +189,12 @@ namespace BaseGame.UI
         {
             if (seat >= room.MaxSeats) return;
             DraftPlayer player = room.AtSeat(seat);
-            if (player == null) room.AddBot(seat);
-            else if (player.IsBot) room.Remove(player);
+            if (player == null || player.IsBot)
+            {
+                if (!Ui.MayChangeRoom()) return;
+                if (player == null) room.AddBot(seat);
+                else room.Remove(player);
+            }
             else if (!player.IsYou) Ui.ShowPlayer(player);
         }
 
@@ -238,20 +262,22 @@ namespace BaseGame.UI
                 line.Add(voice);
             }
 
-            public void Show(DraftPlayer who)
+            /// <param name="canChange">You are the host, so a tap adds or removes a bot.</param>
+            public void Show(DraftPlayer who, bool canChange)
             {
                 player = who;
                 bool taken = who != null;
                 EnableInClassList("seat-tile--empty", !taken);
                 Toggle(avatar, taken);
                 Toggle(edge, !taken);
-                Toggle(plus, !taken);
+                Toggle(plus, !taken && canChange);
                 Toggle(crown, taken && who.IsHost);
                 Toggle(tick, taken && who.IsReady);
                 Toggle(voice, taken && who.InVoice);
                 playerName.text = taken ? who.Name : "Add bot";
+                Toggle(playerName, taken || canChange);
                 status.text = !taken ? "Empty seat"
-                    : who.IsYou ? "You" : who.IsBot ? "Remove" : who.IsReady ? "Ready" : "Not ready";
+                    : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsReady ? "Ready" : "Not ready";
                 if (!taken) return;
                 avatar.Avatar = who.Avatar;
                 avatar.Seat = seat;

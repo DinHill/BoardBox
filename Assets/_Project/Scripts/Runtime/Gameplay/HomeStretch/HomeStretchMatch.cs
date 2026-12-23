@@ -5,8 +5,8 @@ using BaseGame.Rules.HomeStretch;
 
 namespace BaseGame.Gameplay
 {
-    /// <summary>One game of Home Stretch with timers and bots. Seat 0 of the game is you, and the others follow in turn order.</summary>
-    public sealed class HomeStretchMatch : BoardMatch
+    /// <summary>One game of Home Stretch with timers and bots. The seats follow each other in turn order.</summary>
+    public sealed class HomeStretchMatch : BoardMatch<HomeStretchMove>
     {
         private readonly List<int> choices = new List<int>();
 
@@ -39,12 +39,21 @@ namespace BaseGame.Gameplay
             return config;
         }
 
-        /// <summary>Makes a move for a player. False when the rules do not allow it.</summary>
-        public bool Submit(HomeStretchMove move)
+        protected override bool Play(HomeStretchMove move)
         {
             if (!Game.Apply(move)) return false;
             AfterMove();
             return true;
+        }
+
+        protected override bool IsLegal(HomeStretchMove move) => Game.IsLegal(move);
+        protected override int SeatOf(HomeStretchMove move) => move.Seat;
+        protected override int[] Write(HomeStretchMove move) => new[] { move.Seat, (int)move.Action, move.Horse };
+
+        protected override bool TryRead(int[] numbers, out HomeStretchMove move)
+        {
+            move = numbers.Length == 3 ? new HomeStretchMove(numbers[0], (HomeStretchAction)numbers[1], numbers[2]) : default;
+            return numbers.Length == 3;
         }
 
         // One timer for the roll and its move. Every extra roll starts it again.

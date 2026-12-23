@@ -10,8 +10,8 @@ const TALK_CHOICES = [60, 90, 120];
 const BOT_SECONDS = 5;
 /** After the last vote is in, a moment to see that. */
 const ALL_IN_SECONDS = 1.5;
-export const MOST_BOTS = 2;
-const BOTS = [["Bot Pip", "frog"], ["Bot Moss", "turtle"]] as const;
+/** The same ones as in the room (DraftRoom.cs). With two people at the table, up to six play. */
+const BOTS = [["Bot Pip", "frog"], ["Bot Moss", "turtle"], ["Bot Tilly", "duck"], ["Bot Oak", "bear"], ["Bot Fern", "koala"], ["Bot Dot", "penguin"]] as const;
 
 export interface Seat {
   id: string;
@@ -51,11 +51,12 @@ export class Village {
     this.speed = speed;
   }
 
-  /** Seats everyone and deals. Null when there are too few or too many people. */
+  /** Seats everyone and deals. Null when there are too few players, with the bots, or too many people. */
   static begin(people: Omit<Seat, "bot" | "away">[], bots: number, talk: number, speed: number, now: number): Village | null {
-    if (people.length < MOON_PLAYERS.min || people.length > MOON_PLAYERS.max) return null;
+    if (people.length === 0 || people.length > MOON_PLAYERS.max) return null;
     const seats: Seat[] = people.map((person) => ({ ...person, bot: false, away: false }));
-    const wanted = Math.min(Math.max(0, Math.trunc(bots) || 0), MOST_BOTS, MOON_PLAYERS.max - seats.length);
+    const wanted = Math.min(Math.max(0, Math.trunc(bots) || 0), BOTS.length, MOON_PLAYERS.max - seats.length);
+    if (seats.length + wanted < MOON_PLAYERS.min) return null;
     for (const [name, avatar] of BOTS.slice(0, wanted)) seats.push({ id: "bot-" + avatar, secret: "", name, avatar, bot: true, away: false });
     const village = new Village(
       { game: crypto.randomUUID(), voices: null, moon: start(deal(seats.length, random)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },

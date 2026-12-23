@@ -26,6 +26,7 @@ namespace BaseGame.UI
         private readonly RowLayout layout = new RowLayout();
         private readonly Timeline timeline = new Timeline();
         private readonly EffectsLayer effects = new EffectsLayer();
+        // One per place at the table, so not in seat order.
         private readonly List<MarkBadge> badges = new List<MarkBadge>();
         private readonly FiveInARowBoardView board;
         private readonly VisualElement area;
@@ -59,7 +60,10 @@ namespace BaseGame.UI
             }
             queueTitle.text = UiText.NextUp;
             place.clicked += board.Confirm;
-            board.OnPlaced += square => match.Submit(You, square);
+            board.OnPlaced += square =>
+            {
+                if (You >= 0) match.Submit(You, square);
+            };
             board.OnChoice += RefreshChoice;
             whole.clicked += board.ShowWhole;
             whole.style.display = DisplayStyle.None;
@@ -83,10 +87,22 @@ namespace BaseGame.UI
             endTimer = 0f;
             match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
-            WatchTime(match);
+            Follow(match);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].Show(Players[seat], Players[seat].Seat);
             NewSheet();
+            ShowMarks();
             Refresh();
+        }
+
+        // What is on the paper of a game that is running already.
+        private void ShowMarks()
+        {
+            for (int square = 0; square < State.Board.Squares; square++)
+            {
+                if (State.Board[square] != FiveInARowBoard.Empty && square != State.LastSquare) board.ShowMark(square, State.Board[square], 1f);
+            }
+            if (State.LastSquare >= 0) board.ShowMark(State.LastSquare, State.Board[State.LastSquare], 1f);
+            if (State.LineFrom >= 0) board.ShowLine(State.LineFrom, State.LineTo, 1f);
         }
 
         public override void Tick(float deltaTime)
@@ -110,6 +126,10 @@ namespace BaseGame.UI
             if (step != Vector2Int.zero) board.StepChoice(step);
             if (GameInput.ConfirmPressed) board.Confirm();
         }
+
+        public override bool UsesArrows => true;
+
+        public override void AskAgain() => isStale = true;
 
         public override void OnLayoutChanged()
         {
@@ -142,7 +162,7 @@ namespace BaseGame.UI
         private void NewSheet()
         {
             board.Begin(Game.Config.Size, ColourOf(State.Playing[0]), ColourOf(State.Playing[1]));
-            for (int seat = 0; seat < Players.Count; seat++) badges[seat].Show(Game.MarkOf(seat), ColourOf(seat));
+            for (int seat = 0; seat < Players.Count; seat++) badges[PlaceOf(seat)].Show(Game.MarkOf(seat), ColourOf(seat));
             OnLayoutChanged();
         }
 
@@ -214,7 +234,7 @@ namespace BaseGame.UI
             return waiting < 0 ? UiText.TurnOf(Players[Game.Decider].Name) : UiText.QueuePlace(waiting);
         }
 
-        private void ShowResults()
+        protected override void ShowResults()
         {
             var lines = new List<ResultLine>();
             for (int seat = 0; seat < Players.Count; seat++)

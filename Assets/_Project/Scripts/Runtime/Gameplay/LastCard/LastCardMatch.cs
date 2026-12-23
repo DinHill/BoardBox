@@ -5,8 +5,8 @@ using BaseGame.Rules.LastCard;
 
 namespace BaseGame.Gameplay
 {
-    /// <summary>One game of Last Card with timers and bots. Seat 0 of the game is you, and the others follow in turn order.</summary>
-    public sealed class LastCardMatch : BoardMatch
+    /// <summary>One game of Last Card with timers and bots. The seats follow each other in turn order.</summary>
+    public sealed class LastCardMatch : BoardMatch<LastCardMove>
     {
         private float exposedFor;
 
@@ -32,15 +32,49 @@ namespace BaseGame.Gameplay
             return config;
         }
 
-        /// <summary>Makes a move for a player. False when the rules do not allow it.</summary>
-        public bool Submit(LastCardMove move)
+        protected override bool Play(LastCardMove move)
         {
             if (!Game.Apply(move)) return false;
             exposedFor = 0f;
             AfterMove();
-            // Bots never forget to call.
+            if (!IsOnline) CallForBots(Bots);
+            return true;
+        }
+
+        // Bots never forget to call. Online the move itself says who is a bot: somebody can leave at any moment.
+        protected override void AfterMake(int[] numbers) => CallForBots(numbers[7]);
+
+        private void CallForBots(int whoIsBot)
+        {
             int exposed = Game.State.Exposed;
-            if (exposed >= 0 && IsBot(exposed)) Submit(new LastCardMove(exposed, LastCardAction.CallLastCard));
+            if (exposed >= 0 && (whoIsBot >> exposed & 1) != 0) Play(new LastCardMove(exposed, LastCardAction.CallLastCard));
+        }
+
+        // One bit for each seat.
+        private int Bots
+        {
+            get
+            {
+                int bots = 0;
+                for (int seat = 0; seat < Players; seat++) bots |= IsBot(seat) ? 1 << seat : 0;
+                return bots;
+            }
+        }
+
+        protected override bool IsLegal(LastCardMove move) => Game.IsLegal(move);
+        protected override int SeatOf(LastCardMove move) => move.Seat;
+        protected override bool IsClock(LastCardMove move) => move.Action == LastCardAction.NextRound;
+        protected override bool IsReaction(LastCardMove move) => move.Action is LastCardAction.CallLastCard or LastCardAction.Catch or LastCardAction.JumpIn;
+
+        protected override int[] Write(LastCardMove move) =>
+            new[] { move.Seat, (int)move.Action, (int)move.Card.Colour, (int)move.Card.Kind, move.Card.Number, (int)move.Colour, move.Target, Bots };
+
+        protected override bool TryRead(int[] numbers, out LastCardMove move)
+        {
+            move = default;
+            if (numbers.Length != 8 || numbers[5] < 0 || numbers[5] > (int)CardColour.Wild) return false;
+            var card = new PlayingCard((CardColour)numbers[2], (CardKind)numbers[3], numbers[4]);
+            move = new LastCardMove(numbers[0], (LastCardAction)numbers[1], card, (CardColour)numbers[5], numbers[6]);
             return true;
         }
 

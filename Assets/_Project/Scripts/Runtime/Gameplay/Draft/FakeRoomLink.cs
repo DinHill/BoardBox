@@ -30,6 +30,12 @@ namespace BaseGame.Gameplay.Draft
         public event Action<MoonView> OnMoon;
         public event Action<MoonSaid> OnMoonSaid;
         public event Action OnMoonOff;
+        public event Action<RoomSetup> OnSetup;
+        public event Action<RoomTable> OnTable;
+        public event Action<TableMove> OnTableMove;
+        public event Action<string, int, bool> OnTableSeat;
+        public event Action<string> OnTableDriver;
+        public event Action<bool> OnTableOff;
         public event Action<VoiceProblem> OnProblem;
 #pragma warning restore CS0067
 
@@ -39,6 +45,9 @@ namespace BaseGame.Gameplay.Draft
         public IReadOnlyList<RoomPerson> People => Array.Empty<RoomPerson>();
         public string YourId => room.You?.Id ?? string.Empty;
         public bool IsLocked => room.IsLocked;
+
+        /// <summary>Always false: there is nobody to show the room to.</summary>
+        public bool IsSettled => false;
         public VoiceState State { get; private set; }
         public bool IsMuted { get; private set; }
         public bool NeedsTap => false;
@@ -71,6 +80,13 @@ namespace BaseGame.Gameplay.Draft
         public void PickInMoon(int target) { }
         public void WantMoonVote() { }
         public void SayInMoon(MoonLine line, int about) { }
+
+        // Nobody to play with.
+        public void SendSetup(RoomSetup setup) { }
+        public void StartTable(RoomSetup setup, string build) { }
+        public void StopTable() { }
+        public void SendMove(string table, int at, bool isOwn, string move) { }
+        public void FinishTable(string table, int moves) { }
 
         public void Join(bool muted) => SetVoice(VoiceState.On, muted);
         public void Leave() => SetVoice(VoiceState.Off, false);

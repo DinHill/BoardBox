@@ -88,8 +88,15 @@ namespace BaseGame.UI
             if (veil.panel?.focusController.focusedElement is VisualElement focused
                 && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null)) return;
             Button first = primary.style.display == DisplayStyle.None ? content.Q<Button>() ?? secondary : primary;
-            first.Focus();
+            // A button takes the focus only once it is on the screen, which is a moment later.
+            focusing?.Pause();
+            focusing = first.schedule.Execute(() =>
+            {
+                if (IsOpen) first.Focus();
+            }).Every(16).Until(() => !IsOpen || veil.panel == null || veil.panel.focusController.focusedElement is VisualElement now && veil.Contains(now));
         }
+
+        private IVisualElementScheduledItem focusing;
 
         private bool IsTooSoon => Time.unscaledTime - openedAt < TooSoon;
 

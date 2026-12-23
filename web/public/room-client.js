@@ -30,6 +30,8 @@
       this.voice = new Voice(this);
       addEventListener("online", () => this.wake());
       document.addEventListener("visibilitychange", () => {
+        // The game stands still in the background, so another player's device looks after the bots.
+        this.send({ t: "awake", on: !document.hidden });
         if (!document.hidden) this.wake();
       });
     }
@@ -88,6 +90,7 @@
         remember(this.memory, { id: message.id, secret: message.secret });
         this.onEvent({ t: "status", state: "open", reason: 0 });
         this.onEvent(message);
+        if (document.hidden) this.send({ t: "awake", on: false });
         this.voice.back();
       } else if (message.t.startsWith("voice-")) {
         this.voice.receive(message);

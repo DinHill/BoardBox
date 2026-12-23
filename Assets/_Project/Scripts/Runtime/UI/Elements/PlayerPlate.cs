@@ -88,10 +88,13 @@ namespace BaseGame.UI
         {
             avatar.Avatar = player.Avatar;
             avatar.Seat = colour;
-            shownName = player.IsYou ? "You" : player.Name;
+            shownName = player.IsYou ? UiText.You : player.Name;
             playerName.text = tapText ?? shownName;
             say.RemoveFromClassList("plate__say--open");
         }
+
+        /// <summary>The player left, and a bot plays for them.</summary>
+        public void SetAway(bool isAway) => EnableInClassList("plate--away", isAway);
 
         /// <summary>The portrait's width and height.</summary>
         public void SetAvatarSize(float size)

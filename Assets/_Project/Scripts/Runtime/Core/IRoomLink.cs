@@ -113,6 +113,42 @@ namespace BaseGame.Core
         void WantMoonVote();
         void SayInMoon(MoonLine line, int about);
 
+        /// <summary>The host picked another game, setting or seat.</summary>
+        event Action<RoomSetup> OnSetup;
+
+        /// <summary>A game starts for everyone, or one was already running when you came in or came back.</summary>
+        event Action<RoomTable> OnTable;
+        event Action<TableMove> OnTableMove;
+
+        /// <summary>Raised with a table's ID, a seat, and whether its player is gone now.</summary>
+        event Action<string, int, bool> OnTableSeat;
+
+        /// <summary>Raised with the ID of the player whose device moves the bots and the clock from now on.</summary>
+        event Action<string> OnTableDriver;
+
+        /// <summary>No such game is running. True when the host ended it.</summary>
+        event Action<bool> OnTableOff;
+
+        /// <summary>True once the server has told what the room looks like, so the host may change it.</summary>
+        bool IsSettled { get; }
+
+        /// <summary>Host only: shows everyone what you picked.</summary>
+        void SendSetup(RoomSetup setup);
+
+        /// <summary>Host only: starts a game for everyone in the room.</summary>
+        /// <param name="build">Your version of the game.</param>
+        void StartTable(RoomSetup setup, string build);
+
+        /// <summary>Host only: ends the game for everyone.</summary>
+        void StopTable();
+
+        /// <param name="at">How many moves this device has seen.</param>
+        /// <param name="isOwn">The player made it, so it counts even when another move came first.</param>
+        void SendMove(string table, int at, bool isOwn, string move);
+
+        /// <summary>Tells the server that the game is over after this many moves.</summary>
+        void FinishTable(string table, int moves);
+
         /// <summary>Handles what arrived since the last frame.</summary>
         void Tick(float deltaTime);
     }

@@ -150,6 +150,9 @@
 .switch__knob { position: absolute; left: 4px; top: 4px; width: 28px; height: 28px; border-radius: 14px; background-color: var(--ink); transition: translate 120ms; }
 .switch--on { background-color: var(--gold); }
 .switch--on > .switch__knob { translate: 32px 0; }
+/* Settings somebody else decides: easy to read, but clearly not buttons. */
+.segmented.unity-disabled, .segmented__pill.unity-disabled, .switch__knob.unity-disabled { opacity: 1; }
+.switch.unity-disabled { opacity: 0.7; }
 
 .code-input { flex-direction: row; }
 .code-input__box {

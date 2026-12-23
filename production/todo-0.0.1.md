@@ -93,7 +93,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [ ] Owner plays the three new games
 - [ ] Full Moon with 5 to 8 real people, with voice
 - [ ] Balance sheet tabs for the three games
-- [ ] Five in a Row and Short Fuse played online, once section 5 is in
+- [x] Five in a Row and Short Fuse played online (2026-12-23, see section 5)
 - [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
 - [ ] Sounds for all three
 - [ ] Names, and for Short Fuse patents, checked by a lawyer before the launch
@@ -118,13 +118,17 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 
 ## 5. Rooms
 - [ ] Landing page: Create room, Join with code; name screen with a random nickname and the 24 avatars
-- [ ] RoomService and NetService: create (Sessions with Relay over `wss`), join by code and by link (`/r/CODE`)
-- [ ] Room code spike: check the session join code against the code rules; else our own code as a session property
-- [ ] Room screen: seats, ready ticks, host start, kick, lock, turn speed, game picker (Coming soon), spectators
-- [ ] Dropped players: seat held 120 s, refresh back into the seat, newest tab wins, resume after background
-- [ ] Host migration spike (with Five in a Row): backup, new host, new Relay allocation, reconnect, restore;
-      decision recorded in `production/qa/`
-- [ ] Multiplayer Play Mode set up for 2 to 4 players in the Editor
+- [x] All five other games with friends, through our own room server instead of Netcode and Relay (owner, 2026-12-23: "make sure all
+      games are playable with my friend too"). Tests: `web/test/table.test.mjs`, `OnlineTableTests` (several devices, slow messages, sleeping
+      host, leaving and coming back)
+- [x] First step after loading, once per device: avatar, name and birth year together, then the games or the friend's room (owner, 2026-12-23)
+- [x] Full Moon from 2 people, with bots up to 5 players or more
+- [x] The host's game, settings, bots and seats show for everyone; only the host changes them and starts
+- [ ] Owner plays every game with a friend over the internet, on the live site
+- [x] Room screen: seats, host start, kick, lock, turn speed, game picker, people who only watch
+- [x] Dropped players: a bot plays after 8 s, refresh back into the seat, newest tab wins, resume after background
+- [x] The host leaves or hides the page: the next player's device looks after bots and timers, and the room has a new host
+- [ ] Decide: remove the Netcode, Multiplayer Services and Authentication packages, which nothing uses now (smaller download)
 - [ ] Every message in the Rooms and social error table
 
 ## 6. Chat and safety
@@ -141,8 +145,9 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
       (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
 - [~] GitHub Actions (owner, 2026-12-23: no uploads by hand): `.github/workflows/build-and-deploy.yml` runs the tests, the web build and the
-      deploy; `main` to `boardbox`, `version/*` to `boardbox-preview`. First full run passed (tests, web build, preview deploy and site check, 2026-12-23).
+      deploy, on a push to `main` only, to the one Worker `boardbox` (owner, 2026-12-23). First full run passed (tests, web build, preview deploy and site check, 2026-12-23).
       Not yet: `main` to the live site
+- [ ] Owner: delete the old Worker `boardbox-preview` once `boardbox` is online
 - [ ] Owner: disconnect Cloudflare's own GitHub build from the Worker `boardbox`, (secrets are in; list in `web/README.md`)
 - [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;
       passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
@@ -153,10 +158,10 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 
 ## 8. Close 0.0.1 (done when)
 - [ ] The owner approved the UI draft in Unity
-- [ ] The preview address loads on iPhone Safari, Android Chrome and desktop browsers within the loading budget
+- [ ] The live address loads on iPhone Safari, Android Chrome and desktop browsers within the loading budget
 - [ ] Two phones and a PC join one room (link and code), chat and talk
-- [ ] Refresh returns to the seat; a second tab takes the seat over
-- [ ] Host leaves an online game of Five in a Row and the room carries on (or returns cleanly, per the spike decision)
+- [x] Refresh returns to the seat; a second tab takes the seat over
+- [x] Host leaves an online game and the room carries on
 - [ ] Under-13 answer hides the text box and voice button
 - [ ] First download and iPhone memory measured and within budget
 - [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;

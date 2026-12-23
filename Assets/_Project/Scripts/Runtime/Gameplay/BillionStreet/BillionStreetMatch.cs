@@ -10,7 +10,7 @@ namespace BaseGame.Gameplay
     /// One game of Billion Street with timers and bots. One timer covers a whole turn, then the player's time
     /// reserve is used. Somebody who has to decide outside their own turn gets a timer of their own.
     /// </summary>
-    public sealed class BillionStreetMatch : BoardMatch
+    public sealed class BillionStreetMatch : BoardMatch<BillionStreetMove>
     {
         private const float QuickPace = 0.4f;
 
@@ -68,8 +68,21 @@ namespace BaseGame.Gameplay
         /// <summary>Counts real time for the time cap, also while the table shows a motion.</summary>
         public void CountTime(float seconds) => clock += seconds;
 
-        /// <summary>Makes a move for a player. False when the rules do not allow it.</summary>
-        public bool Submit(BillionStreetMove move)
+        protected override bool IsLegal(BillionStreetMove move) => Game.IsLegal(move);
+        protected override int SeatOf(BillionStreetMove move) => move.Seat;
+        protected override bool IsClock(BillionStreetMove move) => move.Action is StreetAction.TimeUp or StreetAction.CloseAuction;
+        protected override bool IsReaction(BillionStreetMove move) => move.Action is StreetAction.TimeUp or StreetAction.Bid;
+
+        // Nobody can offer a trade yet, so a trade has no numbers.
+        protected override int[] Write(BillionStreetMove move) => new[] { move.Seat, (int)move.Action, move.Value };
+
+        protected override bool TryRead(int[] numbers, out BillionStreetMove move)
+        {
+            move = numbers.Length == 3 ? new BillionStreetMove(numbers[0], (StreetAction)numbers[1], numbers[2]) : default;
+            return numbers.Length == 3;
+        }
+
+        protected override bool Play(BillionStreetMove move)
         {
             bool wasAside = IsAside;
             int turn = Game.State.TurnNumber;

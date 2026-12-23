@@ -36,6 +36,9 @@ namespace BaseGame.UI
         private readonly VisualElement hero;
         private readonly AvatarView heroAvatar;
         private readonly ConfettiView confetti;
+        private readonly Button rematch;
+        private readonly Button change;
+        private readonly Label note;
 
         public ResultsScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -45,8 +48,12 @@ namespace BaseGame.UI
             heroAvatar = root.Q<AvatarView>("hero-avatar");
             confetti = root.Q<ConfettiView>();
             root.Q<Button>("leave").clicked += ui.AskLeave;
-            root.Q<Button>("change").clicked += ui.ChangeGame;
-            root.Q<Button>("rematch").clicked += () => ui.StartGame();
+            change = root.Q<Button>("change");
+            change.clicked += ui.ChangeGame;
+            note = root.Q<Label>("note");
+            rematch = root.Q<Button>("rematch");
+            rematch.clicked += () => ui.StartGame();
+            ui.Room.OnChanged += ShowNext;
         }
 
         public override bool HasTopBar => true;
@@ -54,10 +61,23 @@ namespace BaseGame.UI
         // The winner pops up first, then the places, one after the other.
         public override void OnShow()
         {
+            ShowNext();
             confetti.Play();
             if (UiMotion.Reduced) return;
             Enter(hero, "results__hero--entering", HeroMs);
             for (int i = 0; i < places.childCount; i++) Enter(places[i], "place--entering", FirstRowMs + i * NextRowMs);
+        }
+
+        // Only the host starts the next game. Everybody else reads who they are waiting for.
+        private void ShowNext()
+        {
+            bool isHost = Ui.Room.You.IsHost;
+            string reason = Ui.WhyNoStart();
+            change.text = isHost ? UiText.ChangeGame : UiText.BackToRoom;
+            rematch.style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
+            rematch.EnableInClassList("btn--off", reason.Length > 0);
+            note.text = reason;
+            note.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static void Enter(VisualElement element, string from, int delay)

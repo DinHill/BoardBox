@@ -1,17 +1,21 @@
 using System.Collections.Generic;
 using System.Text;
+using BaseGame.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>Nickname and avatar, then into the room.</summary>
+    /// <summary>Nickname, avatar and year of birth: the first thing a new player sees. Later only the nickname and avatar, to change them.</summary>
     public sealed class NameScreen : UiScreen
     {
         private const int MinLength = 2;
 
         private readonly TextField nickname;
         private readonly AvatarView preview;
+        private readonly VisualElement ageField;
+        private readonly TextField year;
+        private readonly Button back;
         private readonly Button join;
         private readonly List<Button> choices = new List<Button>();
         private int avatar;
@@ -21,6 +25,11 @@ namespace BaseGame.UI
             nickname = root.Q<TextField>("nickname");
             preview = root.Q<AvatarView>("preview");
             join = root.Q<Button>("join");
+            back = root.Q<Button>("back");
+            ageField = root.Q("age");
+            year = root.Q<TextField>("year");
+            year.keyboardType = TouchScreenKeyboardType.NumberPad;
+            year.textEdition.placeholder = UiText.YearExample;
             preview.Seat = 0;
 
             VisualElement grid = root.Q("avatars");
@@ -44,12 +53,16 @@ namespace BaseGame.UI
                 if (clean != change.newValue) nickname.SetValueWithoutNotify(clean);
                 RefreshJoin();
             });
-            nickname.RegisterCallback<KeyDownEvent>(key =>
+            year.RegisterValueChangedCallback(change =>
             {
-                if (key.keyCode is KeyCode.Return or KeyCode.KeypadEnter) Join();
-            }, TrickleDown.TrickleDown);
+                string digits = Digits(change.newValue);
+                if (digits != change.newValue) year.SetValueWithoutNotify(digits);
+                RefreshJoin();
+            });
+            nickname.RegisterCallback<KeyDownEvent>(JoinOnEnter, TrickleDown.TrickleDown);
+            year.RegisterCallback<KeyDownEvent>(JoinOnEnter, TrickleDown.TrickleDown);
             root.Q<Button>("random").clicked += Randomize;
-            root.Q<Button>("back").clicked += () => ui.Show(ScreenId.Home);
+            back.clicked += () => ui.Show(ScreenId.Home);
             join.clicked += Join;
             Randomize();
         }
@@ -63,7 +76,11 @@ namespace BaseGame.UI
                 if (known >= 0) Pick(known);
                 nickname.value = Ui.Profile.Name;
             }
-            join.text = Ui.IsChangingProfile ? UiText.SaveProfile : UiText.JoinRoom;
+            // A new player has nowhere to go back to, and is asked for the year once.
+            back.style.visibility = Ui.IsNewHere ? Visibility.Hidden : Visibility.Visible;
+            ageField.style.display = AsksAge ? DisplayStyle.Flex : DisplayStyle.None;
+            year.SetValueWithoutNotify(string.Empty);
+            join.text = Ui.IsRoomWaiting ? UiText.JoinRoom : Ui.IsNewHere ? UiText.Continue : UiText.SaveProfile;
             RefreshJoin();
         }
 
@@ -80,18 +97,43 @@ namespace BaseGame.UI
             RefreshJoin();
         }
 
-        private void Join()
+        private static bool AsksAge => AgeAnswer.Current == AgeGroup.NotAsked;
+
+        private bool IsReady(out int birthYear)
         {
-            if (Nickname.Length >= MinLength) Ui.UseProfile(Nickname, Avatar);
+            birthYear = 0;
+            return Nickname.Length >= MinLength && (!AsksAge || AgeAnswer.IsYear(year.value, System.DateTime.Now.Year, out birthYear));
         }
 
-        private void RefreshJoin() => join.SetEnabled(Nickname.Length >= MinLength);
+        private void JoinOnEnter(KeyDownEvent key)
+        {
+            if (key.keyCode is KeyCode.Return or KeyCode.KeypadEnter) Join();
+        }
+
+        private void Join()
+        {
+            if (!IsReady(out int birthYear)) return;
+            if (AsksAge) Ui.UseBirthYear(birthYear);
+            Ui.UseProfile(Nickname, Avatar);
+        }
+
+        private void RefreshJoin() => join.SetEnabled(IsReady(out _));
 
         private void Pick(int index)
         {
             avatar = index;
             preview.Avatar = UiText.Avatars[index];
             for (int i = 0; i < choices.Count; i++) choices[i].EnableInClassList("avatar-choice--on", i == index);
+        }
+
+        private static string Digits(string typed)
+        {
+            var digits = new StringBuilder(typed.Length);
+            foreach (char c in typed)
+            {
+                if (c is >= '0' and <= '9') digits.Append(c);
+            }
+            return digits.ToString();
         }
 
         // Letters (with Vietnamese accents), numbers and spaces only.

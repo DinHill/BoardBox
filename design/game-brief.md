@@ -1,10 +1,9 @@
 # Game Brief: Board Box
 
-> Status: in production (2026-12-23). All six games are playable against bots, and Full Moon also
-> with other people through the room server. Chat and voice work on one PC;
-> nothing is tried yet on phones or on the real Cloudflare service. Next: the first deploy and phone tests, then online
-> rooms for the other five. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.12, nine
+> Status: in production (2026-12-23). All six games are playable against bots and with friends
+> through the room server, from 2 people. Nothing is tried yet on real phones, and voice not on the
+> real Cloudflare service. Next: a test with friends over the internet, phone tests, then the live site. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.14, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -47,7 +46,7 @@ Built 2026-12-23, all three, with these details added on the way:
   starts (X) won all 200 test games between Hard bots, so strong players will want the Swap2 opening rule later.
 - **Short Fuse:** the No Way window is 3 s at every turn speed. "Ghosts send cards" is a room option (on).
 - **Full Moon:** talk and vote end early once everyone is done; the night never does, so nobody can tell who is awake. After a vote
-  everyone sees who voted for whom. With other people the server runs it and needs 5 real people (at most 2 bots); alone, you
+  everyone sees who voted for whom. With friends the server runs it, from 2 people with bots up to 5 players or more (owner, 2026-12-23); alone, you
   practise against bots on your own device. The seer taps twice, because the answer is final. By night nobody sees who joins or
   mutes voice, and the chat says who can read you.
 
@@ -63,16 +62,16 @@ components, layouts and motion are in the doc's Style guide tab.
 ## Rooms
 
 6-character codes (`ABC-234`, no look-alike letters), links `/r/CODE`, nickname and avatar only (remembered on the
-device, with Forget me), bots in empty seats and in place of dropped players (seat held 120 s), host migration,
+device, with Forget me), bots in empty seats and in place of dropped players (a bot plays after a few seconds), a game that goes on when the host leaves,
 rematch in the same room. The device remembers the nickname, avatar and settings (built 2026-12-23): the name question comes
-once. Turn speeds Relaxed / Normal / Fast / Off.
+once, together with the birth year, as the first thing after loading (owner, 2026-12-23). Turn speeds Relaxed / Normal / Fast / Off.
 
 ## Chat, voice and safety
 
 Board Box's own system. A room server on Cloudflare (one Durable Object per room) carries text and quick chat, applies
 the profanity filter, and lets players into one opt-in group voice call per room. Our own browser code runs the call
 and Cloudflare Realtime forwards the audio. Self-hosted LiveKit is the fallback if iPhone tests fail. A
-birth-year question before voice or free text; under 13 gets quick chat only. The year is typed, used once and never saved.
+birth-year question in the first step, with the name and avatar; under 13 gets quick chat only. The year is typed, used once and never saved.
 
 At the table the game comes first: chat is closed until a player opens it, and what people say shows as a bubble next to their
 name for 3 to 7 seconds. Reactions, voice and leaving voice are one tap in the top bar.
@@ -80,14 +79,14 @@ name for 3 to 7 seconds. Reactions, voice and leaving voice are one tap in the t
 ## Platform and tech
 
 - **Web only**, any window shape, phones upright included, one build for phone and desktop browsers, 2D, English (font with Vietnamese letters).
-- Unity 6.6, WebGL 2. Netcode for GameObjects 2.14 custom messages (the room host's tab runs the rules), Multiplayer
-  Services 2.6 sessions over Relay with secure WebSockets, anonymous Unity Authentication (one per tab).
+- Unity 6.6, WebGL 2. Games with friends run through our own room server (2026-12-23), not through Netcode and Relay as first planned:
+  every device plays the same game from the same seed, and the server puts the moves in one order. The packages are still installed.
 - Pure rules engines in a `BaseGame.Rules` assembly with no Unity references, covered by EditMode tests.
 - **Own website on Cloudflare Workers** (static assets plus the room server for chat and voice), on its
   free address until a domain is bought. GitHub Actions:
-  test, build, deploy; version branches get preview addresses.
+  test, build, deploy, on a push to `main` only.
 - Budgets: under 20 MB first download, under 300 MB memory on an iPhone, game traffic under 1.2 KB per second per
-  player on average (Unity Relay's free allowance). Voice stops itself at 90% of Cloudflare's free 1,000 GB a month.
+  player on average (first set for Unity Relay's free allowance). Voice stops itself at 90% of Cloudflare's free 1,000 GB a month.
 - Web build: **Tools > BaseGame > Build Web** or `commands.build` in `project.yaml`, to `Builds/Web`.
 
 ## Pillars
@@ -113,11 +112,11 @@ Estimated length with 4 people: a Last Card round 5 minutes, Home Stretch 42 (In
 Billion Street 18 (Quick) or 23 (Classic). Suggested to the owner, not changed: 2 horses by default in 3-player Vietnamese
 games (with 4, the seats win 41%, 34% and 25%), and stopping a Last Card round at 250 turns instead of 400.
 
-1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice and all six games against bots (built), then rooms by
-   code or link with Five in a Row as the first online game, host migration spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2 Last Card:** online, the first complete game on the live website, with Play now against bots.
-3. **0.0.3 Home Stretch:** online, both rule sets.
-4. **0.0.4 Billion Street:** online, with a balance pass from bot games.
+1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice, all six games against bots and with friends
+   (built), then phone tests and the live site. Checklist: `production/todo-0.0.1.md`.
+2. **0.0.2 Last Card:** complete on the live website: sounds, roll history, a test with real players.
+3. **0.0.3 Home Stretch:** the same, both rule sets.
+4. **0.0.4 Billion Street:** the same, with trades, auctions and a balance pass.
 5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.
-6. **0.2 Short Fuse:** online, after the launch (playable against bots since 0.0.1).
+6. **0.2 Short Fuse:** complete, after the launch (playable since 0.0.1).
 7. **0.3 Full Moon:** a test with 5 to 8 real people, voice included (built in 0.0.1).

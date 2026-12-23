@@ -87,6 +87,7 @@ namespace BaseGame.UI
         private int lean;
         private int pointed = -1;
         private int selected = -1;
+        private readonly List<FuseCard> noCards = new List<FuseCard>();
         private bool isAiming;
         private int shownCards;
         private CardSpot from;
@@ -163,7 +164,9 @@ namespace BaseGame.UI
 
         private ShortFuseGame Game => match.Game;
         private ShortFuseState State => match.Game.State;
-        private List<FuseCard> Hand => State.Hands[You];
+        
+        // Whoever only watches sees nobody's cards.
+        private List<FuseCard> Hand => You >= 0 ? State.Hands[You] : noCards;
 
         /// <summary>Cards are being dealt, or a Firecracker lies open: nobody can do anything.</summary>
         private bool IsShowing => needsDeal || dealLeft > 0f || stageEnds != null;
@@ -175,10 +178,10 @@ namespace BaseGame.UI
         public override void Begin(DraftRoom room, ulong seed)
         {
             List<bool> bots = TakeSeats(room);
-            for (int place = 0; place < Players.Count; place++)
+            for (int seat = 0; seat < Players.Count; seat++)
             {
-                Plates[place].Show(Players[place], Players[place].Seat);
-                Plates[place].RemoveFromClassList("plate--out");
+                Plates[seat].Show(Players[seat], Players[seat].Seat);
+                Plates[seat].RemoveFromClassList("plate--out");
             }
             flights.Stop();
             effects.Stop();
@@ -192,12 +195,14 @@ namespace BaseGame.UI
             pointed = -1;
             match = new ShortFuseMatch(ShortFuseMatch.ConfigFor(Ui.ShortFuseRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
-            WatchTime(match);
+            Follow(match);
             needsDeal = true;
             layoutFrames = 0;
             dealLeft = 0f;
             Array.Clear(arriving, 0, arriving.Length);
             pileTop.parent.style.visibility = pileUnder.style.visibility = Visibility.Hidden;
+            // Not empty when you come into a game that is running.
+            if (State.Discard.Count > 0) Lay(State.Discard[State.Discard.Count - 1], 0f, 0f);
             rope.Rest();
             Refresh();
             OnLayoutChanged();
@@ -241,6 +246,12 @@ namespace BaseGame.UI
             if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
         }
 
+        public override void AskAgain()
+        {
+            asked = Question.None;
+            if (match != null) Ask();
+        }
+
         public override void OnLayoutChanged()
         {
             Vector2 size = SizeOf(area);
@@ -261,12 +272,13 @@ namespace BaseGame.UI
             actions.EnableInClassList("table__actions--row", layout.IsUpright);
             Place(leftProp, layout.LeftProp);
             Place(rightProp, layout.RightProp);
-            Plates[0].SetAvatarSize(layout.YourAvatar);
+            Plates[Near].SetAvatarSize(layout.YourAvatar);
             for (int i = 0; i < layout.OpponentCount; i++)
             {
-                Place(Plates[i + 1], layout.Opponents[i]);
-                Plates[i + 1].SetAvatarSize(layout.Avatar);
-                Plates[i + 1].EnableInClassList("plate--tight", layout.Opponents[i].width < TightPlate);
+                PlayerPlate plate = Plates[SeatAt(i + 1)];
+                Place(plate, layout.Opponents[i]);
+                plate.SetAvatarSize(layout.Avatar);
+                plate.EnableInClassList("plate--tight", layout.Opponents[i].width < TightPlate);
             }
             Vector2 middle = layout.Direction.center;
             shout.style.left = middle.x;
@@ -303,7 +315,7 @@ namespace BaseGame.UI
                 for (int i = 0; seat != You && i < State.Hands[seat].Count; i++)
                 {
                     arriving[seat]++;
-                    flights.Fly(deckSpot, PlateSpot(seat), null, false, DealStart + (i * players + seat) * DealStep, () => Arrive(receiver));
+                    flights.Fly(deckSpot, PlateSpot(seat), null, false, DealStart + (i * players + PlaceOf(seat)) * DealStep, () => Arrive(receiver));
                 }
             }
             dealLeft = UiMotion.Reduced ? 0f : DealStart + most * players * DealStep + DealEnd;
@@ -474,8 +486,9 @@ namespace BaseGame.UI
             if (isAiming || CanVote)
             {
                 int nth = 0;
-                for (int seat = 1; seat < Players.Count; seat++)
+                for (int place = 1; place < Players.Count; place++)
                 {
+                    int seat = SeatAt(place);
                     if (isAiming ? !Game.CanTarget(You, seat) : Game.IsOut(seat)) continue;
                     if (!GameInput.ChoicePressed(nth++, false)) continue;
                     if (isAiming) Aim(seat);
@@ -818,7 +831,7 @@ namespace BaseGame.UI
             deck.style.rotate = new Rotate(Mathf.Sin(left * Mathf.PI * 8f) * 7f * left);
         }
 
-        private void ShowResults()
+        protected override void ShowResults()
         {
             var lines = new List<ResultLine>();
             for (int seat = 0; seat < Players.Count; seat++)
@@ -856,19 +869,18 @@ namespace BaseGame.UI
             deckCount.text = State.Deck.Count.ToString();
             stack.Count = State.Deck.Count;
             firecrackers.text = Mathf.Max(0, Game.Firecrackers).ToString();
-            bool isOut = Game.IsOut(You);
+            bool isOut = You < 0 || Game.IsOut(You);
             draw.style.display = isOut ? DisplayStyle.None : DisplayStyle.Flex;
             draw.EnableInClassList("btn--off", !IsYourTurn);
             // It keeps its place while it is hidden: Draw must not slide under a finger that taps twice.
             noWay.style.visibility = CanSayNoWay ? Visibility.Visible : Visibility.Hidden;
-            for (int place = 0; place < Players.Count; place++)
+            for (int i = 0; i < Players.Count; i++)
             {
-                int seat = place;
+                int seat = i;
                 ShowCount(seat);
-                if (seat == You) continue;
-                if (isAiming && Game.CanTarget(You, seat)) Plates[place].SetTap(Players[seat].Name, () => Aim(seat));
-                else if (CanVote && !Game.IsOut(seat)) Plates[place].SetTap(Players[seat].Name, () => Vote(seat));
-                else Plates[place].SetTap(null, null);
+                if (isAiming && Game.CanTarget(You, seat)) Plates[seat].SetTap(Players[seat].Name, () => Aim(seat));
+                else if (CanVote && !Game.IsOut(seat)) Plates[seat].SetTap(Players[seat].Name, () => Vote(seat));
+                else Plates[seat].SetTap(null, null);
             }
             hand.Show(needsDeal ? Array.Empty<FuseCard>() : (IReadOnlyList<FuseCard>)Hand, CanUse);
             ShowTip();

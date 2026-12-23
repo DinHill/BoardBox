@@ -18,13 +18,12 @@ The names, cards and boards are our own.
 
 ## Status
 
-In development, version 0.0.1. Not online yet: the first deploy is the next step.
+In development, version 0.0.1. Online play is ready for its first test over the internet, once this version is on `main`.
 
 | Part | State |
 |---|---|
 | All six games against bots | Working, with animations and turn timers. No sounds yet |
-| Full Moon with other people | Working through the room server. Tried with simulated players, not yet with real ones |
-| The other five games with other people | Not built yet: friends can share the room, chat and talk, but each plays against bots |
+| All six games with friends | Working through the room server, from 2 people, with bots in the empty seats. Tried between two browsers on one PC, not yet by real players over the internet |
 | Billion Street trades and auctions | The rules are built and tested; the screens are not |
 | Rooms, text chat, quick chat, emotes | Working on one PC |
 | Group voice | Working on one PC in Chrome. Not tried on phones or on the real Cloudflare service |
@@ -35,11 +34,13 @@ What comes next is in the [task list](production/todo-0.0.1.md), and what change
 
 ## Features
 
-- **Bots** fill empty seats and take over for a player who drops out of Full Moon. **Play now** starts Last Card at once.
+- **Play together:** the host picks the game, the settings and the bots, and everyone in the room sees them and starts at the same
+  time. Whoever refreshes the page or loses the connection comes back to their seat, and people who come late can watch.
+- **Bots** fill empty seats and take over for a player who drops out, until they are back. **Play now** starts Last Card at once.
 - **Chat and voice** are our own: text, quick phrases, emotes and a group call, with mute, volume per player and push to talk.
   At the table chat stays closed: what people say pops up next to their name, and reactions are one tap away.
   An English and Vietnamese word filter and a rate limit keep it friendly.
-- **Child safety:** the birth year is asked once before free chat or voice, and never saved or sent. Under 13 gets quick
+- **Child safety:** the birth year is asked once, with the name and avatar before the first game, and never saved or sent. Under 13 gets quick
   phrases and emotes only.
 - **Secret roles stay secret:** Full Moon runs on the server, which sends each player only what they may know. By night only the
   wolves hear and read each other.
@@ -69,8 +70,11 @@ browser (Unity WebGL) ── WebSocket ──> room server, one per room ── 
   play thousands of games quickly. One bootstrapper starts and updates every system in order. Numbers live in ScriptableObjects.
 - **Room server:** one Cloudflare Worker in TypeScript serves the website and runs each room as a Durable Object: who is here,
   chat, kick and lock, voice setup, and the whole game of Full Moon.
+- **Games with friends:** every browser plays the same game with the same shuffled cards and dice, and the room server puts
+  all moves in one order. One player's browser moves the bots and the clock, and another takes over when that page goes to the background.
+  The server knows no rules except Full Moon's. The other side of that: in Last Card and Short Fuse, somebody with programming tools could look up the
+  other hands in their own browser. The roles in Full Moon never leave the server.
 - **Voice:** the browser sends its voice once over WebRTC, and Cloudflare Realtime forwards it to the others.
-- **Planned for the other games:** Unity Multiplayer Services rooms over Relay, with the host's browser running the rules.
 
 | Folder | What is in it |
 |---|---|
@@ -116,8 +120,8 @@ Full Moon's rules exist twice, in C# and TypeScript, and both run the same test 
 
 ## Deployment
 
-GitHub Actions does it all: a push runs the tests, builds the game with Unity, puts it on Cloudflare and checks the site. `main` goes to
-the live site and `version/...` branches to a preview site. The secrets it needs are listed in
+GitHub Actions does it all: a push to `main` runs the tests, builds the game with Unity, puts it on Cloudflare and checks the site.
+A push to any other branch does nothing. The secrets it needs are listed in
 [web/README.md](web/README.md#deploy-with-github-actions).
 
 ## Documents

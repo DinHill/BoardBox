@@ -51,8 +51,7 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
   and all votes are listed
 - Complete README with pictures of the six games, and `npm run check-site` in `web/`: after a deploy it checks every game file, the room
   links, and that two people can meet and chat
-- GitHub Actions pipeline: every push runs all tests, builds the game and deploys it, `main` to the live site and `version/...` branches to a
-  preview site, then checks the site
+- GitHub Actions pipeline: every push to `main` runs all tests, builds the game, deploys it and checks the site. Other branches start nothing
 - Five in a Row: the board no longer zooms when a click brushes the wheel (Ctrl or Command and the wheel zooms), **Whole board** brings
   a zoomed board back, a quick double tap places the mark even when the finger slips to the next square, and a click made while the
   other player's mark is still being drawn counts
@@ -61,8 +60,17 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - A reactions button with every emote and phrase, one tap to send, when other people are in the room
 - Voice: the button says Join voice, Mic on or Muted, a green ring shows that others hear you, a number shows how many are talking, and a
   red button leaves. An empty chat explains itself and has an Invite button
-- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
-  so far; the other five games follow with the rooms
+- **All six games can be played with friends**, from two people, with bots in the empty seats. Everyone in the room sees the host's game,
+  settings, bots and seats, and the game starts for all at the same time. Refreshing the page or losing the connection brings you back to
+  your seat, a bot plays for somebody who left, late guests can watch, and the game goes on when the host leaves
+- Full Moon starts with 2 people and 3 bots; before, it needed 5 people
+- The host can end a game for everyone from Leave, and a game against bots has a way back to the room. When the first friend arrives while you
+  play against bots, the game offers to go back and start together
+- The first thing after loading is who you are: avatar, name and birth year in one step, once per device. After that the game never
+  stops to ask, also not for chat or voice
+- Fixed: Enter and the number keys answer the questions at the table again, and in Five in a Row the arrows and Enter place your mark
+  instead of opening Leave
+- Not tested yet: real phones, Safari, Firefox and the real Cloudflare voice service
 
 # Template history (BaseGameUnity)
 

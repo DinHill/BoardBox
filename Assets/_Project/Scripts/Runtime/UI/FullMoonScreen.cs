@@ -454,7 +454,7 @@ namespace BaseGame.UI
             }
         }
 
-        private void ShowResults()
+        protected override void ShowResults()
         {
             var results = new List<ResultLine>();
             for (int seat = 0; seat < View.players.Length; seat++)

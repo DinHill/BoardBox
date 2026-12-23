@@ -32,6 +32,12 @@ namespace BaseGame.Core.Online
         public event Action<MoonView> OnMoon;
         public event Action<MoonSaid> OnMoonSaid;
         public event Action OnMoonOff;
+        public event Action<RoomSetup> OnSetup;
+        public event Action<RoomTable> OnTable;
+        public event Action<TableMove> OnTableMove;
+        public event Action<string, int, bool> OnTableSeat;
+        public event Action<string> OnTableDriver;
+        public event Action<bool> OnTableOff;
 
         /// <summary>Voice, microphone and sound news from the browser, for <see cref="WebVoice"/>.</summary>
         internal event Action<RoomEvent> OnVoiceEvent;
@@ -40,6 +46,7 @@ namespace BaseGame.Core.Online
         public IReadOnlyList<RoomPerson> People => people;
         public string YourId { get; private set; } = string.Empty;
         public bool IsLocked { get; private set; }
+        public bool IsSettled { get; private set; }
 
         public void Open(string code, string yourName, string avatar, bool isGrownUp)
         {
@@ -82,6 +89,12 @@ namespace BaseGame.Core.Online
         public void PickInMoon(int target) => Send(new RoomCommand { t = "moon-pick", target = target });
         public void WantMoonVote() => Send(new RoomCommand { t = "moon-ready" });
         public void SayInMoon(MoonLine line, int about) => Send(new RoomCommand { t = "moon-say", line = MoonNames.Of(line), about = about });
+
+        public void SendSetup(RoomSetup setup) => Send(new RoomCommand { t = "setup", setup = setup });
+        public void StartTable(RoomSetup setup, string build) => Send(new RoomCommand { t = "table-start", setup = setup, build = build });
+        public void StopTable() => Send(new RoomCommand { t = "table-stop" });
+        public void SendMove(string table, int at, bool isOwn, string move) => Send(new RoomCommand { t = "table-play", id = table, at = at, own = isOwn, move = move });
+        public void FinishTable(string table, int moves) => Send(new RoomCommand { t = "table-over", id = table, at = moves });
 
         public void Tick(float deltaTime)
         {
@@ -133,6 +146,19 @@ namespace BaseGame.Core.Online
                     OnMoon?.Invoke(message.moon);
                     break;
                 case "moon-off": OnMoonOff?.Invoke(); break;
+                case "setup": OnSetup?.Invoke(message.setup); break;
+                case "table":
+                    IsSettled = true;
+                    message.table.age += message.waited;
+                    OnTable?.Invoke(message.table);
+                    break;
+                case "table-off":
+                    IsSettled = true;
+                    OnTableOff?.Invoke(message.stopped);
+                    break;
+                case "table-play": OnTableMove?.Invoke(new TableMove(message.id, message.at, message.move)); break;
+                case "table-seat": OnTableSeat?.Invoke(message.id, message.seat, message.away); break;
+                case "table-driver": OnTableDriver?.Invoke(message.driver); break;
                 case "moon-said": OnMoonSaid?.Invoke(new MoonSaid(message.seat, MoonNames.Read<MoonLine>(message.line), message.about)); break;
                 case "voice":
                 case "mic":
@@ -220,6 +246,7 @@ namespace BaseGame.Core.Online
         private void SetStatus(RoomStatus status)
         {
             if (Status == status) return;
+            if (status != RoomStatus.Open) IsSettled = false;
             Status = status;
             OnStatusChanged?.Invoke(status);
         }

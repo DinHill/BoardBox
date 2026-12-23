@@ -57,13 +57,22 @@ const table = async (room, count) => {
 };
 
 describe("Full Moon in a room", { concurrency: true }, () => {
-  test("only the host starts it, and only with 5 people", async () => {
-    const players = await table("MOON1", 4);
-    players[1].send({ t: "moon-start", bots: 0, talk: 90 });
+  test("only the host starts it, and only with 5 players", async () => {
+    const players = await table("MOON1", 2);
+    players[1].send({ t: "moon-start", bots: 3, talk: 90 });
     players[0].send({ t: "moon-start", bots: 2, talk: 90 });
     await players[0].until((message) => message.t === "notice" && message.code === "moon-people");
     await pause(100);
     assert.ok(players.every((player) => !player.moon));
+  });
+
+  test("two friends can play it with three bots, to the end", async () => {
+    const players = await table("MOON6", 2);
+    players[0].send({ t: "moon-start", bots: 3, talk: 60 });
+    await Promise.all(players.map((player) => player.phase("roles")));
+    assert.deepEqual(players[0].moon.players.map((player) => player.bot), [false, false, true, true, true]);
+    assert.equal(new Set(players[0].moon.players.map((player) => player.name)).size, 5);
+    await players[1].until((message) => message.t === "moon" && message.moon.phase === "over", 60_000);
   });
 
   test("night chat stays with the wolves, and secrets stay on the server", async () => {

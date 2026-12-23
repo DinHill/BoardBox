@@ -115,7 +115,9 @@ namespace BaseGame.UI
             foreach (DieView die in dies) die.Reset();
             match = new BillionStreetMatch(BillionStreetMatch.ConfigFor(Ui.BillionStreetRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
-            WatchTime(match);
+            Follow(match);
+
+            if (Online != null) match.CountTime(Online.Age);
 
             shownCash.Clear();
             var colours = new List<int>();
@@ -177,6 +179,10 @@ namespace BaseGame.UI
             else if (GameInput.ConfirmPressed && board.Pointed >= 0) TapTile(board.Pointed);
         }
 
+        public override bool UsesArrows => IsPicking;
+
+        public override void AskAgain() => isStale = true;
+
         public override void OnLayoutChanged()
         {
             Vector2 size = SizeOf(area);
@@ -192,7 +198,7 @@ namespace BaseGame.UI
             int step = Players.Count == 2 ? 2 : 1;
             for (int seat = 0; seat < Players.Count; seat++)
             {
-                Place(Plates[seat], layout.Plates[seat * step]);
+                Place(Plates[seat], layout.Plates[PlaceOf(seat) * step]);
                 Plates[seat].SetAvatarSize(layout.Avatar);
             }
         }
@@ -549,8 +555,8 @@ namespace BaseGame.UI
                 else Plates[seat].SetMoney(State.Cash[seat]);
                 Plates[seat].SetSecond(isOut ? string.Empty : StreetText.Total(Game.Assets(seat), State.Kept[seat].Count));
             }
-            shield.style.display = State.Kept[You].Contains(StreetCardKind.RentShield) ? DisplayStyle.Flex : DisplayStyle.None;
-            ferry.style.display = State.Kept[You].Contains(StreetCardKind.FreeFerry) ? DisplayStyle.Flex : DisplayStyle.None;
+            shield.style.display = You >= 0 && State.Kept[You].Contains(StreetCardKind.RentShield) ? DisplayStyle.Flex : DisplayStyle.None;
+            ferry.style.display = You >= 0 && State.Kept[You].Contains(StreetCardKind.FreeFerry) ? DisplayStyle.Flex : DisplayStyle.None;
             if (match.IsOver)
             {
                 status.text = string.Empty;
@@ -616,7 +622,7 @@ namespace BaseGame.UI
             Refresh();
         }
 
-        private void ShowResults()
+        protected override void ShowResults()
         {
             var lines = new List<ResultLine>();
             for (int seat = 0; seat < Players.Count; seat++) lines.Add(new ResultLine(Players[seat], Game.PlaceOf(seat), Players[seat].Seat, StreetText.Result(Game, seat)));

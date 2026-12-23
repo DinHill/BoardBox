@@ -29,6 +29,13 @@ namespace BaseGame.Core.Online
         public int seat;
         public string line;
         public int about = -1;
+        public RoomSetup setup;
+        public RoomTable table;
+        public int at;
+        public string move;
+        public string driver;
+        public bool away;
+        public bool stopped;
 
         // Added on this side: the connection, voice, microphone and sound.
         public string state;
@@ -61,5 +68,10 @@ namespace BaseGame.Core.Online
         public int target;
         public string line;
         public int about;
+        public RoomSetup setup;
+        public string build;
+        public int at;
+        public bool own;
+        public string move;
     }
 }

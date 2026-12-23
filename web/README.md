@@ -35,17 +35,14 @@ npm start
 [build-and-deploy.yml](../.github/workflows/build-and-deploy.yml) does everything on GitHub's computers. Nothing is uploaded by hand.
 
 ```text
-push ──> room server tests ───────────────────┐
-     └─> game tests ──> Unity web build ──────┴──> deploy ──> check the live site
+push to main ──> room server tests ───────────────────┐
+             └─> game tests ──> Unity web build ──────┴──> deploy ──> check the live site
 ```
 
-| Push to | Goes to |
-|---|---|
-| `main` | The live site, Worker `boardbox` |
-| `version/...` | The preview site, Worker `boardbox-preview` |
+Only `main` starts it, and there is one site, the Worker `boardbox`. A push to any other branch, such as `version/...`, does nothing.
 
 A failed test or check stops it. Changes to documents only do not start it. To start it by hand: **Actions > Build and deploy > Run
-workflow**.
+workflow**. On a branch other than `main` that tests and builds, but does not deploy.
 
 It needs these secrets, under **Settings > Secrets and variables > Actions** in the GitHub repository:
 
@@ -68,6 +65,7 @@ players with a Unity sign-in for the project in `UNITY_PROJECT_ID` get in, and t
 | `src/room.ts` | One room: people, host, chat rules, kick and lock, voice setup |
 | `src/protocol.ts` | Every message and limit. The game's side is `Core/Online/RoomLink.cs` |
 | `src/moon.ts` | The rules of Full Moon, what each player may see, and its bots |
+| `src/table.ts` | The other five games: seats, the seed, and one order for all moves. It knows no rules |
 | `src/village.ts` | One game of Full Moon: seats, timers, bots, and who hears whom |
 | `src/realtime.ts` | The calls to Cloudflare Realtime |
 | `src/budget.ts` | Estimates the month's voice data and stops new voice joins at 90% of the free 1,000 GB |
@@ -82,12 +80,21 @@ players with a Unity sign-in for the project in `UNITY_PROJECT_ID` get in, and t
 The only game the server runs itself: in a browser, a host could read everyone's role. Each player is sent only what they may
 know, and at night chat, speaking rings and voice go from wolf to wolf only. The dead hear and talk to each other.
 
-The host starts it with 5 to 8 players, at least 5 of them people. A bot plays for somebody who left until they are back. While a
+The host starts it with 5 to 8 players: at least 2 people, and up to 6 bots. A bot plays for somebody who left until they are back. While a
 game runs, its state (names, avatars, roles) is stored with the room so it survives a server restart; it is deleted when
 the game ends or everyone has left.
 
 Unity has the same rules in C# for practice against bots (`Assets/_Project/Scripts/Rules/FullMoon/`). `test/moon-cases.json` is run
 against both, so change the two together.
+
+## The other five games
+
+Every device runs the whole game itself (`Gameplay/Match/BoardMatch.cs`), with the seed and the moves this server sends. The server gives the
+moves one order, stores them, and checks who may send them: a player for their own seat, and any device for bots, the clock or somebody whose
+time is up, but only when no other move came first. A move that the rules do not allow does nothing, on every device alike.
+
+One device, the *driver*, moves the bots and the clock: the host's, or the next one while the host's page is in the background, where games
+stand still. Whoever comes back gets the seed and all moves again. The game is deleted when it ends, when the host stops it, or when every player has left.
 
 ## Tests
 

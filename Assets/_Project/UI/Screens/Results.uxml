@@ -11,5 +11,6 @@
             <ui:Button name="change" text="Change game" class="btn btn--secondary" />
             <ui:Button name="rematch" text="Rematch" class="btn btn--primary results__rematch" />
         </ui:VisualElement>
+        <ui:Label name="note" class="body-text results__note" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

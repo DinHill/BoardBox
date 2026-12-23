@@ -16,8 +16,8 @@ namespace BaseGame.UI
     /// Every screen of the game: builds them from the UXML files, shows one at a time, and owns the top
     /// bar, the chat and voice panel, settings, the dialog and the toast. It also fits everything to the
     /// window (<see cref="ScreenFit"/>) and keeps it inside the safe area.
-    /// Chat and voice are real when <see cref="OnlineConfig"/> says so. The games run on this
-    /// device against bots until the networking step; the seats are still <see cref="DraftRoom"/>.
+    /// Chat, voice and friends are real when <see cref="OnlineConfig"/> says so. Alone in the room, the games run on this
+    /// device against bots. With friends they follow the room server: an <see cref="OnlineTable"/>, or a village.
     /// Lives on UI/Screens in Game.unity, next to its UIDocument.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -26,6 +26,9 @@ namespace BaseGame.UI
         private const float NarrowWidth = 1180f;
         private const float MaxShape = 21f / 9f;
         private const float ToastTime = 3f;
+
+        // Further behind than this, for example after a pause in the background, the table jumps to where the game is.
+        private const int MostMovesBehind = 6;
 
         [Header("Bootstrap")]
         [Tooltip("Lower starts first. Default: ServicePriorities.StartPresentation.")]
@@ -85,6 +88,10 @@ namespace BaseGame.UI
         private ResultsScreen resultsScreen;
         private FullMoonScreen moonScreen;
         private ServerVillage onlineVillage;
+        private OnlineTable table;
+        private int shownRevision;
+        private string shownSetup;
+        private bool hadFriends;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
         private IRoomLink link;
@@ -93,7 +100,7 @@ namespace BaseGame.UI
         private bool lastMuted;
         private float voiceVolume = 1f;
         private bool holdToTalk;
-        private bool isChangingProfile;
+        private bool isRoomWaiting;
         private UiScreen current;
         private Vector2 lastView;
         private Rect lastSafe;
@@ -157,6 +164,16 @@ namespace BaseGame.UI
         /// <summary>True while a dialog, settings or a text field takes the keyboard.</summary>
         public bool IsBusy => TakesKeys || tookKeys;
 
+        // At a board the arrows point at squares, and D draws a card. Tab always reaches the buttons.
+        private bool BelongsToGame(NavigationMoveEvent move) =>
+            move.direction is not (NavigationMoveEvent.Direction.Next or NavigationMoveEvent.Direction.Previous)
+            && (IsAtBoard || GameInput.DrawPressed && current is GameScreen && !TakesKeys && !Prompt.IsOpen);
+
+        private bool IsAtBoard => current is GameScreen { UsesArrows: true } && !TakesKeys && !Prompt.IsOpen;
+
+        /// <summary>True while a question at the table is open and may be answered with the game's own keys.</summary>
+        public bool CanAnswer => Prompt.IsOpen && !TakesKeys;
+
         private bool TakesKeys => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
 
         private bool IsTyping
@@ -219,6 +236,8 @@ namespace BaseGame.UI
             if (IsSideOpen) sideContent.Tick();
             voiceButton.EnableInClassList("voice-button--speaking", Room.You != null && Room.You.IsSpeaking);
             bubbles.Tick(delta);
+            ShareRoom();
+            KeepInStep();
             current.Tick(delta);
             if (toastLeft > 0f && (toastLeft -= delta) <= 0f) EndToast();
         }
@@ -238,6 +257,7 @@ namespace BaseGame.UI
             if (!current.HasTopBar)
             {
                 SetSideOpen(false);
+                table = null;
                 link.Close();
             }
             else ArrangeChat();
@@ -245,7 +265,7 @@ namespace BaseGame.UI
             app.EnableInClassList("app--in-game", IsInGame || id == ScreenId.Results);
             app.EnableInClassList("app--home", id == ScreenId.Home);
             // The name question shows the room it leads to: a refresh there still knows which one was meant.
-            bool isOnTheWay = id == ScreenId.Name && !isChangingProfile;
+            bool isOnTheWay = id == ScreenId.Name && isRoomWaiting;
             Page.ShowRoom(current.HasTopBar ? Room.Code : isOnTheWay ? codeToJoin : null);
             current.OnShow();
             Enter(current.Root);
@@ -271,12 +291,15 @@ namespace BaseGame.UI
         /// <summary>Changes the name and avatar, then comes back to the first screen.</summary>
         public void ChangeProfile()
         {
-            isChangingProfile = true;
+            isRoomWaiting = false;
             Show(ScreenId.Name);
         }
 
-        /// <summary>True while the name screen only changes the profile, with no room waiting behind it.</summary>
-        public bool IsChangingProfile => isChangingProfile;
+        /// <summary>True while a room waits behind the name screen, for example after a friend's link.</summary>
+        public bool IsRoomWaiting => isRoomWaiting;
+
+        /// <summary>True until this device knows the player's name, avatar and age group. That is asked once, before anything else.</summary>
+        public bool IsNewHere => !Profile.IsKnown || AgeAnswer.Current == AgeGroup.NotAsked;
 
         /// <summary>Joins a room by code. The pretend room accepts every code except ones starting with XXX, to show the error.</summary>
         public void JoinRoom(string code)
@@ -295,15 +318,23 @@ namespace BaseGame.UI
         public void UseProfile(string playerName, string avatar)
         {
             Profile.Save(playerName, avatar);
-            if (isChangingProfile) Show(ScreenId.Home);
-            else EnterRoom();
+            if (isRoomWaiting) EnterRoom();
+            else Show(ScreenId.Home);
+        }
+
+        /// <summary>Remembers the age group, and which kinds of chat go with it.</summary>
+        public void UseBirthYear(int year)
+        {
+            AgeAnswer.Save(AgeAnswer.GroupOf(year, DateTime.Now.Year));
+            RefreshAge();
+            if (AgeAnswer.Current == AgeGroup.Under13) Toast(UiText.AgeUnder13);
         }
 
         private void EnterOrAsk()
         {
-            isChangingProfile = false;
-            if (Profile.IsKnown) EnterRoom();
-            else Show(ScreenId.Name);
+            isRoomWaiting = true;
+            if (IsNewHere) Show(ScreenId.Name);
+            else EnterRoom();
         }
 
         private void EnterRoom()
@@ -316,47 +347,68 @@ namespace BaseGame.UI
         /// <summary>Straight to a Last Card table with three bots.</summary>
         public void PlayNow()
         {
-            OpenRoom(NewCode(), Profile.IsKnown ? Profile.Name : nameScreen.Nickname, Profile.IsKnown ? Profile.Avatar : nameScreen.Avatar);
+            OpenRoom(NewCode(), Profile.Name, Profile.Avatar);
             for (int i = 0; i < 3; i++) Room.AddBot();
             StartGame();
         }
 
         public void StartGame()
         {
-            string reason = Room.WaitingFor();
+            string reason = WhyNoStart();
             if (reason.Length > 0)
             {
                 Toast(reason);
                 return;
             }
-            if (pretend == null && HasFriends())
+            if (HasFriends())
             {
-                // The one game the room server runs itself, so it can already be played together.
-                if (Room.Game == BoardGame.FullMoon)
-                {
-                    if (Room.You.IsHost) link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
-                    else Toast(UiText.OnlyHost);
-                    return;
-                }
-                Toast(UiText.PlayTogetherLater);
+                // The answer opens the table for everyone. The roles of Full Moon are secret, so the server plays that one itself.
+                if (Room.Game == BoardGame.FullMoon) link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
+                else link.StartTable(Room.ToSetup(), Application.buildGUID);
                 return;
             }
-            ScreenId table = Room.Game switch
-            {
-                BoardGame.HomeStretch => ScreenId.HomeStretch,
-                BoardGame.BillionStreet => ScreenId.BillionStreet,
-                BoardGame.FiveInARow => ScreenId.FiveInARow,
-                BoardGame.ShortFuse => ScreenId.ShortFuse,
-                BoardGame.FullMoon => ScreenId.FullMoon,
-                _ => ScreenId.LastCard
-            };
-            Show(table);
-            ((GameScreen)screens[table]).Begin(Room, (ulong)DateTime.UtcNow.Ticks);
+            ScreenId screen = ScreenFor(Room.Game);
+            Show(screen);
+            ((GameScreen)screens[screen]).Begin(Room, (ulong)DateTime.UtcNow.Ticks);
         }
+
+        /// <summary>Empty when you can start the game now, otherwise what it waits for.</summary>
+        public string WhyNoStart()
+        {
+            if (!HasFriends()) return Room.WaitingFor();
+            if (!Room.You.IsHost)
+            {
+                foreach (DraftPlayer player in Room.Players)
+                {
+                    if (player.IsHost) return UiText.WaitForHost(player.Name);
+                }
+                return UiText.OnlyHost;
+            }
+            return link.Status != RoomStatus.Open ? UiText.LostConnection : Room.WaitingFor();
+        }
+
+        /// <summary>True when you may change the game, its settings and the seats. Tells you when you may not.</summary>
+        public bool MayChangeRoom()
+        {
+            if (Room.You.IsHost) return true;
+            Toast(UiText.OnlyHost);
+            return false;
+        }
+
+        private static ScreenId ScreenFor(BoardGame game) => game switch
+        {
+            BoardGame.HomeStretch => ScreenId.HomeStretch,
+            BoardGame.BillionStreet => ScreenId.BillionStreet,
+            BoardGame.FiveInARow => ScreenId.FiveInARow,
+            BoardGame.ShortFuse => ScreenId.ShortFuse,
+            BoardGame.FullMoon => ScreenId.FullMoon,
+            _ => ScreenId.LastCard
+        };
 
         /// <param name="title">For a game that a team wins. Null to name the winner.</param>
         public void ShowResults(List<ResultLine> lines, string title = null)
         {
+            table = null;
             resultsScreen.Fill(lines, title);
             Show(ScreenId.Results);
         }
@@ -364,10 +416,17 @@ namespace BaseGame.UI
         public void ChangeGame()
         {
             Show(ScreenId.Room);
-            roomScreen.PickGame();
+            if (Room.You.IsHost) roomScreen.PickGame();
         }
 
-        public void AskLeave() => Dialog.Show(UiText.LeaveTitle, UiText.LeaveText, "Leave", () => Show(ScreenId.Home), "Stay", danger: true);
+        /// <summary>Asks before you leave the room. The host can also end only the game.</summary>
+        public void AskLeave()
+        {
+            Button other = null;
+            if (table != null && Room.You.IsHost) other = ActionButton(UiText.EndForAll, "btn--secondary", link.StopTable);
+            else if (IsInGame && table == null && onlineVillage == null) other = ActionButton(UiText.BackToRoom, "btn--secondary", () => Show(ScreenId.Room));
+            Dialog.Show(UiText.LeaveTitle, UiText.LeaveText, "Leave", () => Show(ScreenId.Home), "Stay", danger: true, content: other);
+        }
 
         /// <summary>What you can do about another player.</summary>
         public void ShowPlayer(DraftPlayer player)
@@ -464,11 +523,9 @@ namespace BaseGame.UI
             year.RegisterValueChangedCallback(_ => Dialog.Refresh());
             Dialog.Show(UiText.AgeTitle, UiText.AgeText, "OK", () =>
             {
-                AgeAnswer.Save(AgeAnswer.GroupOf(int.Parse(year.value), DateTime.Now.Year));
-                RefreshAge();
+                UseBirthYear(int.Parse(year.value));
                 if (AgeAnswer.Current == AgeGroup.GrownUp) allowed();
-                else Toast(UiText.AgeUnder13);
-            }, "Cancel", content: year, canConfirm: () => year.value.Length == 4 && int.TryParse(year.value, out int typed) && AgeAnswer.IsPossible(typed, DateTime.Now.Year));
+            }, "Cancel", content: year, canConfirm: () => AgeAnswer.IsYear(year.value, DateTime.Now.Year, out _));
             year.schedule.Execute(() => year.Focus());
         }
 
@@ -516,7 +573,8 @@ namespace BaseGame.UI
             settingsPanel.Load();
             nameScreen.Randomize();
             AgeAnswer.Forget();
-            Show(ScreenId.Home);
+            isRoomWaiting = false;
+            Show(ScreenId.Name);
             RefreshAge();
             Toast(UiText.Forgotten);
         }
@@ -598,7 +656,24 @@ namespace BaseGame.UI
 
             // Focus rings only for people who use the keyboard or a gamepad.
             app.RegisterCallback<KeyDownEvent>(key => { if (key.keyCode == KeyCode.Tab) app.AddToClassList("kbd"); }, TrickleDown.TrickleDown);
-            app.RegisterCallback<NavigationMoveEvent>(_ => app.AddToClassList("kbd"), TrickleDown.TrickleDown);
+            app.RegisterCallback<NavigationMoveEvent>(move =>
+            {
+                if (BelongsToGame(move))
+                {
+                    move.StopPropagation();
+                    app.panel.focusController.IgnoreEvent(move);
+                    // Otherwise Enter would also press the button that had the focus, for example Leave.
+                    (app.panel.focusController.focusedElement as VisualElement)?.Blur();
+                    app.RemoveFromClassList("kbd");
+                    return;
+                }
+                app.AddToClassList("kbd");
+            }, TrickleDown.TrickleDown);
+            app.RegisterCallback<NavigationSubmitEvent>(press =>
+            {
+                // Enter places the mark. It presses a button only for somebody who went there with Tab.
+                if (IsAtBoard && !app.ClassListContains("kbd")) press.StopImmediatePropagation();
+            }, TrickleDown.TrickleDown);
             app.RegisterCallback<PointerDownEvent>(_ => app.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
             stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
 
@@ -611,6 +686,16 @@ namespace BaseGame.UI
             link.OnMoon += ShowMoon;
             link.OnMoonSaid += said => onlineVillage?.Hear(said);
             link.OnMoonOff += LeaveMoon;
+            link.OnSetup += setup =>
+            {
+                shownSetup = JsonUtility.ToJson(setup);
+                Room.Follow(setup);
+            };
+            link.OnTable += ShowTable;
+            link.OnTableMove += move => table?.Hear(move);
+            link.OnTableSeat += (id, seat, isAway) => table?.SetAway(id, seat, isAway);
+            link.OnTableDriver += player => table?.SetDriver(player);
+            link.OnTableOff += LeaveTable;
             link.OnStatusChanged += ShowConnection;
             Voice.OnChanged += RefreshVoice;
             Voice.OnProblem += problem => Toast(UiText.Problem(problem));
@@ -618,8 +703,10 @@ namespace BaseGame.UI
             settingsPanel.Load();
             RefreshAge();
             RefreshProfile();
-            Show(ScreenId.Home);
-            if (Page.RoomInAddress != null) JoinRoom(Page.RoomInAddress);
+            // Who is playing comes first, then the games or the room of the friend's link.
+            string invitedTo = Page.RoomInAddress;
+            Show(IsNewHere ? ScreenId.Name : ScreenId.Home);
+            if (invitedTo != null) JoinRoom(invitedTo);
         }
 
         private void OnDestroy()
@@ -662,6 +749,9 @@ namespace BaseGame.UI
             sideContent.ShowVoice(false);
             ClearUnread();
             onlineVillage = null;
+            table = null;
+            shownSetup = null;
+            hadFriends = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
             link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp);
@@ -672,6 +762,86 @@ namespace BaseGame.UI
             Room.Sync(link.People, link.YourId, link.IsLocked);
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
             sideContent.RefreshEmpty();
+            bool hasFriends = HasFriends();
+            if (hasFriends && !hadFriends) OfferToPlayTogether();
+            hadFriends = hasFriends;
+        }
+
+        // The first friend comes while you play against bots, on this device only.
+        private void OfferToPlayTogether()
+        {
+            if (!IsInGame || table != null || onlineVillage != null) return;
+            foreach (DraftPlayer player in Room.Players)
+            {
+                if (player.IsYou || player.IsBot) continue;
+                Dialog.Show(UiText.FriendIsHere(player.Name), UiText.PlayTogether, UiText.BackToRoom, () => Show(ScreenId.Room), UiText.KeepPlaying);
+                return;
+            }
+        }
+
+        // The host's room is the one that counts. Everyone else is shown it after every change.
+        private void ShareRoom()
+        {
+            if (Room.Revision == shownRevision || !link.IsSettled || !Room.You.IsHost) return;
+            shownRevision = Room.Revision;
+            RoomSetup setup = Room.ToSetup();
+            string text = JsonUtility.ToJson(setup);
+            if (text == shownSetup) return;
+            shownSetup = text;
+            link.SendSetup(setup);
+        }
+
+        // ---- A game with friends ----
+
+        // A game starts for everyone, or it was running already when you came in or came back.
+        private void ShowTable(RoomTable news)
+        {
+            if (!current.HasTopBar) return;
+            if (table != null && table.Id == news.id)
+            {
+                table.CatchUp(news);
+                ((GameScreen)current).AskAgain();
+                return;
+            }
+            Dialog.Hide();
+            table = new OnlineTable(link, news);
+            table.OnSeatChanged += seat => ((GameScreen)current).ShowSeat(seat);
+            shownSetup = JsonUtility.ToJson(news.setup);
+            Room.Follow(news.setup);
+            Show(ScreenFor(Room.Game));
+            ((GameScreen)current).Join(Room, table);
+            if (news.build != Application.buildGUID) Toast(UiText.OtherVersion);
+            else if (table.YourSeat < 0) Toast(UiText.YouWatch);
+        }
+
+        private void KeepInStep()
+        {
+            if (table == null) return;
+            if (table.IsGone && !table.Match.IsOver && table.Match.Waiting == 0)
+            {
+                CloseTable(UiText.GameEnded);
+            }
+            else if (table.Match.Waiting > MostMovesBehind)
+            {
+                Prompt.Hide();
+                ((GameScreen)current).Join(Room, table);
+            }
+        }
+
+        private void LeaveTable(bool isStopped)
+        {
+            if (table == null) return;
+            if (isStopped) CloseTable(UiText.HostEnded);
+            // The last moves may still have to be shown.
+            else table.IsGone = true;
+        }
+
+        private void CloseTable(string why)
+        {
+            table = null;
+            Dialog.Hide();
+            Show(ScreenId.Room);
+            Toast(why);
         }
 
         private void EndRoom(RoomEnd reason)
@@ -737,6 +907,7 @@ namespace BaseGame.UI
         /// <summary>True when somebody else is in the room. Bots do not count.</summary>
         public bool HasFriends()
         {
+            if (pretend != null) return false;
             foreach (DraftPlayer player in Room.Players)
             {
                 if (!player.IsYou && !player.IsBot) return true;

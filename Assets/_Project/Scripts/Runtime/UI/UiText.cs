@@ -39,7 +39,17 @@ namespace BaseGame.UI
         public const string AgeText = "This decides which kinds of chat you can use. The year itself is never sent or saved.";
         public const string AgeUnder13 = "You can use quick chat and emotes";
         public const string OnlyHost = "Only the host can do that";
-        public const string PlayTogetherLater = "Playing together comes with the next step. Chat and voice work now.";
+        public const string LeftTable = "Left";
+        public const string CameBack = "Back";
+        public const string YouWatch = "You are watching. You can play in the next game";
+        public const string ChangeGame = "Change game";
+        public const string HostEnded = "The host ended the game";
+        public const string OtherVersion = "Not everyone has the same version of the game. If something looks wrong, reload the page";
+        public const string Scores = "Scores";
+        public const string BackToRoom = "Back to the room";
+        public const string KeepPlaying = "Keep playing";
+        public const string EndForAll = "End the game for everyone";
+        public const string PlayTogether = "Go back to the room to start a game together.";
         public const string RoomEnded = "You're out of the room";
         public const string VoiceMuted = "You're muted";
         public const string VoiceUnmuted = "Your microphone is on";
@@ -132,6 +142,8 @@ namespace BaseGame.UI
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
         public const string SaveProfile = "Save";
+        public const string Continue = "Continue";
+        public const string YearExample = "Year";
         public const string LeaveTitle = "Leave the room?";
         public const string LeaveText = "Your seat is freed for someone else.";
         public const string ForgetTitle = "Forget me?";
@@ -363,7 +375,7 @@ namespace BaseGame.UI
             ChatNotice.TooFast => "Slow down a little",
             ChatNotice.Night => "The village sleeps. You can talk in the morning",
             ChatNotice.TooLate => "The night was over, so that was not sent",
-            ChatNotice.NeedsPeople => "Full Moon needs at least 5 people. Alone in the room, you can practise with bots",
+            ChatNotice.NeedsPeople => "Full Moon needs 5 players. Fill the empty seats with bots",
             ChatNotice.Shortened => "Your message was too long, so it was cut",
             _ => "Answer the age question to chat"
         };
@@ -448,6 +460,8 @@ namespace BaseGame.UI
         /// <param name="ahead">How many people in the queue play before you.</param>
         public static string QueuePlace(int ahead) => ahead == 0 ? "You play next" : ahead == 1 ? "1 player before you" : ahead + " players before you";
         public static string TurnOf(string name) => name + "'s turn";
+        public static string WaitForHost(string host) => "Waiting for " + host + " to start";
+        public static string FriendIsHere(string name) => name + " is here";
         public static string PlayerCount(int here, int seats) => here + " of " + seats;
         public static string Cards(int count) => count == 1 ? "1 card" : count + " cards";
         public static string Wins(string name, bool isYou) => isYou ? "You win!" : name + " wins!";

@@ -94,7 +94,7 @@ namespace BaseGame.Rules.ShortFuse
         {
             ShortFuseState s = State;
             int seat = move.Seat;
-            if (IsOver) return false;
+            if (IsOver || (seat < 0 && move.Action != ShortFuseAction.CloseWindow)) return false;
             switch (move.Action)
             {
                 case ShortFuseAction.Play: return CanPlay(seat, move.Card) && (!NeedsTarget(move.Card) || CanTarget(seat, move.Target));

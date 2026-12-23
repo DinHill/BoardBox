@@ -5,11 +5,24 @@ using BaseGame.Rules.FiveInARow;
 
 namespace BaseGame.Gameplay
 {
+    /// <summary>A mark on a square, or from seat -1 the next sheet of paper.</summary>
+    public readonly struct FiveInARowMove
+    {
+        public FiveInARowMove(int seat, int square = FiveInARowState.None)
+        {
+            Seat = seat;
+            Square = square;
+        }
+
+        public int Seat { get; }
+        public int Square { get; }
+    }
+
     /// <summary>
-    /// One match of Five in a Row with timers and bots (design doc: Next games). Seat 0 is you. After every game it
+    /// One match of Five in a Row with timers and bots (design doc: Next games). After every game it
     /// waits a moment, then seats the next two players by itself.
     /// </summary>
-    public sealed class FiveInARowMatch : BoardMatch
+    public sealed class FiveInARowMatch : BoardMatch<FiveInARowMove>
     {
         private readonly FiveInARowBot bot;
         private long thinkingAbout = -1;
@@ -38,12 +51,29 @@ namespace BaseGame.Gameplay
         }
 
         /// <summary>Places a mark for a player. False when the rules do not allow it.</summary>
-        public bool Submit(int seat, int square)
+        public bool Submit(int seat, int square) => Submit(new FiveInARowMove(seat, square));
+
+        protected override bool Play(FiveInARowMove move)
         {
-            if (!Game.Place(seat, square)) return false;
+            if (!(move.Seat < 0 ? Game.StartNext() : Game.Place(move.Seat, move.Square))) return false;
             paused = 0f;
             AfterMove();
             return true;
+        }
+
+        protected override bool IsLegal(FiveInARowMove move) => move.Seat < 0
+            ? Game.State.Step == FiveInARowStep.BetweenGames
+            : Game.State.Step == FiveInARowStep.Play && move.Seat == Game.Decider && move.Square >= 0 && move.Square < Game.State.Board.Squares
+                && Game.State.Board[move.Square] == FiveInARowBoard.Empty;
+
+        protected override int SeatOf(FiveInARowMove move) => move.Seat;
+        protected override bool IsClock(FiveInARowMove move) => move.Seat < 0;
+        protected override int[] Write(FiveInARowMove move) => new[] { move.Seat, move.Square };
+
+        protected override bool TryRead(int[] numbers, out FiveInARowMove move)
+        {
+            move = numbers.Length == 2 ? new FiveInARowMove(numbers[0], numbers[1]) : default;
+            return numbers.Length == 2;
         }
 
         protected override long Decision => Game.State.MoveNumber;
@@ -56,7 +86,7 @@ namespace BaseGame.Gameplay
         {
             if (Game.State.Step != FiveInARowStep.BetweenGames) return false;
             paused += deltaTime;
-            if (paused >= Timing.RowPause && Game.StartNext()) AfterMove();
+            if (paused >= Timing.RowPause) Submit(new FiveInARowMove(FiveInARowState.None));
             return true;
         }
 

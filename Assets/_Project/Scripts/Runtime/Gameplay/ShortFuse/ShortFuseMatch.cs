@@ -11,7 +11,7 @@ namespace BaseGame.Gameplay
     /// One game of Short Fuse with timers and bots (design doc: Next games). It also keeps the No Way window open for its
     /// full time, whether or not anyone holds the card, so the window gives nothing away.
     /// </summary>
-    public sealed class ShortFuseMatch : BoardMatch
+    public sealed class ShortFuseMatch : BoardMatch<ShortFuseMove>
     {
         // When a bot says No Way, as a part of the window.
         private const float SoonestAnswer = 0.25f;
@@ -43,12 +43,25 @@ namespace BaseGame.Gameplay
             return config;
         }
 
-        /// <summary>Makes a move for a player. False when the rules do not allow it.</summary>
-        public bool Submit(ShortFuseMove move)
+        protected override bool Play(ShortFuseMove move)
         {
             if (!Game.Apply(move)) return false;
             AfterMove();
             return true;
+        }
+
+        protected override bool IsLegal(ShortFuseMove move) => Game.IsLegal(move);
+        protected override int SeatOf(ShortFuseMove move) => move.Seat;
+        protected override bool IsClock(ShortFuseMove move) => move.Action == ShortFuseAction.CloseWindow;
+
+        // A No Way is meant for one card on the pile, so it is none: too late, it would stop something else.
+        protected override bool IsReaction(ShortFuseMove move) => move.Action == ShortFuseAction.Vote;
+        protected override int[] Write(ShortFuseMove move) => new[] { move.Seat, (int)move.Action, (int)move.Card, move.Target };
+
+        protected override bool TryRead(int[] numbers, out ShortFuseMove move)
+        {
+            move = numbers.Length == 4 ? new ShortFuseMove(numbers[0], (ShortFuseAction)numbers[1], (FuseCard)numbers[2], numbers[3]) : default;
+            return numbers.Length == 4 && move.Action is >= ShortFuseAction.Play and <= ShortFuseAction.Vote;
         }
 
         protected override long Decision => Game.State.DecisionNumber;
@@ -80,7 +93,11 @@ namespace BaseGame.Gameplay
         {
             foreach (int seat in Game.State.Out)
             {
-                if (IsBot(seat) && Game.State.Votes[seat] < 0) Game.Apply(new ShortFuseMove(seat, ShortFuseAction.Vote, target: ShortFuseBot.VoteFor(Game, mind)));
+                if (!IsBot(seat) || Game.State.Votes[seat] >= 0 || !Game.Config.HasGhosts) continue;
+                var vote = new ShortFuseMove(seat, ShortFuseAction.Vote, target: ShortFuseBot.VoteFor(Game, mind));
+                if (!IsOnline) Game.Apply(vote);
+                // One at a time: each has to come back first.
+                else if (Drives) return Submit(vote);
             }
             if (Game.State.Step != ShortFuseStep.Window) return false;
             if (asked != Decision) AskBots();

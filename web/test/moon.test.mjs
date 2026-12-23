@@ -119,8 +119,11 @@ test("talk buttons: only the living, by day, and about somebody else", () => {
 const crowd = (count) => people(count).map(({ id, name, avatar }) => ({ id, secret: "s", name, avatar }));
 
 test("a village: seats, timers and early ends", () => {
-  assert.equal(Village.begin(crowd(4), 2, 90, 1, 0), null, "bots never replace the fifth person");
-  assert.equal(Village.begin(crowd(5), 9, 90, 1, 0).data.seats.length, 7, "at most 2 bots");
+  assert.equal(Village.begin(crowd(2), 2, 90, 1, 0), null, "4 players are not a village");
+  assert.equal(Village.begin([], 6, 90, 1, 0), null, "nor are bots alone");
+  assert.equal(Village.begin(crowd(2), 3, 90, 1, 0).data.seats.length, 5);
+  assert.equal(Village.begin(crowd(1), 9, 90, 1, 0).data.seats.length, 7, "at most 6 bots");
+  assert.equal(Village.begin(crowd(5), 9, 90, 1, 0).data.seats.length, 8);
   assert.equal(Village.begin(crowd(7), 2, 90, 1, 0).data.seats.length, 8);
 
   const village = Village.begin(crowd(5), 0, 60, 1, 0);

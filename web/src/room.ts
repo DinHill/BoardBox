@@ -3,13 +3,17 @@ import { playerFromToken } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { clean } from "./filter.ts";
 import { MOON_PLAYERS, type Said } from "./moon.ts";
-import { CLOSE, LIMITS, QUICK_LINES, type ClientMessage, type Person, type ServerMessage } from "./protocol.ts";
+import { CLOSE, LIMITS, QUICK_LINES, type ClientMessage, type Person, type ServerMessage, type Setup } from "./protocol.ts";
 import { Realtime } from "./realtime.ts";
+import { readSetup, Table, type TableData } from "./table.ts";
 import { Village, type VillageData } from "./village.ts";
 
 /** About what one voice costs per listener: 32 kbps Opus plus packet overhead. */
 const VOICE_BYTES_PER_MS = 50_000 / 8 / 1000;
 const SUBSCRIBE_TRIES = 3;
+/** A game's moves are stored in pieces, so that one more move does not write the whole game again. */
+const MOVES_IN_PIECE = 50;
+const pieceName = (piece: number) => "play:" + String(piece).padStart(4, "0");
 
 interface Voice {
   attempt: number;
@@ -33,13 +37,15 @@ interface Member {
   grownUp: boolean;
   joinedAt: number;
   chatTimes: number[];
+  /** Their page is in front. In the background the game stands still, so it cannot move the bots. */
+  awake: boolean;
   voice: Voice | null;
 }
 
 /**
- * One game room: who is here, chat, setting up voice, and running Full Moon. It stores no messages; only the lock,
- * the kick list and a running game (with its players' names) are written down. The game goes when it ends, and
- * everything is wiped when the room empties.
+ * One game room: who is here, chat, setting up voice, what the host picked, running Full Moon, and keeping the other
+ * games in step. It stores no messages; only the lock, the kick list, the host's picks and a running game (with its
+ * players' names) are written down. The game goes when it ends, and everything is wiped when the room empties.
  */
 export class RoomServer extends DurableObject<Env> {
   private readonly realtime: Realtime;
@@ -52,6 +58,11 @@ export class RoomServer extends DurableObject<Env> {
   private readonly rates = new WeakMap<WebSocket, { at: number; count: number }>();
   /** The game of Full Moon that is running. */
   private village: Village | null = null;
+  /** The game that is running on the players' own devices. Never together with a village. */
+  private table: Table | null = null;
+  private setup: Setup | null = null;
+  /** Whose device was last asked to move the bots and the clock. */
+  private driver = "";
   /** What each player was shown last, so a message never goes out just because someone else did something. */
   private readonly shown = new WeakMap<WebSocket, string>();
   /** Who is speaking now. */
@@ -70,10 +81,14 @@ export class RoomServer extends DurableObject<Env> {
       if (member) this.members.set(socket, member);
     }
     ctx.blockConcurrencyWhile(async () => {
+      this.setup = (await ctx.storage.get<Setup>("setup")) ?? null;
+      const table = await ctx.storage.get<TableData>("table");
+      if (table) this.table = new Table(table, [...(await ctx.storage.list<string[]>({ prefix: "play:" })).values()].flat());
       const game = await ctx.storage.get<VillageData>("moon");
-      if (!game) return;
-      this.village = new Village(game, this.moonSpeed);
-      this.part = this.village.part;
+      if (game) {
+        this.village = new Village(game, this.moonSpeed);
+        this.part = this.village.part;
+      }
       // After a new start of the server everybody connects again. Whoever does not has left.
       if (this.missing().length > 0) setTimeout(() => this.missing().forEach((id) => this.leaveSeat(id)), LIMITS.dropGraceMs);
     });
@@ -121,17 +136,20 @@ export class RoomServer extends DurableObject<Env> {
       const known = typeof hello.id === "string" ? this.find(hello.id) : undefined;
       if (known && known.secret === hello.secret) back = known;
       // Gone for longer than a short drop, but still with a seat in the running game.
-      const seat = this.village?.data.seats.find((s) => !s.bot && s.id === hello.id && s.secret === hello.secret);
+      const seat = this.seats().find((s) => !s.bot && s.id === hello.id && s.secret === hello.secret);
       id = back?.id ?? seat?.id ?? crypto.randomUUID();
       if (!back && typeof hello.id === "string" && (await this.isKicked(hello.id))) return socket.close(CLOSE.kicked, "Kicked");
     }
     if (!id) return socket.close(CLOSE.signIn, "Sign in first");
 
     // Left over from people who are all gone.
-    if (this.everyone().length === 0 && !this.village) await this.ctx.storage.deleteAll();
+    if (this.everyone().length === 0 && !this.village && !this.table) {
+      this.setup = null;
+      await this.ctx.storage.deleteAll();
+    }
     if (await this.isKicked(id)) return socket.close(CLOSE.kicked, "Kicked");
     const locked = (await this.ctx.storage.get<boolean>("locked")) ?? false;
-    if (locked && !back && !this.village?.data.seats.some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
+    if (locked && !back && !this.seats().some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
     // The waits above let other messages in: look again before letting this one take a place.
     if (this.members.has(socket) || socket.readyState !== WebSocket.OPEN) return;
     back = this.find(id);
@@ -150,12 +168,13 @@ export class RoomServer extends DurableObject<Env> {
 
     const member: Member = {
       id,
-      secret: back?.secret ?? this.village?.data.seats.find((s) => s.id === id)?.secret ?? crypto.randomUUID(),
+      secret: back?.secret ?? this.seats().find((s) => s.id === id)?.secret ?? crypto.randomUUID(),
       name: tidyName(hello.name),
       avatar: /^[a-z]{1,20}$/.test(hello.avatar) ? hello.avatar : "fox",
       grownUp: hello.grownUp === true,
       joinedAt: back?.joinedAt ?? Date.now(),
       chatTimes: back?.chatTimes ?? [],
+      awake: true,
       voice: null,
     };
     this.members.set(socket, member);
@@ -169,6 +188,8 @@ export class RoomServer extends DurableObject<Env> {
       voice: this.realtime.isSetUp,
     });
     this.tellPerson(member, !wasShown, socket);
+    if (this.setup) this.send(socket, { t: "setup", setup: this.setup });
+    this.showTable(socket, id);
     // They may have missed the end of a game.
     if (!this.village) return this.send(socket, { t: "moon-off" });
     this.village.setAway(id, false, Date.now());
@@ -184,6 +205,7 @@ export class RoomServer extends DurableObject<Env> {
     const timer = setTimeout(() => this.leave(member.id, false), LIMITS.dropGraceMs);
     this.dropped.set(member.id, { member, timer });
     this.tellPerson(member, false, socket);
+    this.pickDriver();
   }
 
   private leave(id: string, kicked: boolean): void {
@@ -193,11 +215,18 @@ export class RoomServer extends DurableObject<Env> {
     const host = this.everyone().find((m) => m.id === this.hostId());
     if (host && host.id !== hostBefore) this.tellPerson(host, false);
     this.leaveSeat(id);
-    if (this.everyone().length === 0) this.ctx.waitUntil(this.ctx.storage.deleteAll());
+    if (this.everyone().length > 0) return;
+    this.setup = null;
+    this.ctx.waitUntil(this.ctx.storage.deleteAll());
   }
 
   /** Somebody is out of the running game, for now: a bot takes over. */
   private leaveSeat(id: string): void {
+    if (this.table?.setAway(id, true)) {
+      this.tellAll({ t: "table-seat", id: this.table.data.id, seat: this.table.seatOf(id), away: true });
+      if (this.table.isEmpty) this.endTable(false);
+      else this.ctx.waitUntil(this.ctx.storage.put("table", this.table.data));
+    }
     if (!this.village) return;
     this.tellSaid(this.village.setAway(id, true, Date.now()));
     if (this.village.isEmpty) {
@@ -210,7 +239,12 @@ export class RoomServer extends DurableObject<Env> {
 
   /** People with a seat in the running game who are not here, not even in a short drop. */
   private missing(): string[] {
-    return this.village?.playing.filter((id) => !this.find(id)) ?? [];
+    return [...(this.village?.playing ?? []), ...(this.table?.playing ?? [])].filter((id) => !this.find(id));
+  }
+
+  /** The seats of the running game, whichever it is. */
+  private seats(): { id: string; secret: string; bot: boolean }[] {
+    return this.village?.data.seats ?? this.table?.data.seats ?? [];
   }
 
   private forgetDrop(id: string): void {
@@ -255,6 +289,29 @@ export class RoomServer extends DurableObject<Env> {
         member.voice.muted = message.on === true;
         this.save(socket, member);
         return this.tellVoice(member);
+      case "awake":
+        member.awake = message.on === true;
+        this.save(socket, member);
+        return this.pickDriver();
+      case "setup": {
+        const setup = readSetup(message.setup);
+        if (!setup || member.id !== this.hostId()) return;
+        this.setup = setup;
+        for (const other of this.members.keys()) if (other !== socket) this.send(other, { t: "setup", setup });
+        return this.ctx.storage.put("setup", setup);
+      }
+      case "table-start":
+        return this.startTable(member, message);
+      case "table-stop":
+        if (this.table && member.id === this.hostId()) this.endTable(true);
+        return;
+      case "table-play":
+        return this.playMove(member, message);
+      case "table-over":
+        // Everybody's device says it. The first one ends the game here.
+        if (!this.table || this.table.data.id !== message.id || this.table.moves.length !== message.at) return;
+        if (this.table.seatOf(member.id) >= 0 || member.id === this.driver) await this.forgetTable();
+        return;
       case "moon-start":
         return this.startMoon(socket, member, message);
       case "moon-pick":
@@ -303,6 +360,76 @@ export class RoomServer extends DurableObject<Env> {
     return this.village?.canHear(speaker.id, listener.id) ?? true;
   }
 
+  // ---- The games that the players' devices run in step ----
+
+  private async startTable(member: Member, message: Extract<ClientMessage, { t: "table-start" }>): Promise<void> {
+    const setup = readSetup(message.setup);
+    if (!setup || member.id !== this.hostId() || this.village) return;
+    // Start was tapped twice.
+    if (this.table && this.table.moves.length === 0 && Date.now() - this.table.data.startedAt < LIMITS.startAgainMs) return;
+    const table = Table.begin(setup, message.build, this.everyone(), Date.now());
+    if (!table) return;
+    // Someone in a short drop starts too. When they do not come back, leave() gives their seat to a bot.
+    await this.forgetTable();
+    this.table = table;
+    this.setup = setup;
+    this.driver = this.findDriver();
+    for (const socket of this.members.keys()) this.showTable(socket);
+    await this.ctx.storage.put({ table: table.data, setup });
+  }
+
+  /** Sends the whole game to one player. `back`: the person who just came in, who may have a seat in it. */
+  private showTable(socket: WebSocket, back = ""): void {
+    if (!this.table) return this.send(socket, { t: "table-off", stopped: false });
+    if (this.table.setAway(back, false)) {
+      const news: ServerMessage = { t: "table-seat", id: this.table.data.id, seat: this.table.seatOf(back), away: false };
+      for (const other of this.members.keys()) if (other !== socket) this.send(other, news);
+      this.ctx.waitUntil(this.ctx.storage.put("table", this.table.data));
+    }
+    this.pickDriver();
+    this.send(socket, { t: "table", table: this.table.view(this.driver, Date.now()) });
+  }
+
+  private async playMove(member: Member, message: Extract<ClientMessage, { t: "table-play" }>): Promise<void> {
+    const table = this.table;
+    if (!table || table.data.id !== message.id || !table.play(member.id, message.at, message.own, message.move, Date.now())) return;
+    const at = table.moves.length - 1;
+    this.tellAll({ t: "table-play", id: message.id, at, move: message.move });
+    const piece = Math.floor(at / MOVES_IN_PIECE);
+    await this.ctx.storage.put(pieceName(piece), table.moves.slice(piece * MOVES_IN_PIECE));
+  }
+
+  private endTable(stopped: boolean): void {
+    this.tellAll({ t: "table-off", stopped });
+    this.ctx.waitUntil(this.forgetTable());
+  }
+
+  private async forgetTable(): Promise<void> {
+    if (!this.table) return;
+    const pieces = Math.ceil(this.table.moves.length / MOVES_IN_PIECE);
+    this.table = null;
+    this.driver = "";
+    await this.ctx.storage.delete("table");
+    // At most 128 names at a time.
+    for (let from = 0; from < pieces; from += 100) {
+      await this.ctx.storage.delete(Array.from({ length: Math.min(100, pieces - from) }, (_, i) => pieceName(from + i)));
+    }
+  }
+
+  /** The host's device moves the bots and the clock, or the next one while the host's page is in the background. */
+  private findDriver(): string {
+    const awake = [...this.members.values()].filter((member) => member.awake).sort((a, b) => a.joinedAt - b.joinedAt);
+    return awake[0]?.id ?? this.hostId() ?? "";
+  }
+
+  private pickDriver(): void {
+    if (!this.table) return;
+    const driver = this.findDriver();
+    if (driver === this.driver) return;
+    this.driver = driver;
+    this.tellAll({ t: "table-driver", driver });
+  }
+
   // ---- Full Moon ----
 
   private get moonSpeed(): number {
@@ -310,7 +437,7 @@ export class RoomServer extends DurableObject<Env> {
   }
 
   private async startMoon(socket: WebSocket, member: Member, message: Extract<ClientMessage, { t: "moon-start" }>): Promise<void> {
-    if (member.id !== this.hostId() || this.village) return;
+    if (member.id !== this.hostId() || this.village || this.table) return;
     const people = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt).slice(0, MOON_PLAYERS.max);
     this.village = Village.begin(people.map(({ id, secret, name, avatar }) => ({ id, secret, name, avatar })), message.bots, message.talk, this.moonSpeed, Date.now());
     if (!this.village) return this.send(socket, { t: "notice", code: "moon-people" });
@@ -593,7 +720,7 @@ export class RoomServer extends DurableObject<Env> {
     return this.everyone().find((member) => member.id === id);
   }
 
-  /** Whoever has been here longest, also through a short drop. Netcode's host takes over this job when networking starts. */
+  /** Whoever has been here longest, also through a short drop. */
   private hostId(): string | undefined {
     return this.everyone().reduce<Member | undefined>((first, m) => (!first || m.joinedAt < first.joinedAt ? m : first), undefined)?.id;
   }

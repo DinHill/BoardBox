@@ -25,6 +25,9 @@ namespace BaseGame.Gameplay.Draft
         public bool IsMutedForMe;
         public bool IsSpeaking;
 
+        /// <summary>Left a running game. A bot plays on until they come back.</summary>
+        public bool IsAway;
+
         /// <summary>How loud you hear them, from 0 to 1.</summary>
         public float Volume = 1f;
     }
@@ -70,8 +73,9 @@ namespace BaseGame.Gameplay.Draft
     }
 
     /// <summary>
-    /// UI DRAFT ONLY: a room held in memory with you, your bots and the people the room server knows.
-    /// RoomService replaces it when networking starts. Plain C#, so tests can drive it.
+    /// The room as this device shows it: the people the room server knows, the bots, and what the host picked. With
+    /// friends, the host's room is the real one, and it reaches everyone else through <see cref="ToSetup"/> and
+    /// <see cref="Follow"/>. Plain C#, so tests can drive it.
     /// </summary>
     public sealed class DraftRoom
     {
@@ -87,6 +91,11 @@ namespace BaseGame.Gameplay.Draft
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
         private int nextId;
+
+        private const string BotMark = "bot:";
+
+        /// <summary>Goes up with every change that friends have to see.</summary>
+        public int Revision { get; private set; }
 
         /// <summary>Raised after any change to players, seats, game or options.</summary>
         public event Action OnChanged;
@@ -164,7 +173,7 @@ namespace BaseGame.Gameplay.Draft
             You = Add(yourName, yourAvatar);
             You.IsYou = true;
             You.IsHost = true;
-            OnChanged?.Invoke();
+            Changed();
         }
 
         /// <summary>Fills one seat with a bot. False when the table is full.</summary>
@@ -179,7 +188,7 @@ namespace BaseGame.Gameplay.Draft
             bot.IsReady = true;
             GiveBotsTheirOwnAvatar();
             KeepRaceShort();
-            OnChanged?.Invoke();
+            Changed();
             return true;
         }
 
@@ -187,7 +196,7 @@ namespace BaseGame.Gameplay.Draft
         {
             if (player == null || player.IsYou || !players.Remove(player)) return;
             OnNotice?.Invoke(player.Name + (player.IsBot ? " was removed" : " was kicked"));
-            OnChanged?.Invoke();
+            Changed();
         }
 
         /// <summary>Changes the game. Bots without a seat leave, and people without one watch, newest first.</summary>
@@ -205,6 +214,64 @@ namespace BaseGame.Gameplay.Draft
                 else player.Seat = -1;
             }
             KeepRaceShort();
+            Changed();
+        }
+
+        /// <summary>What you picked, for everyone else in the room.</summary>
+        public RoomSetup ToSetup()
+        {
+            var seats = new string[MaxSeats];
+            for (int seat = 0; seat < seats.Length; seat++)
+            {
+                DraftPlayer player = AtSeat(seat);
+                seats[seat] = player == null ? string.Empty
+                    : player.IsBot ? BotMark + player.Avatar + ":" + Math.Max(0, Array.IndexOf(BotNames, player.Name)) : player.Id;
+            }
+            return new RoomSetup
+            {
+                game = (int)Game,
+                options = options[Game].ConvertAll(option => option.Choices != null ? option.Selected : option.IsOn ? 1 : 0).ToArray(),
+                seats = seats
+            };
+        }
+
+        /// <summary>The name of a bot in <see cref="RoomSetup.seats"/>.</summary>
+        public static string BotNameOf(string bot) =>
+            int.TryParse(bot.Substring(bot.LastIndexOf(':') + 1), out int number) && number >= 0 && number < BotNames.Length ? BotNames[number] : BotNames[0];
+
+        /// <summary>Shows what the host picked. People without a seat in it get the free ones, like on the host's device.</summary>
+        public void Follow(RoomSetup setup)
+        {
+            if (You == null || setup == null || !Enum.IsDefined(typeof(BoardGame), setup.game)) return;
+            Game = (BoardGame)setup.game;
+            List<DraftOption> picked = options[Game];
+            for (int i = 0; i < picked.Count && i < setup.options.Length; i++)
+            {
+                if (picked[i].Choices == null) picked[i].IsOn = setup.options[i] != 0;
+                else picked[i].Selected = Math.Max(0, Math.Min(setup.options[i], picked[i].Choices.Length - 1));
+            }
+            players.RemoveAll(player => player.IsBot);
+            foreach (DraftPlayer player in players) player.Seat = -1;
+            for (int seat = 0; seat < setup.seats.Length && seat < MaxSeats; seat++)
+            {
+                string taken = setup.seats[seat];
+                if (taken.StartsWith(BotMark, StringComparison.Ordinal))
+                {
+                    DraftPlayer bot = Add(BotNameOf(taken), taken.Split(':')[1], seat);
+                    bot.IsBot = bot.IsReady = true;
+                }
+                else if (taken.Length > 0 && ById(taken) is DraftPlayer person) person.Seat = seat;
+            }
+            foreach (DraftPlayer player in players)
+            {
+                if (player.Seat < 0) player.Seat = FreeSeat();
+            }
+            Changed();
+        }
+
+        private void Changed()
+        {
+            Revision++;
             OnChanged?.Invoke();
         }
 
@@ -212,6 +279,7 @@ namespace BaseGame.Gameplay.Draft
         {
             if (option?.Choices == null || index < 0 || index >= option.Choices.Length || option.Selected == index) return;
             option.Selected = index;
+            Revision++;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
             if (option.Label == RoomOptions.RuleSet) KeepRaceShort();
         }
@@ -227,6 +295,7 @@ namespace BaseGame.Gameplay.Draft
         {
             if (option == null || option.Choices != null || option.IsOn == on) return;
             option.IsOn = on;
+            Revision++;
             OnNotice?.Invoke("Host turned " + (on ? "on " : "off ") + option.Label);
         }
 
@@ -259,7 +328,7 @@ namespace BaseGame.Gameplay.Draft
 
         /// <summary>
         /// Brings the real people in line with what the room server says. Bots stay. Someone without a free seat
-        /// has seat -1 and only watches. Seats and bots are not shared between players until the networking step.
+        /// has seat -1 and only watches.
         /// </summary>
         public void Sync(IReadOnlyList<RoomPerson> people, string yourId, bool isLocked)
         {
@@ -284,7 +353,7 @@ namespace BaseGame.Gameplay.Draft
                 player.IsMuted = person.muted;
             }
             GiveBotsTheirOwnAvatar();
-            OnChanged?.Invoke();
+            Changed();
         }
 
         public void SetSpeaking(string id, bool speaking)

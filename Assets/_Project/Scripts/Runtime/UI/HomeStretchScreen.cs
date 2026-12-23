@@ -69,7 +69,7 @@ namespace BaseGame.UI
             area.Add(effects);
             board.OnHorseTapped += (colour, horse) =>
             {
-                if (match != null && colour == match.Game.ColourOf(You)) TapHorse(horse);
+                if (match != null && You >= 0 && colour == match.Game.ColourOf(You)) TapHorse(horse);
             };
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
         }
@@ -90,7 +90,7 @@ namespace BaseGame.UI
             endTimer = 0f;
             match = new HomeStretchMatch(HomeStretchMatch.ConfigFor(Ui.HomeStretchRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
-            WatchTime(match);
+            Follow(match);
 
             var colours = new List<int>();
             for (int seat = 0; seat < Players.Count; seat++)
@@ -98,7 +98,8 @@ namespace BaseGame.UI
                 colours.Add(Game.ColourOf(seat));
                 Plates[seat].Show(Players[seat], colours[seat]);
             }
-            board.Set(colours, colours[You], Game.Config.Horses, !Game.Config.IsVietnamese);
+            board.Set(colours, colours[Near], Game.Config.Horses, !Game.Config.IsVietnamese);
+            ShowHorses();
             for (int i = 0; i < MaxHorses; i++) buttons[i].style.display = i < Game.Config.Horses ? DisplayStyle.Flex : DisplayStyle.None;
             Refresh();
             OnLayoutChanged();
@@ -128,6 +129,8 @@ namespace BaseGame.UI
             }
         }
 
+        public override void AskAgain() => isStale = true;
+
         public override void OnLayoutChanged()
         {
             Vector2 size = SizeOf(area);
@@ -153,8 +156,17 @@ namespace BaseGame.UI
             }
         }
 
+        // Where they stand in a game that is running already.
+        private void ShowHorses()
+        {
+            for (int seat = 0; seat < Players.Count; seat++)
+            {
+                for (int horse = 0; horse < Game.Config.Horses; horse++) board.SetStep(Game.ColourOf(seat), horse, State.Steps[seat, horse]);
+            }
+        }
+
         // Each plate sits next to its own stable. Yours is at the bottom left.
-        private int CornerOf(int seat) => (Game.ColourOf(seat) - Game.ColourOf(You) + BoardLayout.Corners) % BoardLayout.Corners;
+        private int CornerOf(int seat) => (Game.ColourOf(seat) - Game.ColourOf(Near) + BoardLayout.Corners) % BoardLayout.Corners;
 
         // ---- Your moves ----
 
@@ -261,14 +273,14 @@ namespace BaseGame.UI
             die.IsWaiting = yours && !picks;
             status.text = match.IsOver ? string.Empty : picks && !movesItself ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesDone(seat) + "/" + Game.Config.Horses);
-            for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[You, i]), Game.ColourOf(You));
+            for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[Near, i]), Game.ColourOf(Near));
             if (!picks) return;
             IReadOnlyList<int> choices = match.Choices;
             board.ShowChoices(Game.ColourOf(You), choices, horse => Game.TargetOf(You, horse, State.Roll));
             foreach (int horse in choices) buttons[horse].EnableInClassList("horse-button--lit", true);
         }
 
-        private void ShowResults()
+        protected override void ShowResults()
         {
             var lines = new List<ResultLine>();
             for (int seat = 0; seat < Players.Count; seat++)
