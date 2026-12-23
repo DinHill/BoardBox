@@ -10,10 +10,10 @@ on:
     paths-ignore: ["**.md", "design/**", "docs/**", "production/**", ".claude/**"]
   workflow_dispatch:
 
-# A newer push replaces a run that has not reached the deploy yet.
+# A newer push waits for the run before it. A run stopped halfway might not give its Unity licence back.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -55,16 +55,16 @@ jobs:
     steps:
       - name: Check the Unity secrets
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+          for name in UNITY_EMAIL UNITY_PASSWORD; do
             [ -n "${!name}" ] || { echo "::error::The secret $name is missing (Settings > Secrets and variables > Actions)."; missing=1; }
           done
           [ -z "$missing" ] || exit 1
-          # game-ci/unity-builder issue 874: such a password is printed in the log, and this log is public.
-          case "$UNITY_PASSWORD" in @*) echo "::error::Choose a Unity password that does not start with @."; exit 1 ;; esac
+          # The password is an argument of Unity's sign-in program, which could print one that starts like this in the
+          # public log (game-ci/unity-builder issue 874).
+          case "$UNITY_PASSWORD" in @*|-*) echo "::error::Choose a Unity password that does not start with @ or -."; exit 1 ;; esac
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,11 +80,11 @@ jobs:
           path: Library
           key: Library-tests-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-tests-
+      # Signs in with the account alone. Unity refuses a Personal licence file (.ulf) here: "TimeStamp validation failed".
       - uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env:
           # The coverageEnabled input fails when it is false (game-ci/unity-test-runner issue 347).
           GAME_CI_COVERAGE_ENABLED: "false"
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
@@ -100,7 +100,7 @@ jobs:
           path: test-results
           retention-days: 7
 
-  # After the tests, not beside them: a Personal licence is used on one computer at a time.
+  # After the tests, not beside them: each Unity job takes a seat of the Personal licence and gives it back at the end.
   build:
     name: Web build
     needs: game-tests
@@ -116,7 +116,6 @@ jobs:
           restore-keys: Library-web-
       - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:

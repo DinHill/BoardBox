@@ -51,8 +51,7 @@ It needs these secrets, under **Settings > Secrets and variables > Actions** in 
 
 | Secret | Where it comes from |
 |---|---|
-| `UNITY_LICENSE` | All text of `C:\ProgramData\Unity\Unity_lic.ulf`. If the file is missing: Unity Hub > Preferences > Licenses > **Add** > **Get a free personal license** |
-| `UNITY_EMAIL`, `UNITY_PASSWORD` | The Unity account of that licence. The password must not start with `@`, or the build tool could print it in the public log |
+| `UNITY_EMAIL`, `UNITY_PASSWORD` | A Unity account with the free Personal licence. It needs a normal password (not only a Google login) and no two-step sign-in. The password must not start with `@` or `-`, or the build tool could print it in the public log |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare > My Profile > API Tokens > Create Token > template **Edit Cloudflare Workers** |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare > Workers & Pages, in the account details |
 | `REALTIME_APP_ID`, `REALTIME_APP_SECRET` | Optional, for voice: the SFU app from above. Without them everything but voice works |
