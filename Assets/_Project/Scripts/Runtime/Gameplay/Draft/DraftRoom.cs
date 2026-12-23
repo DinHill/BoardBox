@@ -61,37 +61,20 @@ namespace BaseGame.Gameplay.Draft
     }
 
     /// <summary>
-    /// UI DRAFT ONLY: a pretend room held in memory, with friends who join by themselves.
+    /// UI DRAFT ONLY: a room held in memory with you, your bots and the people the room server knows.
     /// RoomService replaces it when networking starts. Plain C#, so tests can drive it.
     /// </summary>
     public sealed class DraftRoom
     {
-        private readonly struct Arrival
-        {
-            public Arrival(float time, string name, string avatar) { Time = time; Name = name; Avatar = avatar; }
-            public readonly float Time;
-            public readonly string Name;
-            public readonly string Avatar;
-        }
-
-        private const float ReadyDelay = 2.5f;
-
-        private static readonly Arrival[] Arrivals =
-        {
-            new Arrival(1.5f, "Mai", "rabbit"),
-            new Arrival(3.5f, "Minh Đức", "panda"),
-            new Arrival(5.5f, "Lan", "owl")
-        };
-
         private static readonly string[] BotNames = { "Bot Pip", "Bot Moss", "Bot Tilly", "Bot Oak", "Bot Fern", "Bot Dot", "Bot Rusty" };
         private static readonly string[] BotAvatars = { "frog", "turtle", "duck", "bear", "koala", "penguin", "tiger" };
 
+        // For bots whose own animal is taken by a person at the table.
+        private static readonly string[] SpareAvatars = { "frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda" };
+
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
-        private int nextArrival;
         private int nextId;
-        private float clock;
-        private bool friendsJoin;
 
         /// <summary>Raised after any change to players, seats, game or options.</summary>
         public event Action OnChanged;
@@ -144,46 +127,17 @@ namespace BaseGame.Gameplay.Draft
 
         public static int SeatsFor(BoardGame game) => game == BoardGame.LastCard ? 8 : 4;
 
-        /// <summary>Starts a fresh room with only you in it. Friends then join by themselves if asked to.</summary>
-        public void Open(string code, string yourName, string yourAvatar, bool withFriends)
+        /// <summary>Starts a fresh room with only you in it.</summary>
+        public void Open(string code, string yourName, string yourAvatar)
         {
             Code = code;
             Game = BoardGame.LastCard;
             IsLocked = false;
             players.Clear();
-            nextArrival = 0;
-            clock = 0f;
-            friendsJoin = withFriends;
             You = Add(yourName, yourAvatar);
             You.IsYou = true;
             You.IsHost = true;
             OnChanged?.Invoke();
-        }
-
-        public void Tick(float deltaTime)
-        {
-            if (!friendsJoin || You == null) return;
-            clock += deltaTime;
-
-            while (nextArrival < Arrivals.Length && clock >= Arrivals[nextArrival].Time)
-            {
-                Arrival arrival = Arrivals[nextArrival++];
-                if (IsLocked || FreeSeat() < 0) continue;
-                DraftPlayer friend = Add(arrival.Name, arrival.Avatar);
-                friend.InVoice = nextArrival != 2;
-                OnNotice?.Invoke(friend.Name + " joined");
-                OnChanged?.Invoke();
-            }
-
-            if (nextArrival == 0) return;
-            bool changed = false;
-            foreach (DraftPlayer player in players)
-            {
-                if (player.IsYou || player.IsReady || clock < ArrivalTime(player.Name) + ReadyDelay) continue;
-                player.IsReady = true;
-                changed = true;
-            }
-            if (changed) OnChanged?.Invoke();
         }
 
         /// <summary>Fills one seat with a bot. False when the table is full.</summary>
@@ -196,6 +150,7 @@ namespace BaseGame.Gameplay.Draft
             DraftPlayer bot = Add(BotNames[index], BotAvatars[index], seat);
             bot.IsBot = true;
             bot.IsReady = true;
+            GiveBotsTheirOwnAvatar();
             OnChanged?.Invoke();
             return true;
         }
@@ -294,6 +249,7 @@ namespace BaseGame.Gameplay.Draft
                 player.InVoice = person.voice;
                 player.IsMuted = person.muted;
             }
+            GiveBotsTheirOwnAvatar();
             OnChanged?.Invoke();
         }
 
@@ -334,13 +290,15 @@ namespace BaseGame.Gameplay.Draft
             return false;
         }
 
-        private static float ArrivalTime(string name)
+        /// <summary>Two of the same animal at one table are hard to tell apart, so a bot gives way.</summary>
+        private void GiveBotsTheirOwnAvatar()
         {
-            foreach (Arrival arrival in Arrivals)
+            foreach (DraftPlayer bot in players)
             {
-                if (arrival.Name == name) return arrival.Time;
+                if (!bot.IsBot || !players.Exists(p => p != bot && p.Avatar == bot.Avatar)) continue;
+                string spare = Array.Find(SpareAvatars, avatar => !players.Exists(p => p.Avatar == avatar));
+                if (spare != null) bot.Avatar = spare;
             }
-            return 0f;
         }
 
         private int FreeSeat()

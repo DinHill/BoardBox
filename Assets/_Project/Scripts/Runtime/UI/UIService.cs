@@ -77,6 +77,7 @@ namespace BaseGame.UI
         private bool lastMuted;
         private float voiceVolume = 1f;
         private bool holdToTalk;
+        private bool isChangingProfile;
         private UiScreen current;
         private Vector2 lastView;
         private Rect lastSafe;
@@ -94,6 +95,15 @@ namespace BaseGame.UI
         public DraftRoom Room { get; } = new DraftRoom();
         public IRoomLink Link => link;
         public IVoiceService Voice { get; private set; }
+
+        /// <summary>The name and avatar this device remembers.</summary>
+        public PlayerProfile Profile { get; private set; }
+
+        /// <summary>The choices of the Settings panel, remembered on this device.</summary>
+        public DeviceSettings Settings { get; private set; }
+
+        /// <summary>The web page around the game.</summary>
+        public IBrowserPage Page { get; private set; }
         public DialogView Dialog { get; private set; }
 
         /// <summary>The game's own questions, over the table only.</summary>
@@ -126,6 +136,15 @@ namespace BaseGame.UI
 
         public void Initialize(ServiceRegistry services)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Page = new WebPage();
+#else
+            Page = new NoPage();
+#endif
+            var store = new PrefsStore();
+            Profile = new PlayerProfile(store);
+            Settings = new DeviceSettings(store, Page.ReducesMotion);
+
             if (online == null || !online.IsOnline)
             {
                 pretend = new FakeRoomLink(Room);
@@ -157,6 +176,7 @@ namespace BaseGame.UI
             float delta = Mathf.Min(Mathf.Max(deltaTime, Time.unscaledDeltaTime), 0.1f);
             RefreshProfile();
             if (GameInput.PausePressed) GoBack();
+            Page.Tick();
             link.Tick(delta);
             Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
             if (IsSideOpen) sideContent.Tick();
@@ -181,18 +201,39 @@ namespace BaseGame.UI
             }
             app.EnableInClassList("app--at-table", current.IsAtTable);
             app.EnableInClassList("app--home", id == ScreenId.Home);
+            // The name question shows the room it leads to: a refresh there still knows which one was meant.
+            bool isOnTheWay = id == ScreenId.Name && !isChangingProfile;
+            Page.ShowRoom(current.HasTopBar ? Room.Code : isOnTheWay ? codeToJoin : null);
             current.OnShow();
+            Enter(current.Root);
             RelayoutSoon();
         }
 
-        /// <summary>Asks for a name and avatar before a new room.</summary>
+        // The new screen rises into place. The style with the start of the motion goes away on the next frame.
+        private static void Enter(VisualElement screen)
+        {
+            screen.AddToClassList("screen--entering");
+            screen.schedule.Execute(() => screen.RemoveFromClassList("screen--entering"));
+        }
+
+        /// <summary>Opens a new room. Someone this device does not know yet picks a name and avatar first.</summary>
         /// <param name="game">The game the room starts with. Null for the usual one.</param>
-        public void AskName(BoardGame? game = null)
+        public void CreateRoom(BoardGame? game = null)
         {
             codeToJoin = null;
             gameToOpen = game;
+            EnterOrAsk();
+        }
+
+        /// <summary>Changes the name and avatar, then comes back to the first screen.</summary>
+        public void ChangeProfile()
+        {
+            isChangingProfile = true;
             Show(ScreenId.Name);
         }
+
+        /// <summary>True while the name screen only changes the profile, with no room waiting behind it.</summary>
+        public bool IsChangingProfile => isChangingProfile;
 
         /// <summary>Joins a room by code. The pretend room accepts every code except ones starting with XXX, to show the error.</summary>
         public void JoinRoom(string code)
@@ -204,12 +245,27 @@ namespace BaseGame.UI
             }
             codeToJoin = code;
             gameToOpen = null;
-            Show(ScreenId.Name);
+            EnterOrAsk();
         }
 
-        public void EnterRoom(string playerName, string avatar)
+        /// <summary>Remembers the name and avatar, then goes on to the room, or back to the first screen.</summary>
+        public void UseProfile(string playerName, string avatar)
         {
-            OpenRoom(codeToJoin ?? NewCode(), playerName, avatar, true);
+            Profile.Save(playerName, avatar);
+            if (isChangingProfile) Show(ScreenId.Home);
+            else EnterRoom();
+        }
+
+        private void EnterOrAsk()
+        {
+            isChangingProfile = false;
+            if (Profile.IsKnown) EnterRoom();
+            else Show(ScreenId.Name);
+        }
+
+        private void EnterRoom()
+        {
+            OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar);
             if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
             SetSideOpen(!Fit.IsDrawer && Fit.Size.x > WideWindow);
@@ -218,7 +274,7 @@ namespace BaseGame.UI
         /// <summary>Straight to a Last Card table with three bots.</summary>
         public void PlayNow()
         {
-            OpenRoom(NewCode(), nameScreen.Nickname, nameScreen.Avatar, false);
+            OpenRoom(NewCode(), Profile.IsKnown ? Profile.Name : nameScreen.Nickname, Profile.IsKnown ? Profile.Avatar : nameScreen.Avatar);
             for (int i = 0; i < 3; i++) Room.AddBot();
             StartGame();
         }
@@ -271,6 +327,8 @@ namespace BaseGame.UI
         }
 
         // ---- Panels ----
+
+        public void ShowSettings() => settingsPanel.Show();
 
         public void Toast(string text)
         {
@@ -360,6 +418,9 @@ namespace BaseGame.UI
         public void Forget()
         {
             settingsPanel.Hide();
+            Profile.Forget();
+            Settings.Forget();
+            settingsPanel.Load();
             nameScreen.Randomize();
             AgeAnswer.Forget();
             Show(ScreenId.Home);
@@ -371,7 +432,6 @@ namespace BaseGame.UI
 
         private void Build()
         {
-            UiMotion.Reduced = false;
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
                 || lastCard == null || homeStretch == null || billionStreet == null || results == null || sidePanel == null || settings == null || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null)
@@ -414,7 +474,7 @@ namespace BaseGame.UI
             atTable = new[] { roomScreen.Root, screens[ScreenId.LastCard].Root, screens[ScreenId.HomeStretch].Root, screens[ScreenId.BillionStreet].Root };
 
             app.Q<Button>("copy").clicked += () => Copy(RoomCode.Format(Room.Code), UiText.CodeCopied);
-            app.Q<Button>("invite").clicked += () => Copy(UiText.InviteLink + RoomCode.Format(Room.Code), UiText.LinkCopied);
+            app.Q<Button>("invite").clicked += Invite;
             app.Q<Button>("voice").clicked += ToggleVoice;
             app.Q<Button>("chat").clicked += () =>
             {
@@ -439,9 +499,11 @@ namespace BaseGame.UI
             Voice.OnChanged += RefreshVoice;
             Voice.OnProblem += problem => Toast(UiText.Problem(problem));
             ClearUnread();
+            settingsPanel.Load();
             RefreshAge();
             RefreshProfile();
             Show(ScreenId.Home);
+            if (Page.RoomInAddress != null) JoinRoom(Page.RoomInAddress);
         }
 
         private void OnDestroy()
@@ -478,13 +540,12 @@ namespace BaseGame.UI
 
         // ---- Details ----
 
-        private void OpenRoom(string code, string playerName, string avatar, bool withFriends)
+        private void OpenRoom(string code, string playerName, string avatar)
         {
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
             ClearUnread();
-            if (pretend != null) pretend.FriendsJoin = withFriends;
-            else Room.Open(code, playerName, avatar, false);
+            if (pretend == null) Room.Open(code, playerName, avatar);
             link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp);
         }
 
@@ -586,11 +647,19 @@ namespace BaseGame.UI
             else settingsPanel.Show();
         }
 
-        // Works in the Editor and in desktop builds. A web build needs a browser call for this: it comes with the invite link.
-        private void Copy(string text, string message)
+        // Browsers can refuse to copy. Then the text itself is shown, to type or write down.
+        private void Copy(string text, string message) => Page.Copy(text, worked => Toast(worked ? message : UiText.CopyFailed(text)));
+
+        // Phones open their own share menu. Everywhere else the link is copied.
+        private void Invite()
         {
-            GUIUtility.systemCopyBuffer = text;
-            Toast(message);
+            string link = Page.LinkTo(Room.Code);
+            if (!Page.CanShare)
+            {
+                Copy(link, UiText.LinkCopied);
+                return;
+            }
+            Page.Share(UiText.InviteTitle, link, worked => { if (!worked) Copy(link, UiText.LinkCopied); });
         }
 
         private static string NewCode()

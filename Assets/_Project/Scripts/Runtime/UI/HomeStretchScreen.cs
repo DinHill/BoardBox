@@ -18,11 +18,15 @@ namespace BaseGame.UI
         private const float RollTime = 0.9f;
         private const float HopTime = 0.12f;
         private const float LeaveTime = 0.3f;
-        private const float BackTime = 0.35f;
+        private const float BackTime = 0.5f;
+        private const float ThrownHop = 2.2f;
+        private const float HitTime = 0.12f;
+        private const float HomeTime = 0.35f;
 
         private readonly BoardLayout layout = new BoardLayout();
         private readonly Timeline timeline = new Timeline();
         private readonly HomeStretchBoardView board;
+        private readonly EffectsLayer effects = new EffectsLayer();
         private readonly VisualElement area;
         private readonly VisualElement bar;
         private readonly VisualElement controls;
@@ -57,6 +61,9 @@ namespace BaseGame.UI
                 bar.Add(buttons[i]);
             }
             roll.clicked += Roll;
+            die.pickingMode = PickingMode.Position;
+            die.RegisterCallback<ClickEvent>(_ => Roll());
+            area.Add(effects);
             board.OnHorseTapped += (colour, horse) =>
             {
                 if (match != null && colour == match.Game.ColourOf(You)) TapHorse(horse);
@@ -75,6 +82,7 @@ namespace BaseGame.UI
         {
             List<bool> bots = TakeSeats(room);
             timeline.Clear();
+            effects.Stop();
             endTimer = 0f;
             match = new HomeStretchMatch(HomeStretchMatch.ConfigFor(Ui.HomeStretchRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
@@ -127,6 +135,11 @@ namespace BaseGame.UI
             Place(controls, layout.Right);
             bar.EnableInClassList("horse-bar--row", layout.IsStacked);
             controls.EnableInClassList("roll--row", layout.IsStacked);
+            // Beside the board there is room for a big die.
+            float words = compact ? 100f : 112f;
+            float dieSize = compact ? 68f : 88f;
+            if (!layout.IsStacked) dieSize = Mathf.Clamp(Mathf.Min(layout.Right.height - words, layout.Right.width * 0.6f), dieSize, 140f);
+            die.style.width = die.style.height = dieSize;
             for (int seat = 0; seat < Players.Count; seat++)
             {
                 Place(Plates[seat], layout.Plates[CornerOf(seat)]);
@@ -186,12 +199,23 @@ namespace BaseGame.UI
                     timeline.Then(() => board.SetStep(colour, horse, happened.To));
                     break;
                 case HomeStretchEventKind.Captured:
-                    timeline.Then(() => Plates[seat].Say(UiText.Captured));
-                    timeline.Add(BackTime, amount => board.ShowMove(colour, horse, happened.From, HomeStretchBoard.Stable, amount));
+                    timeline.Then(() =>
+                    {
+                        Plates[seat].Say(UiText.Captured);
+                        Plates[seat].Shake();
+                        Pop(colour, horse, happened.From, 1.5f, UiPalette.Seat(colour));
+                    });
+                    timeline.Add(HitTime, _ => { });
+                    timeline.Add(BackTime, amount => board.ShowMove(colour, horse, happened.From, HomeStretchBoard.Stable, amount, ThrownHop, -1f));
                     timeline.Then(() => board.SetStep(colour, horse, HomeStretchBoard.Stable));
                     break;
                 case HomeStretchEventKind.ReachedHome:
-                    timeline.Then(() => Plates[seat].Say(UiText.Home));
+                    timeline.Then(() =>
+                    {
+                        Plates[seat].Say(UiText.Home);
+                        Pop(colour, horse, HomeStretchBoard.Home, 2.6f, UiPalette.Gold);
+                    });
+                    timeline.Add(HomeTime, _ => { });
                     break;
                 case HomeStretchEventKind.NoMove:
                     timeline.Then(() => Plates[seat].Say(UiText.NoMove));
@@ -205,8 +229,13 @@ namespace BaseGame.UI
             }
         }
 
+        // A burst on the board, with a size in squares.
+        private void Pop(int colour, int horse, int step, float squares, Color paint) =>
+            effects.Pop(effects.WorldToLocal(board.LocalToWorld(board.PointOf(colour, horse, step))), board.SquareSize * squares, paint, UiPalette.Cream);
+
         private void ShowNothingToDo()
         {
+            die.IsWaiting = false;
             board.ShowChoices(0, null, null);
             foreach (HorseButton button in buttons) button.EnableInClassList("horse-button--lit", false);
             roll.EnableInClassList("btn--off", true);
@@ -219,6 +248,7 @@ namespace BaseGame.UI
             bool yours = IsYourTurn;
             bool picks = yours && State.Step == HomeStretchStep.Move;
             roll.EnableInClassList("btn--off", !yours || picks);
+            die.IsWaiting = yours && !picks;
             status.text = match.IsOver ? string.Empty : picks ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesHome(seat) + "/" + Game.Config.Horses);
             for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[You, i]), Game.ColourOf(You));
@@ -239,15 +269,13 @@ namespace BaseGame.UI
         /// <summary>One of your horses in the bar: easier to hit than the piece on the board.</summary>
         private sealed class HorseButton : Button
         {
-            private readonly VisualElement icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            private readonly HorseView icon = new HorseView();
             private readonly Label place = new Label { pickingMode = PickingMode.Ignore };
 
             public HorseButton(System.Action tapped) : base(tapped)
             {
                 RemoveFromClassList(ussClassName);
                 AddToClassList("horse-button");
-                icon.AddToClassList("icon");
-                icon.AddToClassList("icon-horse-fill");
                 icon.AddToClassList("horse-button__icon");
                 place.AddToClassList("horse-button__place");
                 Add(icon);
@@ -258,7 +286,7 @@ namespace BaseGame.UI
             public void Show(string where, int colour)
             {
                 place.text = where;
-                icon.style.unityBackgroundImageTintColor = UiPalette.Seat(colour);
+                icon.Colour = colour;
             }
         }
     }

@@ -85,7 +85,7 @@ namespace BaseGame.Tests
         {
             var rules = ScriptableObject.CreateInstance<HomeStretchRules>();
             var room = new DraftRoom();
-            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.Open("KTM482", "Lucky Fox", "fox");
             room.SetGame(BoardGame.HomeStretch);
             HomeStretchConfig config = HomeStretchMatch.ConfigFor(rules, room);
             Assert.IsTrue(config.AutoMove && !config.IsVietnamese && config.Horses == 4);

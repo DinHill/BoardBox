@@ -21,7 +21,8 @@ namespace BaseGame.EditorTools
         /// <summary>The player version written into PlayerSettings.bundleVersion on every web build.</summary>
         public const string Version = "0.0.1";
 
-        private const string Template = "APPLICATION:Default";
+        // Assets/WebGLTemplates/BoardBox: the page around the game, with its loading screen.
+        private const string Template = "PROJECT:BoardBox";
         private const string MenuPath = "Tools/BaseGame/Build Web";
 
         [MenuItem(MenuPath, priority = 40)]
@@ -43,6 +44,8 @@ namespace BaseGame.EditorTools
         {
             PlayerSettings.bundleVersion = Version;
             PlayerSettings.WebGL.template = Template;
+            // The page has its own loading screen, so nothing dark shows between it and the game.
+            PlayerSettings.SplashScreen.show = false;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;

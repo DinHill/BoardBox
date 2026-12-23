@@ -21,6 +21,8 @@ namespace BaseGame.UI
         private const float LongestWalk = 1.8f;
         private const float ReadTime = 0.6f;
         private const float CardTime = 1.6f;
+        private const float PayTime = 0.4f;
+        private const int CoinsPerPay = 6;
 
         private readonly BoardLayout layout = new BoardLayout();
         private readonly Timeline timeline = new Timeline();
@@ -36,7 +38,10 @@ namespace BaseGame.UI
         private readonly Label line;
         private readonly Label chanceName;
         private readonly Label chanceText;
-        private readonly Label keeps;
+        private readonly Label shield;
+        private readonly Label ferry;
+        private readonly EffectsLayer effects = new EffectsLayer();
+        private readonly List<int> shownCash = new List<int>();
         private readonly Label status;
         private readonly Button extra;
         private readonly Button roll;
@@ -63,7 +68,8 @@ namespace BaseGame.UI
             line = root.Q<Label>("line");
             chanceName = root.Q<Label>("chance-name");
             chanceText = root.Q<Label>("chance-text");
-            keeps = root.Q<Label>("keeps");
+            shield = root.Q<Label>("shield");
+            ferry = root.Q<Label>("ferry");
             status = root.Q<Label>("status");
             extra = root.Q<Button>("extra");
             roll = root.Q<Button>("roll");
@@ -73,6 +79,12 @@ namespace BaseGame.UI
                 plate.AddToClassList("plate--opponent");
                 Plates.Add(plate);
                 root.Q("plates").Add(plate);
+            }
+            area.Add(effects);
+            foreach (DieView die in dies)
+            {
+                die.pickingMode = PickingMode.Position;
+                die.RegisterCallback<ClickEvent>(_ => Roll());
             }
             roll.clicked += Roll;
             extra.clicked += () => onExtra?.Invoke();
@@ -91,12 +103,14 @@ namespace BaseGame.UI
         {
             List<bool> bots = TakeSeats(room);
             timeline.Clear();
+            effects.Stop();
             Ui.Prompt.Hide();
             endTimer = 0f;
             isTravelling = isAsking = false;
             match = new BillionStreetMatch(BillionStreetMatch.ConfigFor(Ui.BillionStreetRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
 
+            shownCash.Clear();
             var colours = new List<int>();
             var avatars = new List<string>();
             for (int seat = 0; seat < Players.Count; seat++)
@@ -105,6 +119,8 @@ namespace BaseGame.UI
                 avatars.Add(Players[seat].Avatar);
                 Plates[seat].Show(Players[seat], Players[seat].Seat);
                 Plates[seat].EnableInClassList("plate--out", false);
+                shownCash.Add(State.Cash[seat]);
+                Plates[seat].SetMoney(State.Cash[seat], true);
             }
             board.Set(Game, colours, avatars);
             line.text = string.Empty;
@@ -140,7 +156,7 @@ namespace BaseGame.UI
             bool compact = Ui.Fit.IsCompact;
             layout.Compute(size, compact, compact ? 48f : 64f);
             Place(board, layout.Board);
-            float inset = layout.Board.width / StreetBoardView.Width * (StreetBoardView.Corner + 0.12f);
+            float inset = layout.Board.width / StreetBoardView.Width * (StreetBoardView.Corner + StreetBoardView.Road + 0.08f);
             Place(middle, new Rect(layout.Board.x + inset, layout.Board.y + inset, layout.Board.width - inset * 2f, layout.Board.height - inset * 2f));
             Place(extras, layout.Left);
             Place(controls, layout.Right);
@@ -342,25 +358,35 @@ namespace BaseGame.UI
             {
                 case StreetEventKind.Salary:
                 case StreetEventKind.Received:
-                    Pop(seat, happened.Amount);
+                    Pay(-1, seat, happened.Amount);
                     break;
                 case StreetEventKind.Sold:
-                    Pop(seat, happened.Amount);
+                    Pay(-1, seat, happened.Amount);
                     timeline.Then(() => board.Refresh());
                     break;
                 case StreetEventKind.Paid:
-                    Pop(seat, -happened.Amount);
-                    if (happened.Other >= 0) Pop(happened.Other, happened.Amount);
+                    Pay(seat, happened.Other, happened.Amount);
                     timeline.Add(ReadTime, _ => { });
                     break;
                 case StreetEventKind.BoughtOut:
-                    Pop(seat, -happened.Amount);
-                    Pop(happened.Other, happened.Amount);
-                    timeline.Then(() => board.Refresh());
+                    Pay(seat, happened.Other, happened.Amount);
+                    timeline.Then(() =>
+                    {
+                        board.Refresh();
+                        Burst(happened.Tile, 1.1f, UiPalette.Seat(Players[seat].Seat));
+                    });
                     timeline.Add(ReadTime, _ => { });
                     break;
                 case StreetEventKind.Bought:
                 case StreetEventKind.Built:
+                    timeline.Then(() =>
+                    {
+                        board.Refresh();
+                        bool isLandmark = happened.Kind == StreetEventKind.Built && happened.Amount == BillionStreetState.Landmark;
+                        Burst(happened.Tile, isLandmark ? 2f : 1.1f, isLandmark ? UiPalette.Gold : UiPalette.Seat(Players[seat].Seat));
+                    });
+                    timeline.Add(ReadTime * 0.5f, _ => { });
+                    break;
                 case StreetEventKind.Festival:
                 case StreetEventKind.Typhoon:
                 case StreetEventKind.Bankrupt:
@@ -394,7 +420,34 @@ namespace BaseGame.UI
 
         private int Wrap(int tile) => (tile + Game.TileCount) % Game.TileCount;
 
-        private void Pop(int seat, int amount) => timeline.Then(() => Plates[seat].Say(StreetText.Change(amount)));
+        // Coins fly from one player to another. Player -1 is the bank, in the middle of the board.
+        private void Pay(int from, int to, int amount)
+        {
+            timeline.Then(() =>
+            {
+                effects.Pay(PurseOf(from), PurseOf(to), CoinsPerPay, Ui.Fit.IsCompact ? 24f : 36f, PayTime);
+                Change(from, -amount);
+            });
+            timeline.Add(PayTime, _ => { });
+            timeline.Then(() => Change(to, amount));
+        }
+
+        private Vector2 PurseOf(int seat) => effects.CentreOf(seat >= 0 ? Plates[seat].Portrait : middle);
+
+        private void Change(int seat, int amount)
+        {
+            if (seat < 0) return;
+            shownCash[seat] += amount;
+            Plates[seat].Say(StreetText.Change(amount));
+            Plates[seat].SetMoney(Mathf.Max(0, shownCash[seat]));
+            if (amount < 0) Plates[seat].Shake();
+        }
+
+        // Paper flies up from a tile, with a size in tiles.
+        private void Burst(int tile, float tiles, Color colour)
+        {
+            if (tile >= 0) effects.Pop(effects.WorldToLocal(board.LocalToWorld(board.PointOf(tile))), board.TileSize * tiles, colour, UiPalette.Cream);
+        }
 
         // A drawn card lies on the dice until the next roll.
         private void ShowCard(bool isShown)
@@ -413,6 +466,7 @@ namespace BaseGame.UI
         private void ShowNothingToDo()
         {
             roll.EnableInClassList("btn--off", true);
+            foreach (DieView die in dies) die.IsWaiting = false;
             SetExtra(null, null);
         }
 
@@ -434,10 +488,13 @@ namespace BaseGame.UI
                 bool isOut = State.IsOut[seat];
                 board.SetPawn(seat, State.Position[seat]);
                 Plates[seat].EnableInClassList("plate--out", isOut);
-                Plates[seat].SetNumber(isOut ? StreetText.Out : StreetText.Coins(State.Cash[seat]));
+                shownCash[seat] = State.Cash[seat];
+                if (isOut) Plates[seat].SetNumber(StreetText.Out);
+                else Plates[seat].SetMoney(State.Cash[seat]);
                 Plates[seat].SetSecond(isOut ? string.Empty : StreetText.Total(Game.Assets(seat), State.Kept[seat].Count));
             }
-            keeps.text = StreetText.Keeps(State.Kept[You].Contains(StreetCardKind.RentShield), State.Kept[You].Contains(StreetCardKind.FreeFerry));
+            shield.style.display = State.Kept[You].Contains(StreetCardKind.RentShield) ? DisplayStyle.Flex : DisplayStyle.None;
+            ferry.style.display = State.Kept[You].Contains(StreetCardKind.FreeFerry) ? DisplayStyle.Flex : DisplayStyle.None;
             if (match.IsOver)
             {
                 status.text = string.Empty;
@@ -486,6 +543,7 @@ namespace BaseGame.UI
                 return;
             }
             roll.EnableInClassList("btn--off", false);
+            foreach (DieView die in dies) die.IsWaiting = true;
             status.text = State.IsOnIsland[You] ? StreetText.Island : UiText.YourTurn;
             if (Game.IsLegal(new BillionStreetMove(You, StreetAction.UseFerry))) SetExtra(StreetText.UseFerry, () => Submit(StreetAction.UseFerry));
             else if (Game.IsLegal(new BillionStreetMove(You, StreetAction.PayIsland))) SetExtra(StreetText.Pay(Game.Config.IslandFee), () => Submit(StreetAction.PayIsland));

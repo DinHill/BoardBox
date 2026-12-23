@@ -8,7 +8,8 @@ namespace BaseGame.UI
 {
     /// <summary>
     /// The Billion Street board: 32 tiles in a ring, starting at the bottom left and going clockwise. It shows
-    /// owners, buildings, the festival and the pawns. The middle is left free for the dice.
+    /// owners, buildings and the festival. The pawns walk on a street inside the ring, so they never cover a price.
+    /// The city in the middle is left free for the dice.
     /// </summary>
     [UxmlElement]
     public sealed partial class StreetBoardView : VisualElement
@@ -16,14 +17,24 @@ namespace BaseGame.UI
         /// <summary>The board's width in tiles: seven between two corners of one and a half.</summary>
         public const float Width = 10f;
         public const float Corner = 1.5f;
+
+        /// <summary>How wide the street inside the tiles is, in tiles.</summary>
+        public const float Road = 0.74f;
         private const int PerSide = 8;
-        private const float Band = 0.36f;
+        private const float Band = 0.4f;
         private const float Gap = 0.04f;
-        private const float PawnSize = 0.72f;
+        private const float PawnSize = 0.66f;
 
         // Names only fit on tiles at least this big.
         private const float NameSize = 62f;
         private static readonly Color ResortBand = new Color32(0x1F, 0xA5, 0xA5, 255);
+        private static readonly Color RoadColour = new Color32(0x2B, 0x1C, 0x36, 255);
+        private static readonly Color StartPaper = new Color32(0x2F, 0xA8, 0x4F, 255);
+        private static readonly Color TravelPaper = new Color32(0x3B, 0x82, 0xE0, 255);
+        private static readonly Color IslandPaper = new Color32(0x4F, 0xC3, 0xD9, 255);
+        private static readonly Color FestivalPaper = new Color32(0xFF, 0xD9, 0x92, 255);
+        private static readonly Color ChancePaper = new Color32(0x7B, 0x4F, 0xA6, 255);
+        private static readonly Color TaxPaper = new Color32(0xF6, 0xC9, 0xB4, 255);
         private static readonly Color[] Groups =
         {
             new Color32(0x8D, 0x6E, 0x63, 255), new Color32(0x5B, 0xC0, 0xEB, 255), new Color32(0xEC, 0x7F, 0xB1, 255), new Color32(0xF3, 0x92, 0x37, 255),
@@ -51,6 +62,12 @@ namespace BaseGame.UI
 
         /// <summary>Raised with the number of the tile the player tapped.</summary>
         public event Action<int> OnTileTapped;
+
+        /// <summary>The size of one tile's short side.</summary>
+        public float TileSize => Unit;
+
+        /// <summary>The middle of a tile, in this element's own space.</summary>
+        public Vector2 PointOf(int tile) => TileRect(tile).center * Unit;
 
         private float Unit => contentRect.width / Width;
 
@@ -113,7 +130,7 @@ namespace BaseGame.UI
         public void ShowMove(int seat, int from, int to, float amount)
         {
             pawns[seat].BringToFront();
-            Vector2 at = Vector2.Lerp(TileRect(from).center, TileRect(to).center, amount) - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * 0.4f);
+            Vector2 at = Vector2.Lerp(StandOf(from), StandOf(to), amount) - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * 0.4f);
             PlacePawn(seat, at, PawnSize * 1.1f);
         }
 
@@ -150,6 +167,18 @@ namespace BaseGame.UI
                 2 => new Rect(far, Corner + along - 1f, Corner, 1f),
                 _ => new Rect(far - along, far, 1f, Corner)
             };
+        }
+
+        // From a tile towards the middle of the board.
+        private static Vector2 InwardOf(int tile) =>
+            (tile / PerSide) switch { 0 => Vector2.right, 1 => Vector2.up, 2 => Vector2.left, _ => Vector2.down };
+
+        // Where a pawn stands: on the street in front of its tile, or on the corner itself.
+        private static Vector2 StandOf(int tile)
+        {
+            Vector2 centre = TileRect(tile).center;
+            if (tile % PerSide != 0) return centre + InwardOf(tile) * (Corner + Road) * 0.5f;
+            return centre + new Vector2(centre.x < Width * 0.5f ? 1f : -1f, centre.y < Width * 0.5f ? 1f : -1f) * 0.24f;
         }
 
         // The coloured strip of a property, on the side of the middle.
@@ -203,9 +232,13 @@ namespace BaseGame.UI
                     here++;
                     if (other < seat) before++;
                 }
-                Vector2 at = TileRect(places[seat]).center;
-                float apart = places[seat] % PerSide == 0 ? 0.33f : 0.25f;
-                if (here > 1) at += new Vector2(before % 2 == 0 ? -apart : apart, here == 2 ? 0f : before < 2 ? -apart : apart);
+                bool isCorner = places[seat] % PerSide == 0;
+                Vector2 at = here > 1 && isCorner ? TileRect(places[seat]).center : StandOf(places[seat]);
+                float apart = isCorner ? 0.33f : here == 2 ? 0.25f : 0.185f;
+                // Two stand one behind the other along the street, more stand two by two.
+                Vector2 along = isCorner || (places[seat] / PerSide) % 2 == 1 ? Vector2.right : Vector2.up;
+                var across = new Vector2(along.y, along.x);
+                if (here > 1) at += along * (before % 2 == 0 ? -apart : apart) + across * (here == 2 ? 0f : before < 2 ? -apart : apart);
                 PlacePawn(seat, at, here > 1 ? apart * 2f : PawnSize);
             }
         }
@@ -224,8 +257,12 @@ namespace BaseGame.UI
             float unit = Unit;
             if (game == null || unit <= 1f) return;
             Painter2D painter = context.painter2D;
-            Paint.RoundedBox(painter, contentRect, unit * 0.35f, UiPalette.CreamEdge);
-            Paint.RoundedBox(painter, Scale(new Rect(Corner, Corner, Width - Corner * 2f, Width - Corner * 2f), 0.08f), unit * 0.3f, UiPalette.Cloth);
+            float frame = unit * 0.16f;
+            var wood = new Rect(contentRect.x - frame, contentRect.y - frame, contentRect.width + frame * 2f, contentRect.height + frame * 2f);
+            Paint.RoundedBox(painter, new Rect(wood.x, wood.y + unit * 0.09f, wood.width, wood.height), unit * 0.4f, UiPalette.WoodDark);
+            Paint.RoundedBox(painter, wood, unit * 0.4f, UiPalette.Wood);
+            Paint.RoundedBox(painter, contentRect, unit * 0.26f, UiPalette.CreamEdge);
+            DrawStreet(painter, unit);
             for (int tile = 0; tile < game.TileCount; tile++) DrawTile(painter, tile, unit);
         }
 
@@ -234,8 +271,18 @@ namespace BaseGame.UI
             StreetTile info = game.Config.Tiles[tile];
             int owner = game.State.Owner[tile];
             Rect box = Scale(TileRect(tile), Gap);
-            Color paper = owner >= 0 ? Color.Lerp(UiPalette.Cream, UiPalette.Seat(colours[owner]), 0.35f) : UiPalette.Cream;
-            Paint.RoundedBox(painter, box, unit * 0.12f, paper);
+            Color paper = info.Kind switch
+            {
+                StreetTileKind.Start => StartPaper,
+                StreetTileKind.Travel => TravelPaper,
+                StreetTileKind.Island => IslandPaper,
+                StreetTileKind.Festival => FestivalPaper,
+                StreetTileKind.Chance => ChancePaper,
+                StreetTileKind.Tax => TaxPaper,
+                _ => owner >= 0 ? Color.Lerp(UiPalette.Cream, UiPalette.Seat(colours[owner]), 0.35f) : UiPalette.CreamLight
+            };
+            Paint.RoundedBox(painter, box, unit * 0.12f, Color.Lerp(paper, UiPalette.WoodDark, 0.3f));
+            Paint.RoundedBox(painter, new Rect(box.x, box.y, box.width, box.height - unit * 0.05f), unit * 0.12f, paper);
             Vector2 middle = box.center;
             switch (info.Kind)
             {
@@ -244,10 +291,10 @@ namespace BaseGame.UI
                     Rect band = Scale(BandOf(tile), Gap);
                     Paint.RoundedBox(painter, band, unit * 0.1f, GroupColour(info));
                     if (info.IsCity) StreetArt.Buildings(painter, band, game.State.Level[tile]);
-                    else StreetArt.Umbrella(painter, band.center, unit * Band * 0.75f);
+                    else StreetArt.Umbrella(painter, band.center, unit * Band * 0.8f);
                     break;
-                case StreetTileKind.Festival: StreetArt.FestivalLantern(painter, middle, unit * 0.9f); break;
-                case StreetTileKind.Island: StreetArt.Palm(painter, middle, unit * 0.95f); break;
+                case StreetTileKind.Festival: StreetArt.FestivalLantern(painter, middle - new Vector2(0f, unit * (unit >= NameSize ? 0.24f : 0f)), unit * 0.8f); break;
+                case StreetTileKind.Island: StreetArt.Palm(painter, middle - new Vector2(0f, unit * (unit >= NameSize ? 0.16f : 0f)), unit * 0.95f); break;
             }
             if (game.State.FestivalTile == tile) DrawFestival(painter, tile, unit);
             if (isChoice == null) return;
@@ -255,26 +302,50 @@ namespace BaseGame.UI
             else Paint.RoundedBox(painter, box, unit * 0.12f, new Color(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 0.45f));
         }
 
-        // The lantern hangs over the middle, next to its tile, where it covers nothing.
+        // The street the pawns walk on, and the city it goes round.
+        private void DrawStreet(Painter2D painter, float unit)
+        {
+            Rect road = Scale(new Rect(Corner, Corner, Width - Corner * 2f, Width - Corner * 2f), 0.03f);
+            Paint.RoundedBox(painter, road, unit * 0.22f, RoadColour);
+            const float inside = Corner + Road;
+            Rect city = Scale(new Rect(inside, inside, Width - inside * 2f, Width - inside * 2f));
+            Paint.RoundedBox(painter, new Rect(city.x - unit * 0.06f, city.y - unit * 0.06f, city.width + unit * 0.12f, city.height + unit * 0.12f), unit * 0.36f, UiPalette.CreamEdge);
+
+            // The white dashes stop before the corners.
+            const int dashes = 11;
+            painter.strokeColor = new Color(1f, 0.96f, 0.88f, 0.4f);
+            painter.lineWidth = Mathf.Max(1.5f, unit * 0.045f);
+            painter.lineCap = LineCap.Butt;
+            painter.BeginPath();
+            const float line = Corner + Road * 0.5f;
+            const float length = Width - line * 2f;
+            for (int i = 0; i < dashes; i++)
+            {
+                float from = line + length * (i + 0.25f) / dashes;
+                float to = line + length * (i + 0.75f) / dashes;
+                foreach (float edge in new[] { line, Width - line })
+                {
+                    painter.MoveTo(new Vector2(from, edge) * unit);
+                    painter.LineTo(new Vector2(to, edge) * unit);
+                    painter.MoveTo(new Vector2(edge, from) * unit);
+                    painter.LineTo(new Vector2(edge, to) * unit);
+                }
+            }
+            painter.Stroke();
+            StreetArt.City(painter, city, unit * 0.3f);
+        }
+
+        // The tile glows, and a lantern hangs in the city in front of it.
         private void DrawFestival(Painter2D painter, int tile, float unit)
         {
-            Vector2 centre = Scale(TileRect(tile)).center;
-            Vector2 inward = (tile / PerSide) switch { 0 => Vector2.right, 1 => Vector2.up, 2 => Vector2.left, _ => Vector2.down };
-            StreetArt.FestivalLantern(painter, centre + inward * unit * (Corner * 0.5f + 0.32f), unit * 0.6f);
+            Outline(painter, Scale(TileRect(tile), Gap), unit);
+            StreetArt.FestivalLantern(painter, Scale(TileRect(tile)).center + InwardOf(tile) * unit * (Corner * 0.5f + Road + 0.3f), unit * 0.56f);
         }
 
         private static void Outline(Painter2D painter, Rect box, float unit)
         {
             float width = Mathf.Max(3f, unit * 0.07f);
-            painter.strokeColor = UiPalette.Gold;
-            painter.lineWidth = width;
-            painter.BeginPath();
-            painter.MoveTo(new Vector2(box.xMin, box.yMin));
-            painter.LineTo(new Vector2(box.xMax, box.yMin));
-            painter.LineTo(new Vector2(box.xMax, box.yMax));
-            painter.LineTo(new Vector2(box.xMin, box.yMax));
-            painter.ClosePath();
-            painter.Stroke();
+            Paint.RoundedLine(painter, box, unit * 0.12f, width, UiPalette.Gold);
         }
 
         /// <summary>The words on one tile: its name when there is room, and the price, or the rent on the owner's colour.</summary>
@@ -304,6 +375,9 @@ namespace BaseGame.UI
                     Add(picture);
                 }
                 EnableInClassList("tile--special", !tile.IsProperty);
+                EnableInClassList("tile--dark", tile.Kind is StreetTileKind.Start or StreetTileKind.Travel or StreetTileKind.Chance);
+                // The pictures of these two are drawn on the board, over their names.
+                EnableInClassList("tile--low", tile.Kind is StreetTileKind.Island or StreetTileKind.Festival);
             }
 
             public void Show(int amount, int colour)
@@ -316,7 +390,7 @@ namespace BaseGame.UI
                 };
                 number.style.display = number.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 number.style.backgroundColor = colour >= 0 ? UiPalette.Seat(colour) : Color.clear;
-                number.style.color = colour >= 0 && colour != YellowSeat ? UiPalette.Cream : UiPalette.Ink;
+                number.style.color = tile.Kind == StreetTileKind.Chance ? UiPalette.Gold : colour >= 0 && colour != YellowSeat ? UiPalette.Cream : UiPalette.Ink;
             }
 
             // Cream on yellow is hard to read.
@@ -328,8 +402,7 @@ namespace BaseGame.UI
                 style.top = box.y;
                 style.width = box.width;
                 style.height = box.height;
-                bool isCorner = tile.Kind is StreetTileKind.Start or StreetTileKind.Island or StreetTileKind.Festival or StreetTileKind.Travel;
-                tileName.style.display = hasName && !isCorner && tile.Kind != StreetTileKind.Chance ? DisplayStyle.Flex : DisplayStyle.None;
+                tileName.style.display = hasName && tile.Kind != StreetTileKind.Chance ? DisplayStyle.Flex : DisplayStyle.None;
                 tileName.style.fontSize = unit * 0.17f;
                 number.style.fontSize = unit * (!tile.IsProperty ? 0.6f : hasName ? 0.24f : number.text.Length > 3 ? 0.28f : 0.34f);
                 number.style.borderTopLeftRadius = number.style.borderTopRightRadius = number.style.borderBottomLeftRadius = number.style.borderBottomRightRadius = unit * 0.14f;

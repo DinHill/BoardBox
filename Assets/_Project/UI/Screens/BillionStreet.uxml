@@ -16,7 +16,10 @@
             </ui:VisualElement>
             <ui:VisualElement name="plates" class="table__layer" picking-mode="Ignore" />
             <ui:VisualElement name="extras" class="table__part roll" picking-mode="Ignore">
-                <ui:Label name="keeps" class="roll__status" picking-mode="Ignore" />
+                <ui:VisualElement name="keeps" class="street__keeps" picking-mode="Ignore">
+                    <ui:Label name="shield" text="Shield" class="street__keep" picking-mode="Ignore" />
+                    <ui:Label name="ferry" text="Ferry" class="street__keep" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:Button name="extra" focusable="false" class="btn btn--secondary roll__button" />
             </ui:VisualElement>
             <ui:VisualElement name="controls" class="table__part roll" picking-mode="Ignore">

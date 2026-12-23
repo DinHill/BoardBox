@@ -10,11 +10,15 @@ namespace BaseGame.UI
     public static class UiPalette
     {
         public static readonly Color Cream = Hex(0xFFF4E2);
+        public static readonly Color CreamLight = Hex(0xFFFAF1);
+        public static readonly Color Wood = Hex(0x8C5333);
+        public static readonly Color WoodDark = Hex(0x5E3320);
         public static readonly Color CreamShade = Hex(0xEFDCC4);
         public static readonly Color CreamEdge = Hex(0xD9C3A6);
         public static readonly Color Cloth = Hex(0x4A2B50);
         public static readonly Color Ink = Hex(0x2B1A33);
         public static readonly Color Gold = Hex(0xFFB938);
+        public static readonly Color GoldDark = Hex(0xD88B14);
         public static readonly Color Danger = Hex(0xC2373C);
         public static readonly Color Plate = Hex(0x1D1024);
 

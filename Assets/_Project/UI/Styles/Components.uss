@@ -25,10 +25,10 @@
 .icon-button {
     width: 64px; height: 64px; flex-shrink: 0; align-items: center; justify-content: center;
     margin: 0; padding: 0; border-width: 0; border-radius: 32px;
-    background-color: var(--cream); border-bottom-width: 4px; border-bottom-color: var(--cream-edge); transition: translate 120ms;
+    background-color: var(--cream); border-bottom-width: 4px; border-bottom-color: var(--cream-edge); transition: translate 120ms, scale 120ms, background-color 120ms;
 }
-.icon-button:hover { background-color: var(--cream-shade); }
-.icon-button:active { translate: 0 2px; }
+.icon-button:hover { background-color: var(--cream-shade); scale: 1.05; }
+.icon-button:active { translate: 0 2px; scale: 0.95; }
 .icon-button--bar { background-color: rgba(0, 0, 0, 0); border-bottom-width: 0; }
 .icon-button--bar:hover { background-color: var(--cream-shade); }
 .icon-button--gold { background-color: var(--gold); border-bottom-color: var(--gold-dark); }
@@ -47,11 +47,13 @@
     flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0;
     min-height: 64px; margin: 0 8px; padding: 0 28px; border-radius: 26px; border-width: 0;
     -unity-font-definition: var(--heavy-font); font-size: 22px; -unity-text-align: middle-center; color: var(--ink); white-space: nowrap;
-    transition: translate 120ms;
+    transition: translate 120ms, scale 120ms, background-color 120ms, opacity 160ms;
 }
-.btn:active { translate: 0 2px; }
+.btn:hover { scale: 1.03; }
+.btn:active { translate: 0 3px; scale: 0.97; }
 .btn:disabled { opacity: 0.4; }
 .btn--off { opacity: 0.4; }
+.btn--off:hover { scale: 1; }
 .btn--wide { min-width: 200px; }
 .btn__icon { margin-right: 8px; }
 .btn--primary { background-color: var(--gold); border-bottom-width: 6px; border-bottom-color: var(--gold-dark); }
@@ -91,6 +93,10 @@
 .short .veil--table, .upright .veil--table { border-radius: 48px; }
 .phone .veil--table { border-radius: 32px; padding: 6px; }
 .veil--open { opacity: 1; visibility: visible; }
+
+/* Panels grow a little as they open. */
+.veil > .panel { scale: 0.92; translate: 0 14px; transition: scale 220ms ease-out-back, translate 220ms ease-out; }
+.veil--open > .panel { scale: 1; translate: 0 0; }
 
 .dialog { min-width: 480px; max-width: 780px; max-height: 100%; padding: 24px; align-items: center; }
 .phone .dialog { padding: 20px 16px; }
@@ -168,27 +174,16 @@
 /* Over the portrait, not above it, so it never leaves the screen or covers a neighbour. */
 .avatar__emote--open { opacity: 1; translate: 0 0; scale: 1; }
 
-/* ---- Last Card cards (sizes are set by CardView) ---- */
-.card { background-color: var(--cream); flex-shrink: 0; }
-.card__face { flex-grow: 1; align-items: center; justify-content: center; }
-.card__centre { align-items: center; justify-content: center; background-color: var(--cream); }
-.card__pinwheel { position: absolute; align-self: center; }
-.card__value { -unity-font-definition: var(--display-font); color: var(--ink); -unity-text-align: middle-center; }
-.card__value--on-wheel { color: var(--cream); -unity-text-outline-width: 1px; -unity-text-outline-color: var(--ink); }
-.card__corner { position: absolute; left: 5%; top: 3%; align-items: center; }
-.card__corner--bottom { left: auto; top: auto; right: 5%; bottom: 3%; rotate: 180deg; }
-.card__corner-text { -unity-font-definition: var(--display-font); color: var(--cream); -unity-text-align: middle-center; }
-.card__corner .icon { -unity-background-image-tint-color: var(--cream); }
-.card--light .card__corner-text { color: var(--ink); }
-.card--light .card__corner .icon { -unity-background-image-tint-color: var(--ink); }
-.card__back { flex-grow: 1; align-items: center; justify-content: center; overflow: hidden; background-color: #5A3566; background-image: url("../Scene/card-back.png"); background-size: cover; }
-.card__logo { background-color: #5A3566; border-color: var(--gold); -unity-background-image-tint-color: var(--gold); background-size: 62% 62%; background-position: center; background-repeat: no-repeat; }
-.card--hand { position: absolute; border-width: 1px; border-color: var(--cream-edge); transition: translate 120ms; }
-.card--playable { border-width: 5px; border-color: var(--gold); translate: 0 -20px; }
-.card--playable:hover { translate: 0 -26px; }
-.phone .card--playable { translate: 0 -14px; }
-.phone .card--playable:hover { translate: 0 -16px; }
+/* ---- Last Card cards: CardArt draws them, CardView sets the sizes ---- */
+.card { flex-shrink: 0; }
+.card__value { position: absolute; left: 0; right: 0; top: 0; bottom: 0; -unity-font-definition: var(--display-font); color: var(--ink); -unity-text-align: middle-center; }
+.card__value--on-picture { -unity-text-outline-width: 1.5px; -unity-text-outline-color: var(--ink); }
+.card__corner { position: absolute; -unity-font-definition: var(--display-font); -unity-text-align: middle-center; white-space: nowrap; }
+.card__corner--bottom { rotate: 180deg; }
+.card__logo { position: absolute; -unity-background-image-tint-color: var(--gold); }
+.card--hand { position: absolute; left: 0; top: 0; }
 .card--flying { position: absolute; left: 0; top: 0; }
+.card-fan { position: absolute; align-self: center; }
 
 /* ---- Reduce motion ---- */
-.reduced .game-tile, .reduced .avatar__emote, .reduced .veil, .reduced .toast, .reduced .card--hand, .reduced .btn, .reduced .icon-button, .reduced .plate__say, .reduced .switch__knob { transition-duration: 0s; }
+.reduced * { transition-duration: 0s; }

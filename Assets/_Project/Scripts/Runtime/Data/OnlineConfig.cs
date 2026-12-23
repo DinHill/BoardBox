@@ -9,7 +9,7 @@ namespace BaseGame.Data
     [CreateAssetMenu(menuName = "BaseGame/Online Config")]
     public sealed class OnlineConfig : ScriptableObject
     {
-        [Tooltip("Off: Play mode uses the pretend room with pretend friends. On: it joins real rooms on the server below.")]
+        [Tooltip("Off: Play mode uses a pretend room with only you and bots. On: it joins real rooms on the server below.")]
         [SerializeField] private bool onlineInEditor;
         [Tooltip("The room server for Play mode. The default is the one `npm start` in web/ runs on this PC.")]
         [SerializeField] private string editorServer = "http://127.0.0.1:8787";

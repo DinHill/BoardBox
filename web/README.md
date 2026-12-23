@@ -18,7 +18,7 @@ npm install
 npm start
 ```
 
-- **The game:** http://127.0.0.1:8787/play/, after **Tools > BaseGame > Build Web** in Unity.
+- **The game:** http://127.0.0.1:8787, after **Tools > BaseGame > Build Web** in Unity.
 - **Voice test page:** http://127.0.0.1:8787/voice-test.html. Open it in two tabs with the same room code. Use headphones.
 - **Unity's Play mode:** tick **Online In Editor** on `Assets/_Project/ScriptableObjects/OnlineConfig`. Chat then uses this
   server. Voice only works in a browser.

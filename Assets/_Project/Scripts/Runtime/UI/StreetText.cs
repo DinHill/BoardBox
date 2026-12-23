@@ -44,8 +44,6 @@ namespace BaseGame.UI
         public static string SellBuilding(bool isLandmark, int amount) => (isLandmark ? "Landmark: " : "House: ") + Change(amount);
         public static string SellAll(int amount) => "Everything: " + Change(amount);
         public static string Short(int missing) => "You still need " + Coins(missing) + " coins";
-        public static string Keeps(bool hasShield, bool hasFerry) =>
-            hasShield && hasFerry ? "Shield and ferry" : hasShield ? "Rent shield" : hasFerry ? "Free ferry" : string.Empty;
 
         /// <summary>One line under a tile's name in its card.</summary>
         public static string TileLine(BillionStreetGame game, int tile, Func<int, string> nameOf)

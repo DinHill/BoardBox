@@ -3,13 +3,14 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>Paper falling behind the results. With Reduce motion on, there is none.</summary>
+    /// <summary>Paper falling once behind the results. With Reduce motion on, there is none.</summary>
     [UxmlElement]
     public sealed partial class ConfettiView : VisualElement
     {
-        private const int Pieces = 70;
+        private const int Pieces = 90;
+        private const float Seconds = 2.8f;
         private const int Colours = 4;
-        private const int FrameMs = 33;
+        private const int FrameMs = 16;
         private const float Length = 24f;
         private const float Thickness = 14f;
 
@@ -20,7 +21,7 @@ namespace BaseGame.UI
         {
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
-            fall = schedule.Execute(MarkDirtyRepaint).Every(FrameMs);
+            fall = schedule.Execute(Fall).Every(FrameMs);
             fall.Pause();
         }
 
@@ -35,12 +36,18 @@ namespace BaseGame.UI
 
         public void Stop() => fall.Pause();
 
+        private void Fall()
+        {
+            if (Time.unscaledTime - startedAt > Seconds) fall.Pause();
+            MarkDirtyRepaint();
+        }
+
         private void Draw(MeshGenerationContext context)
         {
             Rect rect = contentRect;
             if (UiMotion.Reduced || rect.width < 1f || rect.height < 1f) return;
             float time = Time.unscaledTime - startedAt;
-            float drop = rect.height + Length * 2f;
+            if (time > Seconds) return;
 
             Painter2D painter = context.painter2D;
             painter.lineWidth = Thickness;
@@ -51,7 +58,8 @@ namespace BaseGame.UI
                 for (int i = colour; i < Pieces; i += Colours)
                 {
                     float x = Scatter(i, 12.9898f) * rect.width + Mathf.Sin(time * 1.4f + i) * 18f;
-                    float y = Mathf.Repeat(Scatter(i, 78.233f) * drop + time * (60f + 60f * Scatter(i, 39.425f)), drop) - Length;
+                    // All of it starts over the top edge and is gone after the last second.
+                    float y = rect.height * (time * (0.6f + 0.35f * Scatter(i, 39.425f)) - 0.55f * Scatter(i, 78.233f)) - Length;
                     float angle = Scatter(i, 93.989f) * Mathf.PI + time * (Scatter(i, 27.17f) - 0.5f) * 3f;
                     var half = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (Length * 0.5f);
                     painter.MoveTo(new Vector2(x, y) - half);

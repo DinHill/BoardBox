@@ -2,13 +2,13 @@
     <ui:VisualElement class="panel settings">
         <ui:VisualElement class="row panel__header"><ui:Label text="Settings" class="h2 grow" /><ui:Button name="close" class="icon-button" tooltip="Close"><ui:VisualElement class="icon icon-x" /></ui:Button></ui:VisualElement>
         <ui:ScrollView class="fit settings__list" horizontal-scroller-visibility="Hidden">
-            <ui:VisualElement class="row option"><ui:Label text="Sound" class="body-text option__label" /><ui:Slider name="sound" low-value="0" high-value="100" value="80" class="slider" /></ui:VisualElement>
-            <ui:VisualElement class="row option"><ui:Label text="Music" class="body-text option__label" /><ui:Slider name="music" low-value="0" high-value="100" value="40" class="slider" /></ui:VisualElement>
+            <ui:VisualElement class="row option option--later"><ui:Label text="Sound" class="body-text option__label" /><ui:Slider name="sound" low-value="0" high-value="100" value="80" class="slider" /></ui:VisualElement>
+            <ui:VisualElement class="row option option--later"><ui:Label text="Music" class="body-text option__label" /><ui:Slider name="music" low-value="0" high-value="100" value="40" class="slider" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Label text="Voice" class="body-text option__label" /><ui:Slider name="voice-volume" low-value="0" high-value="100" value="100" class="slider" /></ui:VisualElement>
             <ui:VisualElement name="hold-row" class="row option"><ui:Label text="Hold V to talk" class="body-text option__label" /><bb:SwitchToggle name="hold" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Label text="Interface size" class="body-text option__label" /><bb:SegmentedChoice name="size" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Label text="Reduce motion" class="body-text option__label" /><bb:SwitchToggle name="motion" /></ui:VisualElement>
-            <ui:VisualElement class="row option"><ui:Label text="Vibration" class="body-text option__label" /><bb:SwitchToggle name="vibration" /></ui:VisualElement>
+            <ui:VisualElement name="vibration-row" class="row option"><ui:Label text="Vibration" class="body-text option__label" /><bb:SwitchToggle name="vibration" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Button name="forget" text="Forget me" class="btn btn--danger" /><ui:VisualElement class="grow" /><ui:Label name="version" class="caption" /></ui:VisualElement>
         </ui:ScrollView>
     </ui:VisualElement>

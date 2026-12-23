@@ -14,18 +14,36 @@ namespace BaseGame.UI
     /// </summary>
     public sealed class LastCardScreen : GameScreen
     {
+        // The arrows of the ring stick out a little.
+        private const float ArrowRoom = 18f;
         private enum Question { None, Colour, Drawn, Challenge, PlayTwo, Scores }
 
         private const int MaxPlayers = 8;
         private const int PreparedCards = 20;
-        private const int FlightCount = 6;
-        private const float FirstCardHeight = 200f;
+        // A deal: one card every 40 ms, a little faster when many players would make it long.
+        private const float DealStart = 0.2f;
+        private const float DealStep = 0.04f;
+        private const float LongestDeal = 1.7f;
+        private const float DealEnd = 0.45f;
+        private const float DrawStep = 0.09f;
+        private const int LayoutFrames = 2;
+        private const int ShoutMs = 800;
+
+        // How each new card on the pile lies, so it looks like hands put it there.
+        private static readonly float[] Leans = { 2f, -5f, 6f, -2f, 4f, -7f, 0f, -4f };
+
         private const float TightPlate = 165f;
         private const float BigCard = 180f;
 
-        private readonly List<CardView> cards = new List<CardView>();
-        private readonly Flight[] flights = new Flight[FlightCount];
         private readonly TableLayout layout = new TableLayout();
+        private readonly HandView hand;
+        private readonly CardFlights flights;
+        private readonly EffectsLayer effects = new EffectsLayer();
+        private readonly TurnRing ring;
+        private readonly DeckStack stack;
+        private readonly Label shout = new Label { pickingMode = PickingMode.Ignore };
+        private readonly IVisualElementScheduledItem hideShout;
+        private readonly int[] arriving = new int[MaxPlayers];
         private readonly VisualElement area;
         private readonly VisualElement deck;
         private readonly VisualElement pile;
@@ -34,7 +52,7 @@ namespace BaseGame.UI
         private readonly VisualElement actions;
         private readonly VisualElement leftProp;
         private readonly VisualElement rightProp;
-        private readonly VisualElement hand;
+        private readonly VisualElement handPlace;
         private readonly VisualElement flightLayer;
         private readonly VisualElement direction;
         private readonly VisualElement pileMark;
@@ -54,7 +72,11 @@ namespace BaseGame.UI
         private Question asked;
         private string scoreTitle;
         private PlayingCard twin;
-        private Vector2 from;
+        private CardSpot from;
+        private bool needsDeal;
+        private int layoutFrames;
+        private float dealLeft;
+        private int lean;
 
         public LastCardScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -65,7 +87,9 @@ namespace BaseGame.UI
             leftProp = root.Q("left-prop");
             rightProp = root.Q("right-prop");
             VisualElement opponents = root.Q("opponents");
-            hand = root.Q("hand");
+            handPlace = root.Q("hand");
+            ring = root.Q<TurnRing>("ring");
+            stack = root.Q<DeckStack>("deck-stack");
             flightLayer = root.Q("flights");
             direction = root.Q("direction");
             pileMark = root.Q("pile-mark");
@@ -76,7 +100,7 @@ namespace BaseGame.UI
 
             deck = root.Q("deck");
             deckCard = new CardView();
-            deck.Insert(1, deckCard);
+            deck.Insert(deck.IndexOf(stack) + 1, deckCard);
             deck.RegisterCallback<ClickEvent>(_ => DrawCard());
             pile = root.Q("pile");
             VisualElement pileCards = root.Q("pile-cards");
@@ -92,17 +116,19 @@ namespace BaseGame.UI
             yourPlace.Add(Plates[0]);
             for (int place = 1; place < MaxPlayers; place++)
             {
-                var plate = new PlayerPlate("icon-cards-three-fill");
+                var plate = new PlayerPlate("icon-cards-three-fill", hasFan: true);
                 plate.AddToClassList("plate--opponent");
                 Plates.Add(plate);
                 opponents.Add(plate);
             }
-            for (int i = 0; i < PreparedCards; i++) AddHandCard();
-            for (int i = 0; i < flights.Length; i++)
-            {
-                flights[i] = new Flight();
-                flightLayer.Add(flights[i].Card);
-            }
+            hand = new HandView(handPlace, layout, PreparedCards);
+            hand.OnChosen += PlayCard;
+            flights = new CardFlights(flightLayer);
+            flightLayer.Add(effects);
+            shout.AddToClassList("table__shout");
+            flightLayer.Add(shout);
+            hideShout = shout.schedule.Execute(() => shout.RemoveFromClassList("table__shout--open"));
+            hideShout.Pause();
             colourPicker = MakeColourPicker();
 
             // Again whenever the space changes: first layout, chat panel, window.
@@ -118,25 +144,39 @@ namespace BaseGame.UI
         private LastCardGame Game => match.Game;
         private LastCardState State => match.Game.State;
         private List<PlayingCard> Hand => State.Hands[You];
-        private bool IsYourTurn => State.Turn == You && State.Step == LastCardStep.Turn;
+        private bool IsDealing => needsDeal || dealLeft > 0f;
+        private bool IsYourTurn => !IsDealing && State.Turn == You && State.Step == LastCardStep.Turn;
 
         public override void Begin(DraftRoom room, ulong seed)
         {
             List<bool> bots = TakeSeats(room);
             for (int place = 0; place < Players.Count; place++) Plates[place].Show(Players[place], Players[place].Seat);
-            foreach (Flight flight in flights) flight.Stop();
+            flights.Stop();
+            effects.Stop();
             endTimer = 0f;
             match = new LastCardMatch(LastCardMatch.ConfigFor(Ui.LastCardRules, room), bots, Ui.Timing, room.Speed, seed);
             match.OnMoved += ShowMove;
-            pileUnder.ShowBack();
-            pileTop.Show(Game.Top);
+            PrepareDeal();
             Refresh();
             OnLayoutChanged();
         }
 
         public override void Tick(float deltaTime)
         {
-            foreach (Flight flight in flights) flight.Tick(deltaTime);
+            flights.Tick(deltaTime);
+            hand.Tick(deltaTime);
+            ring.Tick(deltaTime);
+            if (needsDeal)
+            {
+                // The places are only known after the layout has run.
+                if (layoutFrames <= 0 || --layoutFrames > 0) return;
+                Deal();
+            }
+            if (dealLeft > 0f && (dealLeft -= deltaTime) <= 0f)
+            {
+                dealLeft = 0f;
+                Refresh();
+            }
 
             if (match.IsOver)
             {
@@ -148,7 +188,6 @@ namespace BaseGame.UI
 
             match.Tick(deltaTime);
             ShowLive(Game.IsRoundOver ? -1 : match.Decider, match.TimeLeft);
-            if (!UiMotion.Reduced) direction.style.rotate = new Rotate(Time.unscaledTime * 24f * State.Direction % 360f);
             if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
         }
 
@@ -161,14 +200,14 @@ namespace BaseGame.UI
             deckCard.SetHeight(layout.PileCard);
             pileUnder.SetHeight(layout.PileCard);
             pileTop.SetHeight(layout.PileCard);
-            foreach (CardView card in cards) card.SetHeight(layout.HandCard);
             Place(deck, layout.Deck);
             Place(direction, layout.Direction);
             Place(pile, layout.Pile);
             pileTop.parent.style.width = pileTop.Width;
             Place(turnPlace, layout.Turn);
             Place(yourPlace, layout.You);
-            Place(hand, layout.Hand);
+            Place(handPlace, layout.Hand);
+            Place(ring, RingPlace());
             Place(actions, layout.Actions);
             actions.EnableInClassList("table__actions--row", layout.IsUpright);
             Place(leftProp, layout.LeftProp);
@@ -180,20 +219,94 @@ namespace BaseGame.UI
                 Plates[i + 1].SetAvatarSize(layout.Avatar);
                 Plates[i + 1].EnableInClassList("plate--tight", layout.Opponents[i].width < TightPlate);
             }
-            LayOutHand();
+            shout.style.left = layout.Direction.center.x;
+            shout.style.top = layout.Direction.center.y;
+            hand.Place();
+            if (needsDeal && layoutFrames <= 0) layoutFrames = LayoutFrames;
         }
+
+        // Round the deck and the pile, with some cloth between.
+        private Rect RingPlace()
+        {
+            float space = layout.PileCard * 0.3f;
+            Rect piles = Rect.MinMaxRect(layout.Deck.xMin, layout.Deck.yMin, layout.Pile.xMax, layout.Deck.yMax);
+            // A narrow phone has less cloth beside the piles.
+            float beside = Mathf.Min(space * 1.7f, piles.x - ArrowRoom);
+            return new Rect(piles.x - beside, piles.y - space * 0.75f, piles.width + beside * 2f, piles.height + space * 1.5f);
+        }
+
+        // ---- Dealing ----
+
+        private void PrepareDeal()
+        {
+            needsDeal = true;
+            layoutFrames = 0;
+            dealLeft = 0f;
+            for (int seat = 0; seat < arriving.Length; seat++) arriving[seat] = 0;
+            pileTop.parent.style.visibility = pileUnder.style.visibility = Visibility.Hidden;
+        }
+
+        // Round the table, one card at a time, and then the first card of the pile.
+        private void Deal()
+        {
+            needsDeal = false;
+            int players = Players.Count;
+            int total = 0;
+            for (int seat = 0; seat < players; seat++) total += State.Hands[seat].Count;
+            float step = Mathf.Min(DealStep, LongestDeal / Mathf.Max(1, total));
+            var deckSpot = new CardSpot(CentreOf(deckCard), deckCard.Height);
+            hand.ComeFrom(handPlace.WorldToLocal(deckCard.worldBound.center), deckCard.Height, DealStart, step * players);
+            for (int seat = 1; seat < players; seat++)
+            {
+                int receiver = seat;
+                int cards = State.Hands[seat].Count;
+                for (int i = 0; i < cards; i++)
+                {
+                    arriving[seat]++;
+                    flights.Fly(deckSpot, PlateSpot(seat), null, false, DealStart + (i * players + seat) * step, () => Arrive(receiver));
+                }
+            }
+            flights.Fly(deckSpot, PileSpot(Leans[lean]), Game.Top, true, DealStart + total * step, () =>
+            {
+                pileTop.Show(Game.Top);
+                pileTop.style.rotate = new Rotate(Leans[lean]);
+                pileTop.parent.style.visibility = Visibility.Visible;
+            });
+            dealLeft = UiMotion.Reduced ? 0f : DealStart + total * step + DealEnd;
+            match.Hold(dealLeft);
+            Refresh();
+        }
+
+        private void Arrive(int seat)
+        {
+            arriving[seat]--;
+            ShowCount(seat);
+        }
+
+        // A plate counts a card when it has landed.
+        private void ShowCount(int seat)
+        {
+            int cards = needsDeal ? 0 : Mathf.Max(0, State.Hands[seat].Count - arriving[seat]);
+            Plates[seat].SetNumber(cards.ToString(), !IsDealing && cards == 1);
+            Plates[seat].SetFan(cards);
+        }
+
+        private CardSpot PlateSpot(int seat) => new CardSpot(CentreOf(Plates[seat].Portrait), layout.PileCard * 0.42f);
+
+        private CardSpot PileSpot(float cardLean) => new CardSpot(CentreOf(pileTop), layout.PileCard, cardLean);
 
         // ---- Your moves ----
 
         private void PlayCard(int index)
         {
-            if (index >= Hand.Count || Game.IsRoundOver) return;
+            if (IsDealing || index >= Hand.Count || Game.IsRoundOver) return;
             PlayingCard card = Hand[index];
             // Read before playing: the hand closes up straight away.
-            from = CentreOf(cards[index]);
+            CardSpot spot = hand.SpotOf(index);
+            from = new CardSpot(flightLayer.WorldToLocal(handPlace.LocalToWorld(spot.Centre)), spot.Height, spot.Lean);
             if (match.Submit(new LastCardMove(You, LastCardAction.JumpIn, card))) return;
-            if (!IsYourTurn) Ui.Toast(UiText.NotYourTurn);
-            else if (!Game.Fits(card)) Ui.Toast(UiText.NoMatch);
+            if (!IsYourTurn) Refuse(index, UiText.NotYourTurn);
+            else if (!Game.Fits(card)) Refuse(index, UiText.NoMatch);
             else if (Game.IsLegal(new LastCardMove(You, LastCardAction.PlayTwo, card)))
             {
                 twin = card;
@@ -202,8 +315,15 @@ namespace BaseGame.UI
             else Move(LastCardAction.Play, card);
         }
 
+        private void Refuse(int index, string why)
+        {
+            hand.Refuse(index);
+            Ui.Toast(why);
+        }
+
         private void DrawCard()
         {
+            if (IsDealing) return;
             if (!IsYourTurn || !Move(LastCardAction.Draw)) Ui.Toast(UiText.NotYourTurn);
         }
 
@@ -241,6 +361,7 @@ namespace BaseGame.UI
 
         private Question Wanted()
         {
+            if (IsDealing) return Question.None;
             if (State.Step == LastCardStep.RoundOver) return Question.Scores;
             if (State.Turn != You) return Question.None;
             return State.Step switch
@@ -292,7 +413,7 @@ namespace BaseGame.UI
 
         private void PlayFromPrompt(LastCardAction action, PlayingCard card)
         {
-            from = CentreOf(hand);
+            from = new CardSpot(CentreOf(handPlace), layout.HandCard);
             asked = Question.None;
             Move(action, card);
         }
@@ -346,7 +467,9 @@ namespace BaseGame.UI
         {
             foreach (LastCardEvent happened in Game.Events) ShowEvent(happened);
             Refresh();
-            if (match.IsOver) endTimer = EndPause;
+            if (!match.IsOver) return;
+            endTimer = EndPause;
+            if (State.Winner >= 0) effects.Pop(CentreOf(Plates[State.Winner].Portrait), layout.PileCard, UiPalette.Gold, UiPalette.Seat(Players[State.Winner].Seat));
         }
 
         private void ShowEvent(LastCardEvent happened)
@@ -355,8 +478,9 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case LastCardEventKind.RoundStarted:
-                    pileUnder.ShowBack();
-                    pileTop.Show(Game.Top);
+                    flights.Stop();
+                    PrepareDeal();
+                    layoutFrames = 1;
                     break;
                 case LastCardEventKind.Played:
                     ShowPlayed(seat, happened.Card);
@@ -369,6 +493,7 @@ namespace BaseGame.UI
                     break;
                 case LastCardEventKind.Skipped:
                     Plates[seat].Say(UiText.Skipped);
+                    Plates[seat].Shake();
                     break;
                 case LastCardEventKind.Reversed:
                     Plates[seat].Say(UiText.Reversed);
@@ -378,13 +503,16 @@ namespace BaseGame.UI
                     break;
                 case LastCardEventKind.Caught:
                     Plates[seat].Say(UiText.Caught);
+                    Plates[seat].Shake();
                     break;
                 case LastCardEventKind.HandsSwapped:
                     Plates[seat].Say(UiText.Swapped);
                     Plates[happened.Target].Say(UiText.Swapped);
+                    if (seat == You || happened.Target == You) TakeHandFrom(seat == You ? happened.Target : seat);
                     break;
                 case LastCardEventKind.HandsPassed:
                     Ui.Toast(UiText.HandsPassed);
+                    TakeHandFrom(State.Direction > 0 ? Players.Count - 1 : 1);
                     break;
                 case LastCardEventKind.Reshuffled:
                     Ui.Toast(UiText.Reshuffled);
@@ -408,24 +536,63 @@ namespace BaseGame.UI
 
         private void ShowPlayed(int place, PlayingCard card)
         {
-            if (place != You) from = CentreOf(Plates[place]);
-            PlayingCard before = pileTop.Card;
-            void Land()
+            float before = Leans[lean];
+            lean = (lean + 1) % Leans.Length;
+            float after = Leans[lean];
+            flights.Fly(place == You ? from : PlateSpot(place), PileSpot(after), card, place != You, 0f, () =>
             {
-                pileUnder.Show(before);
+                pileUnder.Show(pileTop.Card);
+                pileUnder.style.rotate = new Rotate(before);
+                pileUnder.style.visibility = pileTop.parent.style.visibility = Visibility.Visible;
                 pileTop.Show(card);
-            }
-            if (UiMotion.Reduced) Land();
-            else Fly(from, CentreOf(pileTop), pileTop.Height, card, Land);
+                pileTop.style.rotate = new Rotate(after);
+                ShowLanding(card);
+            });
         }
+
+        // Cards that do something land with a splash and a word.
+        private void ShowLanding(PlayingCard card)
+        {
+            if (card.Kind == CardKind.Number) return;
+            effects.Pop(CentreOf(pileTop), layout.PileCard * 0.85f, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour), UiPalette.Cream);
+            string word = card.Kind switch
+            {
+                CardKind.Skip => UiText.SkipShout,
+                CardKind.Reverse => UiText.ReverseShout,
+                CardKind.DrawTwo => UiText.Drew(Game.Config.DrawTwo),
+                CardKind.WildDrawFour => UiText.Drew(Game.Config.WildDrawFour),
+                _ => null
+            };
+            if (word != null) Shout(word, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour));
+        }
+
+        private void Shout(string word, Color colour)
+        {
+            shout.text = word;
+            shout.style.color = UiPalette.Cream;
+            shout.style.unityTextOutlineColor = Color.Lerp(colour, UiPalette.Ink, 0.55f);
+            shout.AddToClassList("table__shout--open");
+            hideShout.ExecuteLater(ShoutMs);
+        }
+
+        // A swapped hand comes from the player who had it.
+        private void TakeHandFrom(int seat) =>
+            hand.ComeFrom(handPlace.WorldToLocal(Plates[seat].Portrait.worldBound.center), layout.PileCard * 0.42f, 0f, DealStep);
 
         private void ShowDrawn(int place, int count)
         {
             // One card is an ordinary turn. More is news.
             if (count > 1) Plates[place].Say(UiText.Drew(count));
-            if (UiMotion.Reduced) return;
-            Vector2 to = CentreOf(place == You ? hand : Plates[place]);
-            for (int i = 0; i < count; i++) Fly(CentreOf(deckCard), to, deckCard.Height * 0.8f, null, null, i * 0.08f);
+            if (place == You)
+            {
+                hand.ComeFrom(handPlace.WorldToLocal(deckCard.worldBound.center), deckCard.Height, 0f, DrawStep);
+                return;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                arriving[place]++;
+                flights.Fly(new CardSpot(CentreOf(deckCard), deckCard.Height), PlateSpot(place), null, false, i * DrawStep, () => Arrive(place));
+            }
         }
 
         private void ShowResults()
@@ -441,36 +608,30 @@ namespace BaseGame.UI
             Ui.ShowResults(lines);
         }
 
-        private void Fly(Vector2 start, Vector2 end, float height, PlayingCard? card, System.Action landed, float delay = 0f)
-        {
-            foreach (Flight flight in flights)
-            {
-                if (flight.IsActive) continue;
-                flight.Start(start, end, height, card, landed, delay);
-                return;
-            }
-            landed?.Invoke();
-        }
-
         private void Refresh()
         {
-            bool yours = State.Turn == You && !Game.IsRoundOver;
+            bool isQuiet = Game.IsRoundOver || IsDealing;
+            bool yours = State.Turn == You && !isQuiet;
             bool canAnswer = State.Pending > 0 && Hand.Exists(Game.Fits);
-            turn.text = Game.IsRoundOver ? string.Empty : yours
+            turn.text = isQuiet ? string.Empty : yours
                 ? State.Pending > 0 ? canAnswer ? UiText.Answer(State.Pending) : UiText.MustDraw(State.Pending) : UiText.YourTurn
                 : State.Pending > 0 ? UiText.TurnOf(Players[State.Turn].Name, State.Pending) : UiText.TurnOf(Players[State.Turn].Name);
-            turn.style.visibility = Game.IsRoundOver ? Visibility.Hidden : Visibility.Visible;
+            turn.style.visibility = isQuiet ? Visibility.Hidden : Visibility.Visible;
             turn.EnableInClassList("table__turn--yours", yours);
             deckCount.text = State.Deck.Count.ToString();
+            stack.Count = State.Deck.Count;
             draw.text = UiText.Draw(yours ? State.Pending : 0);
+            // With nothing to play, drawing is the move to make.
+            bool mustDraw = IsYourTurn && !Hand.Exists(Game.Fits);
+            draw.EnableInClassList("btn--primary", mustDraw);
+            draw.EnableInClassList("btn--secondary", !mustDraw);
             draw.EnableInClassList("btn--off", !IsYourTurn);
             lastCard.style.display = Game.IsLegal(new LastCardMove(You, LastCardAction.CallLastCard)) ? DisplayStyle.Flex : DisplayStyle.None;
             bool isPickingSwap = State.Step == LastCardStep.PickSwap && State.Turn == You;
             for (int place = 0; place < Players.Count; place++)
             {
                 int seat = place;
-                int left = State.Hands[seat].Count;
-                Plates[place].SetNumber(left.ToString(), left == 1);
+                ShowCount(seat);
                 if (place == You) continue;
                 if (isPickingSwap) Plates[place].SetTap(Players[seat].Name, () => Move(LastCardAction.PickSwap, target: seat));
                 else if (State.Exposed == seat) Plates[place].SetTap(UiText.Catch, () => Move(LastCardAction.Catch, target: seat));
@@ -481,107 +642,18 @@ namespace BaseGame.UI
             if (markClass != null) pileMark.RemoveFromClassList(markClass);
             markClass = CardView.MarkIcon(State.Colour);
             if (markClass != null) pileMark.AddToClassList(markClass);
+            pileMark.style.display = markClass != null && !IsDealing ? DisplayStyle.Flex : DisplayStyle.None;
             pileMark.style.unityBackgroundImageTintColor = UiPalette.Card(State.Colour);
             direction.EnableInClassList("table__direction--back", State.Direction < 0);
-            LayOutHand();
+            ring.Direction = State.Direction;
+            ring.Colour = markClass != null && !IsDealing ? UiPalette.Card(State.Colour) : UiPalette.Gold;
+            hand.Show(needsDeal ? System.Array.Empty<PlayingCard>() : (IReadOnlyList<PlayingCard>)Hand, CanPlay);
             Ask(Wanted());
         }
 
-        // ---- Placing by code ----
-
-        private void LayOutHand()
-        {
-            if (match == null) return;
-            while (cards.Count < Hand.Count) AddHandCard();
-            int count = Hand.Count;
-            for (int i = 0; i < cards.Count; i++)
-            {
-                CardView card = cards[i];
-                bool used = i < count;
-                card.style.display = used ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!used) continue;
-                Vector2 at = layout.HandCardAt(i, count, out float lean);
-                card.Show(Hand[i]);
-                card.style.left = at.x;
-                card.style.top = at.y;
-                card.style.rotate = new Rotate(lean);
-                card.EnableInClassList("card--playable", CanPlay(Hand[i]));
-            }
-        }
-
         private bool CanPlay(PlayingCard card) =>
-            (IsYourTurn && Game.Fits(card)) || Game.IsLegal(new LastCardMove(You, LastCardAction.JumpIn, card));
-
-        private void AddHandCard()
-        {
-            int index = cards.Count;
-            var card = new CardView(layout.HandCard > 0f ? layout.HandCard : FirstCardHeight) { focusable = true };
-            card.AddToClassList("card--hand");
-            card.RegisterCallback<ClickEvent>(_ => PlayCard(index));
-            card.RegisterCallback<NavigationSubmitEvent>(_ => PlayCard(index));
-            cards.Add(card);
-            hand.Add(card);
-        }
+            !IsDealing && ((IsYourTurn && Game.Fits(card)) || Game.IsLegal(new LastCardMove(You, LastCardAction.JumpIn, card)));
 
         private Vector2 CentreOf(VisualElement element) => flightLayer.WorldToLocal(element.worldBound.center);
-
-        /// <summary>A card on its way from one place to another. Reused.</summary>
-        private sealed class Flight
-        {
-            private Vector2 start;
-            private Vector2 end;
-            private float time;
-            private System.Action landed;
-
-            public Flight()
-            {
-                Card.AddToClassList("card--flying");
-                Stop();
-            }
-
-            public CardView Card { get; } = new CardView();
-            public bool IsActive { get; private set; }
-
-            public void Start(Vector2 startAt, Vector2 endAt, float height, PlayingCard? card, System.Action onLanded, float delay)
-            {
-                start = startAt;
-                end = endAt;
-                time = -delay;
-                landed = onLanded;
-                IsActive = true;
-                Card.SetHeight(height);
-                if (card.HasValue) Card.Show(card.Value);
-                else Card.ShowBack();
-                Place(0f);
-                Card.style.display = delay > 0f ? DisplayStyle.None : DisplayStyle.Flex;
-            }
-
-            public void Tick(float deltaTime)
-            {
-                if (!IsActive) return;
-                time += deltaTime;
-                if (time < 0f) return;
-                Card.style.display = DisplayStyle.Flex;
-                float amount = Mathf.Clamp01(time * 1000f / UiMotion.CardMs);
-                Place(1f - (1f - amount) * (1f - amount));
-                if (amount < 1f) return;
-                System.Action done = landed;
-                Stop();
-                done?.Invoke();
-            }
-
-            public void Stop()
-            {
-                IsActive = false;
-                landed = null;
-                Card.style.display = DisplayStyle.None;
-            }
-
-            private void Place(float amount)
-            {
-                Vector2 at = Vector2.Lerp(start, end, amount);
-                Card.style.translate = new Translate(at.x - Card.Width * 0.5f, at.y - Card.Height * 0.5f);
-            }
-        }
     }
 }

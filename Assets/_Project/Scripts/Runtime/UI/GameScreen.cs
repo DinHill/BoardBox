@@ -12,9 +12,11 @@ namespace BaseGame.UI
         protected const float EndPause = 1.4f;
         protected const int You = 0;
         private const int RoomSeats = 8;
+        private const int TurnBuzz = 40;
 
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly List<PlayerPlate> plates = new List<PlayerPlate>();
+        private int lastDecider = -1;
 
         protected GameScreen(UIService ui, VisualElement root) : base(ui, root) { }
 
@@ -37,10 +39,11 @@ namespace BaseGame.UI
             if (player >= 0) plates[player].ShowEmote(emote);
         }
 
-        /// <summary>Seats everyone and says who plays by themselves: bots, and the pretend friends.</summary>
+        /// <summary>Seats everyone and says who plays by themselves: everyone but you.</summary>
         protected List<bool> TakeSeats(DraftRoom room)
         {
             players.Clear();
+            lastDecider = -1;
             var bots = new List<bool>();
             for (int i = 0; i < RoomSeats; i++)
             {
@@ -53,10 +56,12 @@ namespace BaseGame.UI
             return bots;
         }
 
-        /// <summary>Shows who is talking and whose time is running.</summary>
+        /// <summary>Shows who is talking and whose time is running. A phone buzzes when your turn starts.</summary>
         /// <param name="timeLeft">From 1 to 0. No timer shows for player -1.</param>
         protected void ShowLive(int decider, float timeLeft)
         {
+            if (decider != lastDecider && decider == You && Ui.Settings.Vibration) Ui.Page.Vibrate(TurnBuzz);
+            lastDecider = decider;
             for (int i = 0; i < players.Count; i++)
                 plates[i].SetLive(players[i].IsSpeaking && !players[i].IsMutedForMe, i == decider ? timeLeft : -1f);
         }

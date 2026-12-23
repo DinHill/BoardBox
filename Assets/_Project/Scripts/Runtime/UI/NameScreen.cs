@@ -54,6 +54,19 @@ namespace BaseGame.UI
             Randomize();
         }
 
+        // Someone who played here before sees their own name and avatar.
+        public override void OnShow()
+        {
+            if (Ui.Profile.IsKnown)
+            {
+                int known = System.Array.IndexOf(UiText.Avatars, Ui.Profile.Avatar);
+                if (known >= 0) Pick(known);
+                nickname.value = Ui.Profile.Name;
+            }
+            join.text = Ui.IsChangingProfile ? UiText.SaveProfile : UiText.JoinRoom;
+            RefreshJoin();
+        }
+
         public string Nickname => nickname.value.Trim();
         public string Avatar => UiText.Avatars[avatar];
 
@@ -69,7 +82,7 @@ namespace BaseGame.UI
 
         private void Join()
         {
-            if (Nickname.Length >= MinLength) Ui.EnterRoom(Nickname, Avatar);
+            if (Nickname.Length >= MinLength) Ui.UseProfile(Nickname, Avatar);
         }
 
         private void RefreshJoin() => join.SetEnabled(Nickname.Length >= MinLength);

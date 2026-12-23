@@ -129,7 +129,7 @@ namespace BaseGame.Tests
         {
             var rules = ScriptableObject.CreateInstance<BillionStreetRules>();
             var room = new DraftRoom();
-            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.Open("KTM482", "Lucky Fox", "fox");
             room.SetGame(BoardGame.BillionStreet);
             BillionStreetConfig config = BillionStreetMatch.ConfigFor(rules, room);
             Assert.AreEqual(20, config.RoundCap);

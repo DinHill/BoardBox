@@ -18,8 +18,14 @@ namespace BaseGame.UI
         private const int BottomLeftColour = 3;
         private const float StableSize = 6f;
 
+        // How wide a horse is on a square of its own, in squares.
+        private const float OwnSquare = 0.98f;
+        private const float InStable = 1.3f;
+
         private readonly Horse[,] horses = new Horse[HomeStretchBoard.Colours, MaxHorses];
         private readonly VisualElement[] ghosts = new VisualElement[MaxHorses];
+        private readonly Label[,] numbers = new Label[HomeStretchBoard.Colours, HomeStretchBoard.Home - HomeStretchBoard.Gate - 1];
+        private readonly List<(float Down, Horse Piece)> order = new List<(float, Horse)>();
         private readonly bool[] plays = new bool[HomeStretchBoard.Colours];
         private readonly int[,] shown = new int[HomeStretchBoard.Colours, MaxHorses];
         private int horsesEach = MaxHorses;
@@ -30,6 +36,16 @@ namespace BaseGame.UI
         {
             AddToClassList("race-board");
             generateVisualContent += Draw;
+            for (int colour = 0; colour < HomeStretchBoard.Colours; colour++)
+            {
+                for (int i = 0; i < numbers.GetLength(1); i++)
+                {
+                    var number = new Label((i + 1).ToString()) { pickingMode = PickingMode.Ignore };
+                    number.AddToClassList("race-board__number");
+                    numbers[colour, i] = number;
+                    Add(number);
+                }
+            }
             for (int i = 0; i < ghosts.Length; i++)
             {
                 ghosts[i] = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -85,15 +101,24 @@ namespace BaseGame.UI
             Settle();
         }
 
+        /// <summary>Where a step is, in this element's own space.</summary>
+        public Vector2 PointOf(int colour, int number, int step) => CentreOf(colour, number, step) * Cell;
+
+        /// <summary>The size of one square.</summary>
+        public float SquareSize => Cell;
+
         /// <summary>Shows a horse on its way between two steps.</summary>
-        public void ShowMove(int colour, int number, int from, int to, float amount)
+        /// <param name="hop">How high it jumps, in squares.</param>
+        /// <param name="turns">How often it turns over on the way, for a horse that is thrown out.</param>
+        public void ShowMove(int colour, int number, int from, int to, float amount, float hop = 0.45f, float turns = 0f)
         {
             Horse horse = horses[colour, number];
             horse.BringToFront();
             Vector2 start = CentreOf(colour, number, from);
             Vector2 end = CentreOf(colour, number, to);
-            Vector2 at = Vector2.Lerp(start, end, amount) - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * 0.45f);
-            horse.Set(at * Cell, Cell * 1.05f);
+            Vector2 at = Vector2.Lerp(start, end, amount) - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * hop);
+            horse.Set(at * Cell, Cell * OwnSquare);
+            horse.style.rotate = new Rotate(amount >= 1f ? 0f : amount * turns * 360f);
         }
 
         /// <summary>Lights up the horses that can move and shows where each would land. Null for none.</summary>
@@ -122,6 +147,7 @@ namespace BaseGame.UI
         private void Settle()
         {
             if (float.IsNaN(Cell) || Cell <= 0f) return;
+            order.Clear();
             for (int colour = 0; colour < HomeStretchBoard.Colours; colour++)
             {
                 if (!plays[colour]) continue;
@@ -139,7 +165,7 @@ namespace BaseGame.UI
                             if (other < colour || (other == colour && n < number)) before++;
                         }
                     }
-                    float size = here == 1 ? 1.05f : here <= 4 ? 0.66f : 0.46f;
+                    float size = shown[colour, number] == HomeStretchBoard.Stable ? InStable : here == 1 ? OwnSquare : here <= 4 ? 0.64f : 0.46f;
                     if (here > 1)
                     {
                         int across = here <= 4 ? 2 : 4;
@@ -147,6 +173,30 @@ namespace BaseGame.UI
                         at += new Vector2((before % across - (across - 1) * 0.5f) * 0.92f / across, (before / across - (rows - 1) * 0.5f) * (here == 2 ? 0f : 0.46f));
                     }
                     horses[colour, number].Set(at * Cell, Cell * size);
+                    order.Add((at.y, horses[colour, number]));
+                }
+            }
+            // The pieces are tall: the ones nearer to you stand in front.
+            order.Sort((a, b) => a.Down.CompareTo(b.Down));
+            foreach ((float _, Horse piece) in order) piece.BringToFront();
+            PlaceNumbers();
+        }
+
+        // The last stretch is climbed one number at a time in the Vietnamese rules.
+        private void PlaceNumbers()
+        {
+            for (int colour = 0; colour < HomeStretchBoard.Colours; colour++)
+            {
+                for (int i = 0; i < numbers.GetLength(1); i++)
+                {
+                    Label number = numbers[colour, i];
+                    number.style.display = hasStars ? DisplayStyle.None : DisplayStyle.Flex;
+                    if (hasStars) continue;
+                    Vector2 at = Middle(HomeStretchBoard.CellOf(colour, HomeStretchBoard.Gate + 1 + i));
+                    number.style.width = number.style.height = Cell;
+                    number.style.left = at.x - Cell * 0.5f;
+                    number.style.top = at.y - Cell * 0.5f;
+                    number.style.fontSize = Cell * 0.6f;
                 }
             }
         }
@@ -187,6 +237,11 @@ namespace BaseGame.UI
             float cell = Cell;
             if (cell <= 1f) return;
             Painter2D painter = context.painter2D;
+            // A wooden frame round the board. It stands a little outside, so the squares keep their size.
+            float frame = cell * 0.24f;
+            var wood = new Rect(contentRect.x - frame, contentRect.y - frame, contentRect.width + frame * 2f, contentRect.height + frame * 2f);
+            Paint.RoundedBox(painter, new Rect(wood.x, wood.y + cell * 0.14f, wood.width, wood.height), cell * 0.95f, UiPalette.WoodDark);
+            Paint.RoundedBox(painter, wood, cell * 0.95f, UiPalette.Wood);
             Paint.RoundedBox(painter, contentRect, cell * 0.7f, UiPalette.CreamShade);
 
             for (int index = 0; index < HomeStretchBoard.TrackLength; index++) Square(painter, HomeStretchBoard.TrackCell(index), UiPalette.Cream);
@@ -200,6 +255,7 @@ namespace BaseGame.UI
                 DrawArrow(painter, colour);
                 DrawHome(painter, colour, paint);
             }
+            DrawMedal(painter);
             if (!hasStars) return;
             for (int index = 0; index < HomeStretchBoard.TrackLength; index++)
             {
@@ -212,18 +268,62 @@ namespace BaseGame.UI
         private void Square(Painter2D painter, (int X, int Y) at, Color colour)
         {
             float size = Cell * 0.92f;
-            Paint.RoundedBox(painter, new Rect(Middle(at) - Vector2.one * size * 0.5f, Vector2.one * size), Cell * 0.16f, colour);
+            var box = new Rect(Middle(at) - Vector2.one * size * 0.5f, Vector2.one * size);
+            Paint.RoundedBox(painter, new Rect(box.x, box.y + Cell * 0.05f, size, size), Cell * 0.18f, Color.Lerp(colour, UiPalette.WoodDark, 0.32f));
+            Paint.RoundedBox(painter, new Rect(box.x, box.y, size, size * 0.96f), Cell * 0.18f, colour);
         }
 
         private void DrawStable(Painter2D painter, int colour, Color paint)
         {
             Vector2 centre = Turn(StableCentre(colour)) * Cell;
             float outer = Cell * 5.7f, inner = Cell * 4.3f;
-            Paint.RoundedBox(painter, new Rect(centre - Vector2.one * outer * 0.5f, Vector2.one * outer), Cell * 0.8f, paint);
-            Paint.RoundedBox(painter, new Rect(centre - Vector2.one * inner * 0.5f, Vector2.one * inner), Cell * 0.7f, UiPalette.Cream);
+            var yard = new Rect(centre - Vector2.one * outer * 0.5f, Vector2.one * outer);
+            Paint.RoundedBox(painter, new Rect(yard.x, yard.y + Cell * 0.08f, outer, outer), Cell * 0.8f, Color.Lerp(paint, UiPalette.WoodDark, 0.4f));
+            Paint.RoundedBox(painter, yard, Cell * 0.8f, paint);
+            DrawFence(painter, centre, (outer + inner) * 0.25f, Color.Lerp(paint, UiPalette.Cream, 0.55f));
+            var box = new Rect(centre - Vector2.one * inner * 0.5f, Vector2.one * inner);
+            Paint.RoundedBox(painter, box, Cell * 0.7f, Color.Lerp(paint, UiPalette.WoodDark, 0.3f));
+            Paint.RoundedBox(painter, new Rect(box.x, box.y + Cell * 0.09f, inner, inner - Cell * 0.09f), Cell * 0.7f, UiPalette.Cream);
             if (!plays[colour]) return;
             for (int number = 0; number < horsesEach; number++)
-                Paint.Disc(painter, CentreOf(colour, number, HomeStretchBoard.Stable) * Cell, Cell * 0.72f, Color.Lerp(paint, UiPalette.Cream, 0.6f));
+            {
+                Vector2 at = CentreOf(colour, number, HomeStretchBoard.Stable) * Cell;
+                Paint.Disc(painter, at, Cell * 0.8f, Color.Lerp(paint, UiPalette.Cream, 0.45f));
+                Paint.Disc(painter, at, Cell * 0.68f, Color.Lerp(paint, UiPalette.Cream, 0.68f));
+            }
+        }
+
+        // The rails of the paddock: short bars all the way round.
+        private void DrawFence(Painter2D painter, Vector2 centre, float half, Color colour)
+        {
+            const int bars = 9;
+            painter.strokeColor = colour;
+            painter.lineWidth = Mathf.Max(1.5f, Cell * 0.11f);
+            painter.lineCap = LineCap.Round;
+            painter.BeginPath();
+            float room = (half - Cell * 0.55f) * 2f;
+            for (int side = 0; side < 4; side++)
+            {
+                Vector2 along = side % 2 == 0 ? Vector2.right : Vector2.up;
+                Vector2 away = side switch { 0 => Vector2.down, 1 => Vector2.right, 2 => Vector2.up, _ => Vector2.left };
+                for (int i = 0; i < bars; i++)
+                {
+                    Vector2 at = centre + away * half + along * ((i + 0.5f) / bars - 0.5f) * room;
+                    painter.MoveTo(at - along * Cell * 0.13f);
+                    painter.LineTo(at + along * Cell * 0.13f);
+                }
+            }
+            painter.Stroke();
+        }
+
+        // The prize in the middle: a gold medal with a star.
+        private void DrawMedal(Painter2D painter)
+        {
+            Vector2 middle = Vector2.one * Size * 0.5f * Cell;
+            Paint.Disc(painter, middle + new Vector2(0f, Cell * 0.05f), Cell * 0.56f, UiPalette.GoldDark);
+            Paint.Disc(painter, middle, Cell * 0.54f, UiPalette.Gold);
+            Paint.Ring(painter, middle, Cell * 0.42f, Cell * 0.05f, UiPalette.GoldDark);
+            Paint.Star(painter, middle, Cell * 0.32f, UiPalette.Cream);
         }
 
         // Points the way out of the stable.
@@ -241,52 +341,34 @@ namespace BaseGame.UI
             Vector2 outward = (Middle(HomeStretchBoard.CellOf(colour, HomeStretchBoard.Home)) - middle).normalized * Cell * 1.46f;
             var side = new Vector2(-outward.y, outward.x);
             Paint.Shape(painter, paint, middle, middle + outward + side, middle + outward - side);
+            Paint.Shape(painter, Color.Lerp(paint, Color.white, 0.18f), middle + outward * 0.24f, middle + outward * 0.88f + side * 0.64f, middle + outward * 0.88f - side * 0.64f);
         }
 
-        /// <summary>One horse: a round piece in its colour.</summary>
+        /// <summary>One horse on the board. The element is a little bigger than the piece, so a finger finds it.</summary>
         private sealed class Horse : VisualElement
         {
-            private readonly VisualElement icon = new VisualElement { pickingMode = PickingMode.Ignore };
-            private readonly Color paint;
-            private bool isLit;
+            // How far under the middle of its square the horse's foot stands.
+            private const float Foot = 0.4f;
+
+            private readonly HorseView piece;
 
             public Horse(int colour)
             {
-                paint = UiPalette.Seat(colour);
                 AddToClassList("horse");
-                icon.AddToClassList("icon");
-                icon.AddToClassList("icon-horse-fill");
-                icon.AddToClassList("horse__icon");
-                Add(icon);
-                generateVisualContent += Draw;
+                piece = new HorseView(colour);
+                piece.style.flexGrow = 1f;
+                Add(piece);
             }
 
-            public bool IsLit
-            {
-                set
-                {
-                    if (isLit == value) return;
-                    isLit = value;
-                    MarkDirtyRepaint();
-                }
-            }
+            public bool IsLit { set => piece.IsLit = value; }
 
             public void Set(Vector2 centre, float size)
             {
-                style.width = style.height = size;
-                style.translate = new Translate(centre.x - size * 0.5f, centre.y - size * 0.5f);
-            }
-
-            private void Draw(MeshGenerationContext context)
-            {
-                float radius = contentRect.width * 0.5f;
-                if (radius <= 1f) return;
-                Painter2D painter = context.painter2D;
-                Vector2 centre = contentRect.center;
-                Paint.Disc(painter, centre + new Vector2(0f, radius * 0.08f), radius * 0.92f, new Color(0f, 0f, 0f, 0.25f));
-                Paint.Disc(painter, centre, radius * 0.92f, isLit ? UiPalette.Gold : UiPalette.Cream);
-                if (isLit) Paint.Ring(painter, centre, radius * 0.94f, radius * 0.1f, UiPalette.Ink);
-                Paint.Disc(painter, centre, radius * 0.72f, paint);
+                float height = size * HorseView.Tall;
+                style.width = size;
+                style.height = height;
+                style.translate = new Translate(centre.x - size * 0.5f, centre.y + size * Foot - height);
+                style.rotate = new Rotate(0f);
             }
         }
     }

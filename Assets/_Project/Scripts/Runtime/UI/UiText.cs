@@ -43,6 +43,8 @@ namespace BaseGame.UI
         public const string Caught = "Caught!";
         public const string Skipped = "Skipped";
         public const string Reversed = "Reversed";
+        public const string SkipShout = "Skip!";
+        public const string ReverseShout = "Reverse!";
         public const string Swapped = "Swapped";
         public const string Passed = "No cards left";
         public const string Reshuffled = "The pile was shuffled into the deck";
@@ -59,7 +61,9 @@ namespace BaseGame.UI
         public const string NotYourTurn = "Wait for your turn";
         public const string NoMatch = "That card does not match the pile";
         public const string LastCard = "Last card!";
-        public const string InviteLink = "https://example.com/r/";
+        public const string InviteTitle = "Play Board Box with me";
+        public const string JoinRoom = "Join";
+        public const string SaveProfile = "Save";
         public const string LeaveTitle = "Leave the room?";
         public const string LeaveText = "Your seat is freed for someone else.";
         public const string ForgetTitle = "Forget me?";
@@ -147,6 +151,7 @@ namespace BaseGame.UI
             _ => "Something went wrong with the connection. Join again with the room code."
         };
 
+        public static string CopyFailed(string text) => "Your browser did not allow copying: " + text;
         public static string Draw(int cards) => cards > 0 ? "Draw " + cards : "Draw";
         public static string Drew(int cards) => "+" + cards;
         public static string Answer(int cards) => "Stack or draw " + cards;

@@ -7,18 +7,11 @@ namespace BaseGame.Tests
 {
     public class UiDraftTests
     {
-        private const float Frame = 0.1f;
-
-        private static DraftRoom OpenRoom(bool withFriends)
+        private static DraftRoom OpenRoom()
         {
             var room = new DraftRoom();
-            room.Open("KTM482", "Lucky Fox", "fox", withFriends);
+            room.Open("KTM482", "Lucky Fox", "fox");
             return room;
-        }
-
-        private static void Run(DraftRoom room, float seconds)
-        {
-            for (float time = 0f; time < seconds; time += Frame) room.Tick(Frame);
         }
 
         // ---- Room codes ----
@@ -39,10 +32,31 @@ namespace BaseGame.Tests
 
         // ---- The pretend room ----
 
+        [TestCase("frog")]
+        [TestCase("tiger")]
+        [TestCase("elephant")]
+        public void Room_EveryoneAtAFullTableHasTheirOwnAnimal(string yours)
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "Sleepy Turtle", yours);
+            room.AddBot();
+            room.AddBot();
+            room.Sync(new[]
+            {
+                new RoomPerson { id = "me", name = "Sleepy Turtle", avatar = yours, host = true },
+                new RoomPerson { id = "friend", name = "Quiet Turtle", avatar = "turtle" }
+            }, "me", false);
+            while (room.AddBot()) { }
+
+            Assert.AreEqual(room.MaxSeats, room.Players.Select(player => player.Avatar).Distinct().Count());
+            Assert.AreEqual(yours, room.You.Avatar);
+            Assert.AreEqual("turtle", room.ById("friend").Avatar, "People keep the animal they picked.");
+        }
+
         [Test]
         public void Room_AloneCannotStartAndBotsFillIt()
         {
-            DraftRoom room = OpenRoom(false);
+            DraftRoom room = OpenRoom();
             Assert.IsNotEmpty(room.WaitingFor());
 
             while (room.AddBot()) { }
@@ -54,29 +68,9 @@ namespace BaseGame.Tests
         }
 
         [Test]
-        public void Room_FriendsJoinThenGetReady()
-        {
-            DraftRoom room = OpenRoom(true);
-            Run(room, 6f);
-            Assert.AreEqual(4, room.Players.Count);
-            Assert.IsNotEmpty(room.WaitingFor());
-            Run(room, 4f);
-            Assert.IsEmpty(room.WaitingFor());
-        }
-
-        [Test]
-        public void Room_LockedRoomKeepsFriendsOut()
-        {
-            DraftRoom room = OpenRoom(true);
-            room.SetLocked(true);
-            Run(room, 10f);
-            Assert.AreEqual(1, room.Players.Count);
-        }
-
-        [Test]
         public void Room_SmallerGameMovesPlayersIntoItsSeats()
         {
-            DraftRoom room = OpenRoom(false);
+            DraftRoom room = OpenRoom();
             while (room.AddBot()) { }
             room.SetGame(BoardGame.HomeStretch);
 

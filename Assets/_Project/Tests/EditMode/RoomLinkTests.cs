@@ -162,7 +162,7 @@ namespace BaseGame.Tests
         public void Room_SyncKeepsYouAndBotsAndFollowsThePeople()
         {
             var room = new DraftRoom();
-            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.Open("KTM482", "Lucky Fox", "fox");
             room.AddBot();
             DraftPlayer you = room.You;
 
@@ -184,7 +184,7 @@ namespace BaseGame.Tests
         public void Room_PeopleWithoutASeatWatchAndSitDownLater()
         {
             var room = new DraftRoom();
-            room.Open("KTM482", "me", "fox", false);
+            room.Open("KTM482", "me", "fox");
             List<RoomPerson> people = Enumerable.Range(0, 9).Select(i => Person("p" + i)).Prepend(Person("me", true)).ToList();
             room.Sync(people, "me", false);
             Assert.AreEqual(10, room.Players.Count);

@@ -156,7 +156,7 @@ namespace BaseGame.Tests
         {
             var rules = ScriptableObject.CreateInstance<LastCardRules>();
             var room = new DraftRoom();
-            room.Open("KTM482", "Lucky Fox", "fox", false);
+            room.Open("KTM482", "Lucky Fox", "fox");
             LastCardConfig config = LastCardMatch.ConfigFor(rules, room);
             Assert.IsTrue(config.Stacking);
             Assert.IsFalse(config.IsRace || config.Mix || config.JumpIn);

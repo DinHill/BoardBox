@@ -27,15 +27,22 @@ namespace BaseGame.UI
     public sealed class ResultsScreen : UiScreen
     {
         private const int RowsInColumn = 4;
+        private const int HeroMs = 120;
+        private const int FirstRowMs = 160;
+        private const int NextRowMs = 70;
 
         private readonly ScrollView places;
         private readonly Label winner;
+        private readonly VisualElement hero;
+        private readonly AvatarView heroAvatar;
         private readonly ConfettiView confetti;
 
         public ResultsScreen(UIService ui, VisualElement root) : base(ui, root)
         {
             places = root.Q<ScrollView>("places");
             winner = root.Q<Label>("winner");
+            hero = root.Q("hero");
+            heroAvatar = root.Q<AvatarView>("hero-avatar");
             confetti = root.Q<ConfettiView>();
             root.Q<Button>("leave").clicked += ui.AskLeave;
             root.Q<Button>("change").clicked += ui.ChangeGame;
@@ -44,7 +51,20 @@ namespace BaseGame.UI
 
         public override bool HasTopBar => true;
 
-        public override void OnShow() => confetti.Play();
+        // The winner pops up first, then the places, one after the other.
+        public override void OnShow()
+        {
+            confetti.Play();
+            if (UiMotion.Reduced) return;
+            Enter(hero, "results__hero--entering", HeroMs);
+            for (int i = 0; i < places.childCount; i++) Enter(places[i], "place--entering", FirstRowMs + i * NextRowMs);
+        }
+
+        private static void Enter(VisualElement element, string from, int delay)
+        {
+            element.AddToClassList(from);
+            element.schedule.Execute(() => element.RemoveFromClassList(from)).StartingIn(delay);
+        }
 
         // A wide, low window has no height for eight rows: 1 to 4 on the left, 5 to 8 on the right.
         public override void OnLayoutChanged() =>
@@ -58,6 +78,10 @@ namespace BaseGame.UI
             lines.Sort((a, b) => a.Place != b.Place ? a.Place.CompareTo(b.Place) : a.Player.Seat.CompareTo(b.Player.Seat));
             bool isTie = lines.Count > 1 && lines[1].Place == 1;
             winner.text = isTie ? UiText.Tie : UiText.Wins(lines[0].Player.Name, lines[0].Player.IsYou);
+            // Nobody wears the crown in a tie.
+            hero.style.display = isTie ? DisplayStyle.None : DisplayStyle.Flex;
+            heroAvatar.Avatar = lines[0].Player.Avatar;
+            heroAvatar.Seat = lines[0].Colour;
             places.Clear();
             foreach (ResultLine line in lines)
             {

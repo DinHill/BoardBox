@@ -4,61 +4,54 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>A Last Card card drawn from its data at any height.</summary>
+    /// <summary>
+    /// A Last Card card drawn from its data at any height. <see cref="CardArt"/> draws the pictures in one go, and
+    /// only the numbers and the box on the back are elements of their own. It redraws only when it changes.
+    /// </summary>
     [UxmlElement]
     public sealed partial class CardView : VisualElement
     {
         private const float Shape = 5f / 7f;
+        private const float SmallestCorner = 60f;
 
-        private readonly VisualElement face = new VisualElement();
-        private readonly VisualElement centre = new VisualElement();
-        private readonly Label value = new Label();
-        private readonly VisualElement symbol = new VisualElement();
-        private readonly Pinwheel pinwheel = new Pinwheel();
-        private readonly Corner topCorner = new Corner();
-        private readonly Corner bottomCorner = new Corner();
-        private readonly VisualElement back = new VisualElement();
-        private readonly VisualElement logo = new VisualElement();
-        private string symbolClass;
+        private readonly Label value = MakeLabel("card__value");
+        private readonly Label topCorner = MakeLabel("card__corner");
+        private readonly Label bottomCorner = MakeLabel("card__corner");
+        private readonly VisualElement logo = new VisualElement { pickingMode = PickingMode.Ignore };
         private float height;
+        private bool isPlayable;
 
         public CardView() : this(170f) { }
 
         public CardView(float cardHeight)
         {
             AddToClassList("card");
-            face.AddToClassList("card__face");
-            centre.AddToClassList("card__centre");
-            value.AddToClassList("card__value");
-            symbol.AddToClassList("icon");
-            symbol.AddToClassList("card__symbol");
-            back.AddToClassList("card__back");
+            bottomCorner.AddToClassList("card__corner--bottom");
             logo.AddToClassList("icon");
             logo.AddToClassList("icon-package");
             logo.AddToClassList("card__logo");
-            bottomCorner.AddToClassList("card__corner--bottom");
-
-            centre.Add(pinwheel);
-            centre.Add(symbol);
-            centre.Add(value);
-            face.Add(centre);
-            face.Add(topCorner);
-            face.Add(bottomCorner);
-            back.Add(logo);
-            Add(face);
-            Add(back);
-            foreach (VisualElement child in this.Query<VisualElement>().ToList())
-            {
-                if (child != this) child.pickingMode = PickingMode.Ignore;
-            }
-
+            Add(value);
+            Add(topCorner);
+            Add(bottomCorner);
+            Add(logo);
+            generateVisualContent += Draw;
             SetHeight(cardHeight);
-            ShowBack();
+            RefreshTexts();
         }
 
         public PlayingCard Card { get; private set; }
+
+        /// <summary>False while the card shows its back.</summary>
+        public bool IsFaceUp { get; private set; }
         public float Height => height;
         public float Width => height * Shape;
+
+        /// <summary>A gold edge: this card can be played now.</summary>
+        public bool IsPlayable
+        {
+            get => isPlayable;
+            set { if (isPlayable == value) return; isPlayable = value; MarkDirtyRepaint(); }
+        }
 
         public void SetHeight(float cardHeight)
         {
@@ -66,66 +59,38 @@ namespace BaseGame.UI
             height = cardHeight;
             style.height = height;
             style.width = Width;
-            float corner = Width * 0.12f;
-            Round(this, corner);
-            Round(face, corner * 0.75f);
-            Round(back, corner * 0.75f);
-            float border = Mathf.Max(2f, height * 0.035f);
-            style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = border;
-
-            float square = Width * 0.6f;
-            centre.style.width = Width * 0.62f;
-            centre.style.height = height * 0.43f;
-            Round(centre, Width * 0.13f);
-            pinwheel.style.width = pinwheel.style.height = square * 0.86f;
-            symbol.style.width = symbol.style.height = square * 0.74f;
-            value.style.fontSize = square * 0.92f;
-            float ring = Width * 0.46f;
-            logo.style.width = logo.style.height = ring;
-            logo.style.borderLeftWidth = logo.style.borderRightWidth = logo.style.borderTopWidth = logo.style.borderBottomWidth = Mathf.Max(1.5f, ring * 0.045f);
-            Round(logo, ring * 0.5f);
-            topCorner.SetSize(height);
-            bottomCorner.SetSize(height);
+            float round = Width * 0.12f;
+            style.borderTopLeftRadius = style.borderTopRightRadius = style.borderBottomLeftRadius = style.borderBottomRightRadius = round;
+            foreach (Label corner in new[] { topCorner, bottomCorner })
+            {
+                corner.style.width = height * 0.2f;
+                corner.style.height = height * 0.13f;
+            }
+            float inset = CardArt.MarkSpot(height).x - height * 0.1f;
+            topCorner.style.left = bottomCorner.style.right = inset;
+            topCorner.style.top = bottomCorner.style.bottom = height * 0.052f;
+            logo.style.width = logo.style.height = height * 0.2f;
+            logo.style.left = (Width - height * 0.2f) * 0.5f;
+            logo.style.top = height * 0.4f;
+            RefreshTexts();
+            MarkDirtyRepaint();
         }
 
         public void ShowBack()
         {
-            back.style.display = DisplayStyle.Flex;
-            face.style.display = DisplayStyle.None;
+            if (!IsFaceUp) return;
+            IsFaceUp = false;
+            RefreshTexts();
+            MarkDirtyRepaint();
         }
 
         public void Show(PlayingCard card)
         {
+            if (IsFaceUp && Card.Equals(card)) return;
             Card = card;
-            back.style.display = DisplayStyle.None;
-            face.style.display = DisplayStyle.Flex;
-            face.style.backgroundColor = UiPalette.Card(card.Colour);
-
-            string text = card.Kind switch
-            {
-                CardKind.Number => card.Number.ToString(),
-                CardKind.DrawTwo => "+2",
-                CardKind.WildDrawFour => "+4",
-                _ => string.Empty
-            };
-            string icon = card.Kind switch
-            {
-                CardKind.Skip => "icon-prohibit",
-                CardKind.Reverse => "icon-arrows-clockwise",
-                _ => null
-            };
-
-            pinwheel.style.display = card.IsWild ? DisplayStyle.Flex : DisplayStyle.None;
-            value.text = text;
-            value.EnableInClassList("card__value--on-wheel", card.IsWild);
-            if (symbolClass != null) symbol.RemoveFromClassList(symbolClass);
-            symbolClass = icon;
-            if (symbolClass != null) symbol.AddToClassList(symbolClass);
-            symbol.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
-
-            EnableInClassList("card--light", card.Colour is CardColour.Green or CardColour.Yellow);
-            topCorner.Show(card.Colour, text, icon);
-            bottomCorner.Show(card.Colour, text, icon);
+            IsFaceUp = true;
+            RefreshTexts();
+            MarkDirtyRepaint();
         }
 
         /// <summary>The colour-blind mark of a card colour: circle, square, triangle, star.</summary>
@@ -138,86 +103,57 @@ namespace BaseGame.UI
             _ => null
         };
 
-        private static void Round(VisualElement element, float radius)
+        private void RefreshTexts()
         {
-            element.style.borderTopLeftRadius = element.style.borderTopRightRadius = radius;
-            element.style.borderBottomLeftRadius = element.style.borderBottomRightRadius = radius;
-        }
-
-        /// <summary>The small value and colour mark in a card's corner.</summary>
-        private sealed class Corner : VisualElement
-        {
-            private readonly Label text = new Label();
-            private readonly VisualElement icon = new VisualElement();
-            private readonly VisualElement mark = new VisualElement();
-            private string iconClass;
-            private string markClass;
-
-            public Corner()
+            logo.style.display = IsFaceUp ? DisplayStyle.None : DisplayStyle.Flex;
+            string text = !IsFaceUp ? string.Empty : Card.Kind switch
             {
-                AddToClassList("card__corner");
-                text.AddToClassList("card__corner-text");
-                icon.AddToClassList("icon");
-                mark.AddToClassList("icon");
-                Add(text);
-                Add(icon);
-                Add(mark);
-            }
-
-            public void SetSize(float cardHeight)
+                CardKind.Number => Card.Number.ToString(),
+                CardKind.DrawTwo => "+2",
+                CardKind.WildDrawFour => "+4",
+                _ => string.Empty
+            };
+            bool isNumber = Card.Kind == CardKind.Number;
+            Show(value, text);
+            value.style.fontSize = height * (isNumber ? 0.4f : 0.25f);
+            value.EnableInClassList("card__value--on-picture", !isNumber);
+            value.style.color = isNumber ? UiPalette.Ink : UiPalette.Cream;
+            // The number throws a shadow in the card's own colour.
+            value.style.textShadow = new TextShadow
             {
-                float size = cardHeight * 0.12f;
-                text.style.fontSize = size * 1.2f;
-                text.style.height = size * 1.15f;
-                icon.style.width = icon.style.height = size;
-                mark.style.width = mark.style.height = size * 0.68f;
-                style.minWidth = size * 1.5f;
-                style.display = cardHeight < 60f ? DisplayStyle.None : DisplayStyle.Flex;
-            }
+                offset = new Vector2(height * 0.014f, height * 0.014f),
+                color = isNumber ? Color.Lerp(UiPalette.Card(Card.Colour), UiPalette.Cream, 0.25f) : UiPalette.Ink
+            };
 
-            public void Show(CardColour colour, string label, string iconName)
+            bool hasCorners = height >= SmallestCorner;
+            foreach (Label corner in new[] { topCorner, bottomCorner })
             {
-                text.text = label;
-                text.style.display = label.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                Swap(icon, ref iconClass, iconName);
-                Swap(mark, ref markClass, MarkIcon(colour));
-                style.visibility = label.Length > 0 || iconName != null || markClass != null ? Visibility.Visible : Visibility.Hidden;
-            }
-
-            private static void Swap(VisualElement element, ref string current, string next)
-            {
-                if (current != null) element.RemoveFromClassList(current);
-                current = next;
-                if (current != null) element.AddToClassList(current);
-                element.style.display = current != null ? DisplayStyle.Flex : DisplayStyle.None;
+                Show(corner, hasCorners ? text : string.Empty);
+                // "+4" is wider than a number and must stay on the card.
+                corner.style.fontSize = height * (text.Length > 1 ? 0.108f : 0.135f);
+                corner.style.color = CardArt.OnColour(Card.Colour);
             }
         }
 
-        /// <summary>The four-colour wheel of the Wild cards.</summary>
-        private sealed class Pinwheel : VisualElement
+        private void Draw(MeshGenerationContext context)
         {
-            public Pinwheel()
-            {
-                AddToClassList("card__pinwheel");
-                generateVisualContent += Draw;
-            }
+            Painter2D painter = context.painter2D;
+            CardArt.Paper(painter, height, isPlayable && IsFaceUp);
+            if (IsFaceUp) CardArt.Face(painter, Card, height);
+            else CardArt.Back(painter, height);
+        }
 
-            private void Draw(MeshGenerationContext context)
-            {
-                Painter2D painter = context.painter2D;
-                Vector2 middle = contentRect.center;
-                float radius = Mathf.Min(contentRect.width, contentRect.height) * 0.5f;
-                if (radius <= 0f) return;
-                for (int i = 0; i < 4; i++)
-                {
-                    painter.fillColor = UiPalette.Seat(i);
-                    painter.BeginPath();
-                    painter.MoveTo(middle);
-                    painter.Arc(middle, radius, i * 90f + 20f, i * 90f + 108f);
-                    painter.ClosePath();
-                    painter.Fill();
-                }
-            }
+        private static void Show(Label label, string text)
+        {
+            label.text = text;
+            label.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static Label MakeLabel(string look)
+        {
+            var label = new Label { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(look);
+            return label;
         }
     }
 }

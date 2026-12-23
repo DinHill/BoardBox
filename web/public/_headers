@@ -1,0 +1,6 @@
+# Sent with every file of the website. The game needs wasm and blob: to unpack itself.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://*.services.api.unity.com wss://*.relay.cloud.unity3d.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Permissions-Policy: microphone=(self), camera=(), geolocation=()
+  Referrer-Policy: same-origin
+  X-Content-Type-Options: nosniff

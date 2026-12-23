@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <meta name="description" content="Board and card games with friends, in your browser. Send a link and play.">
+    <meta name="theme-color" content="#2B1A33">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{{ PRODUCT_NAME }}}">
+    <meta property="og:title" content="{{{ PRODUCT_NAME }}}">
+    <meta property="og:description" content="Board and card games with friends, in your browser. Send a link and play.">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #2B1A33; overscroll-behavior: none; }
+      body { font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif; color: #FFF4E2; }
+      /* Clear of notches and the home bar. */
+      #game { position: fixed; top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+      #canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      #loading {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center;
+        background: radial-gradient(circle at 50% 30%, #7A4A63 0%, #4A2B50 45%, #2B1A33 100%); transition: opacity 300ms;
+      }
+      #loading.done { opacity: 0; pointer-events: none; }
+      #logo { width: 112px; height: 112px; animation: float 2.4s ease-in-out infinite; }
+      h1 { margin: 16px 0 28px; font-size: 44px; font-weight: 900; }
+      #track { width: min(320px, 76vw); height: 18px; padding: 4px; border-radius: 13px; background: #1D1024; }
+      #bar { width: 0; height: 100%; min-width: 18px; border-radius: 9px; background: #FFB938; transition: width 200ms; }
+      #message { min-height: 48px; margin: 18px 0 0; max-width: 420px; font-size: 18px; line-height: 1.35; }
+      #again { display: none; height: 56px; padding: 0 32px; border: 0; border-bottom: 5px solid #D88B14; border-radius: 28px; background: #FFB938; color: #2B1A33; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; }
+      #loading.failed #track { display: none; }
+      #loading.failed #again { display: block; }
+      #loading.failed #logo { animation: none; }
+      @keyframes float { 50% { transform: translateY(-10px) rotate(-3deg); } }
+      @media (prefers-reduced-motion: reduce) { #logo { animation: none; } #loading, #bar { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="game"><canvas id="canvas" tabindex="-1"></canvas></div>
+    <div id="loading">
+      <img id="logo" src="icon.svg" alt="">
+      <h1>{{{ PRODUCT_NAME }}}</h1>
+      <div id="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+      <p id="message" role="status">Setting up the table</p>
+      <button id="again" type="button">Try again</button>
+    </div>
+    <noscript>{{{ PRODUCT_NAME }}} needs JavaScript.</noscript>
+    <script>
+      const find = (id) => document.getElementById(id);
+      const canvas = find("canvas");
+      const loading = find("loading");
+      let isRunning = false;
+
+      function fail(text) {
+        loading.className = "failed";
+        find("message").textContent = text;
+      }
+      find("again").onclick = () => location.reload();
+
+      const config = {
+        arguments: [],
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        autoSyncPersistentDataPath: true,
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        // Phones with 3 or 4 dots a pixel look the same at 2, and stay cool.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        showBanner(text, type) {
+          console[type === "error" ? "error" : "warn"]("[BaseGame] " + text);
+          if (type === "error" && !isRunning) fail("The game could not be loaded. Check your connection and try again.");
+        },
+        errorHandler(error) {
+          console.error("[BaseGame] " + error);
+          fail("Something went wrong. Load the game again to go on.");
+          return true;
+        },
+      };
+
+      // A long press opens no browser menu over the game.
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+      function start() {
+        const script = document.createElement("script");
+        script.src = "Build/{{{ LOADER_FILENAME }}}";
+        script.onerror = () => fail("The game could not be loaded. Check your connection and try again.");
+        script.onload = () =>
+          createUnityInstance(canvas, config, (amount) => {
+            find("bar").style.width = Math.round(amount * 100) + "%";
+            find("track").setAttribute("aria-valuenow", Math.round(amount * 100));
+          }).then(
+            () => {
+              isRunning = true;
+              loading.className = "done";
+              canvas.focus();
+            },
+            (error) => {
+              console.error("[BaseGame] " + error);
+              fail("The game could not start. Close other tabs and try again.");
+            }
+          );
+        document.body.appendChild(script);
+      }
+
+      if (document.createElement("canvas").getContext("webgl2")) start();
+      else fail("This browser cannot show the game. Update it, or try Chrome, Edge, Firefox or Safari.");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+// What the game asks of the page it runs in: the room in the address, copying, sharing and a short buzz.
+// Copying and sharing are answered later: the game asks for the answer once a frame (0 not yet, 1 worked, 2 did not).
+var BrowserPage = {
+  $BoardBoxPage: {
+    answer: 0,
+
+    // For browsers that refuse the clipboard, for example on a page without https.
+    copyByHand: function (text) {
+      var field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(field);
+      field.select();
+      var worked = false;
+      try { worked = document.execCommand("copy"); } catch (error) { /* Not allowed: the answer stays no. */ }
+      field.remove();
+      return worked;
+    }
+  },
+
+  BoardBoxPageRoom: function () {
+    return stringToNewUTF8(new URLSearchParams(location.search).get("room") || "");
+  },
+  BoardBoxPageReducesMotion: function () {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  },
+  // Computers have a share menu too, but there a copied link is what people expect.
+  BoardBoxPageCanShare: function () {
+    return !!navigator.share && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  },
+  BoardBoxPageLink: function (code) {
+    return stringToNewUTF8(location.origin + "/r/" + UTF8ToString(code));
+  },
+  BoardBoxPageShowRoom: function (code) {
+    var room = UTF8ToString(code);
+    history.replaceState(null, "", room ? "?room=" + room : location.pathname);
+  },
+  BoardBoxPageCopy: function (text) {
+    var wanted = UTF8ToString(text);
+    BoardBoxPage.answer = 0;
+    var byHand = function () { BoardBoxPage.answer = BoardBoxPage.copyByHand(wanted) ? 1 : 2; };
+    if (!navigator.clipboard) byHand();
+    else navigator.clipboard.writeText(wanted).then(function () { BoardBoxPage.answer = 1; }, byHand);
+  },
+  BoardBoxPageShare: function (title, link) {
+    BoardBoxPage.answer = 0;
+    navigator.share({ title: UTF8ToString(title), url: UTF8ToString(link) }).then(
+      function () { BoardBoxPage.answer = 1; },
+      function (error) { BoardBoxPage.answer = error && error.name === "AbortError" ? 1 : 2; }
+    );
+  },
+  BoardBoxPageAnswer: function () {
+    var answer = BoardBoxPage.answer;
+    BoardBoxPage.answer = 0;
+    return answer;
+  },
+  BoardBoxPageVibrate: function (milliseconds) {
+    if (navigator.vibrate) navigator.vibrate(milliseconds);
+  }
+};
+
+autoAddDeps(BrowserPage, "$BoardBoxPage");
+mergeInto(LibraryManager.library, BrowserPage);
