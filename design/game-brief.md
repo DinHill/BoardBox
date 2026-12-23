@@ -1,10 +1,10 @@
 # Game Brief: Board Box
 
-> Status: in production (2026-12-23). All three games are playable against bots, with their polished look and movement. Chat and
-> voice work on one PC;
-> nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the games and the new
-> layout, then Five in a Row (a fourth game) and online rooms. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.8, nine
+> Status: in production (2026-12-23). All six games are playable against bots, and Full Moon also
+> with other people through the room server. Chat and voice work on one PC;
+> nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the three new games, then online
+> rooms for the other five. This brief is the short version. The full design is the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.10, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -37,9 +37,18 @@ rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rate
 
 | Game | Known as | Players | Version 1 | Main risk and answer |
 |---|---|---|---|---|
-| **Five in a Row** | Cờ caro | 2, others queue | 15 by 15; a five blocked at both ends does not win (option, on); 20 s a move; first to 2 wins; Easy, Normal and Hard bots | Most of a full room watches: winner stays on. Squares are about 25 px on a phone: tap to preview, tap again to place, pinch to zoom |
+| **Five in a Row** | Cờ caro | 2, others queue | 15 by 15; a five blocked at both ends does not win (option, on); 20 s a move; first to 1, 2 or 3 wins (2); Easy, Normal and Hard bots | Most of a full room watches: winner stays on. Squares are about 25 px on a phone: tap to preview, tap again to place, pinch to zoom |
 | **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players; a 3 s window to cancel an action card. Own theme, names and art, no cats | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. A lawyer checks name and patents first |
-| **Full Moon** | Ma Sói | 5 to 8 | Wolves, seer, guard, villagers; night 30 s, talk 90 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
+| **Full Moon** | Ma Sói | 5 to 8 | Wolves, seer, guard, villagers; night 30 s, talk 60, 90 or 120 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
+
+Built 2026-12-23, all three, with these details added on the way:
+
+- **Five in a Row:** a game is a draw as soon as nobody can still make five; after three draws the match ends. The player who
+  starts (X) won all 200 test games between Hard bots, so strong players will want the Swap2 opening rule later.
+- **Short Fuse:** the No Way window is 3 s at every turn speed. "Ghosts send cards" is a room option (on).
+- **Full Moon:** talk and vote end early once everyone is done; the night never does, so nobody can tell who is awake. After a vote
+  everyone sees who voted for whom. With other people the server runs it and needs 5 real people (at most 2 bots); alone, you
+  practise against bots on your own device.
 
 Full Moon roles: 5 players have 1 wolf; 6, 7 and 8 have 2; always a seer and a guard. With 6 and 7 nobody dies on the first
 night. The village won 39 to 71% of test games, depending on the number of players and how well they vote.
@@ -100,11 +109,11 @@ Estimated length with 4 people: a Last Card round 5 minutes, Home Stretch 42 (In
 Billion Street 18 (Quick) or 23 (Classic). Suggested to the owner, not changed: 2 horses by default in 3-player Vietnamese
 games (with 4, the seats win 41%, 34% and 25%), and stopping a Last Card round at 250 turns instead of 400.
 
-1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice (built), then Five in a Row against bots, rooms by
+1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice and all six games against bots (built), then rooms by
    code or link with Five in a Row as the first online game, host migration spike, website, first deploy and phone tests. Checklist: `production/todo-0.0.1.md`.
 2. **0.0.2 Last Card:** online, the first complete game on the live website, with Play now against bots.
 3. **0.0.3 Home Stretch:** online, both rule sets.
 4. **0.0.4 Billion Street:** online, with a balance pass from bot games.
 5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.
-6. **0.2 Short Fuse:** after the launch, reusing Last Card's cards and table.
-7. **0.3 Full Moon:** after the launch, run by the room server, with private voice and chat.
+6. **0.2 Short Fuse:** online, after the launch (playable against bots since 0.0.1).
+7. **0.3 Full Moon:** a test with 5 to 8 real people, voice included (built in 0.0.1).

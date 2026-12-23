@@ -1,14 +1,14 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.8, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.10, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
 final architecture. Voice on phones and host migration are proven or replaced here.
 
 **Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
-and voice are built (sections 2, 4 and 6), and all three games play against bots (section 2b). The UI style is Game night. Next are
-section 2c (Five in a Row), then sections 3, 5 and 7 here.
+and voice are built (sections 2, 4 and 6), and all three games play against bots (section 2b). The UI style is Game night. Section 2c
+(three new games) is built too. Next are sections 3, 5 and 7 here.
 
 ## 1. Setup
 - [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
@@ -77,19 +77,23 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [ ] Owner plays the three games in Unity
 - [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
 
-## 2c. Five in a Row (cờ caro), before the rooms (owner, 2026-12-23)
-The smallest game, so it is also the first one played online. Design doc tab: Next games. Short Fuse (0.2) and Full Moon (0.3)
-are designed there too and come after the launch.
-- [ ] Rules engine and `FiveInARowRulesTests`: five or more wins, blocked at both ends (option, on), board edge, draw
-- [ ] Match: 20 s a move at Normal speed, first to 2 wins, the loser starts the next game
-- [ ] Bots: Easy, Normal and Hard; Hard's search is spread over frames. 200 bot-only games finish at each level
-- [ ] Screen: squared paper, X and O, last move ringed, winning line; tap to preview and tap again to place on phones, pinch to
-      zoom, arrow keys and Enter
-- [ ] More than two in the room: winner stays on, the others queue
-- [ ] Game picker, Home card and results screen
-- [ ] Numbers in a new balance sheet tab
-- [ ] Screenshots on phone and desktop in `production/qa/evidence/`
-- [ ] Played online by two people, once section 5 is in
+## 2c. Three new games (owner, 2026-12-23: build all three now)
+Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runtime/Gameplay/`, numbers in `ScriptableObjects/`.
+- [x] Five in a Row: rules, 20 s a move, first to 1, 2 or 3 wins, winner stays on, Easy, Normal and Hard bots; chequered paper with
+      preview tap, pinch to zoom, arrow keys and Enter. Tests: `FiveInARowRulesTests`, `FiveInARowMatchTests`
+- [x] Short Fuse: rules, No Way window, ghosts, bots, screen. Tests: `ShortFuseRulesTests`, `ShortFuseMatchTests`
+- [x] Full Moon on the room server: rules, secret roles, private chat and voice, bots, seats kept. Tests: `web/test/moon*.mjs`
+- [x] Full Moon in Unity: practice against bots, online screen, chat marks for wolves and ghosts. Tests: `FullMoonRulesTests` (the
+      server's cases too), `PracticeVillageTests`, `RoomLinkTests`
+- [x] Full Moon played once from start to end by Unity and four simulated people on the local server (2026-12-23)
+- [x] Home and game picker for six games. Screenshots: `production/qa/evidence/{five-in-a-row,short-fuse,full-moon,home-six}*.png`
+- [ ] Owner plays the three new games
+- [ ] Full Moon with 5 to 8 real people, with voice
+- [ ] Balance sheet tabs for the three games
+- [ ] Five in a Row and Short Fuse played online, once section 5 is in
+- [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
+- [ ] Sounds for all three
+- [ ] Names, and for Short Fuse patents, checked by a lawyer before the launch
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService

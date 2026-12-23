@@ -3,19 +3,22 @@
 Classic board and card games to play online with friends, in the browser, on a phone or a PC. One player opens a room and
 shares its code; everyone in it plays, chats and talks together. No install and no account.
 
-Three games: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4) and **Billion
-Street** (a property game for 2 to 4). Next is **Five in a Row** (cờ caro), then **Short Fuse** and **Full Moon** after the
-launch; these three are designed but not built.
+Six games: **Last Card** (a card game for 2 to 8), **Home Stretch** (a race game for 2 to 4), **Billion Street** (a property
+game for 2 to 4), **Five in a Row** (cờ caro, 2 play and the others queue), **Short Fuse** (a card game with firecrackers for 2
+to 6) and **Full Moon** (find the wolves, for 5 to 8).
 
 ![The Billion Street board](production/qa/evidence/billion-street-board-1920x1080.png)
 
 ## Status
 
-In development (0.0.1). The three games can be played against bots in Unity. Playing online with other people is not built yet.
+In development (0.0.1). All six games can be played against bots. Full Moon can also be played with other people, on a local
+server so far. Playing the other five online is not built yet.
 
 | Part | State |
 |---|---|
 | Last Card, Home Stretch, Billion Street | Playable against bots, with animated cards, horses and coins; no sounds yet, and no trade or auction screens |
+| Five in a Row, Short Fuse | Playable against bots; no sounds yet |
+| Full Moon | Playable against bots, and with 5 to 8 people through the room server; no sounds yet |
 | Home, name, room, settings and results screens | Built, with sample data for other people; fits any window size. Name, avatar and settings are remembered on the device |
 | Text chat, quick chat, emotes, age question | Working on one PC |
 | Group voice | Working on one PC in Chrome; not tried on phones or the real Cloudflare service |

@@ -32,9 +32,15 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - The game fills the whole browser window behind a Board Box loading screen, with a message and Try again when loading fails
 - Room links (`/r/ABC234`) open the room, Copy and Share work in the browser, phones buzz when your turn starts
 - Security headers for the website; only this site may ask for the microphone
-- Three more games designed, not built yet: Five in a Row (cờ caro), Short Fuse (Mèo Nổ style) and Full Moon (Ma Sói). Five in a
-  Row comes next and will be the first game played online
-- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Playing with other people comes later
+- Five in a Row (cờ caro) is playable against bots: chequered paper, Easy, Normal and Hard, 1 to 3 games to win, and with more than
+  two in the room the winner stays on while the others queue
+- Short Fuse (Mèo Nổ style) is playable against bots: Firecrackers and Water Buckets, a 3-second No Way window, and players who are
+  out come back as ghosts who vote on who gets a card
+- Full Moon (Ma Sói) is playable with friends through the room server, and alone against bots to learn it. The server keeps every
+  role secret, only lets wolves chat and talk with wolves at night, and lets a bot play on for somebody who left
+- Home and the game picker show six games at every window size
+- Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
+  so far; the other five games follow with the rooms
 
 # Template history (BaseGameUnity)
 
