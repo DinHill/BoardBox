@@ -51,3 +51,13 @@
 .icon-warning { background-image: url("../Icons/icon-warning.png"); }
 .icon-x { background-image: url("../Icons/icon-x.png"); }
 .icon-hash-straight-fill { background-image: url("../Icons/icon-hash-straight-fill.png"); }
+.icon-bomb-fill { background-image: url("../Icons/icon-bomb-fill.png"); }
+.icon-drop-fill { background-image: url("../Icons/icon-drop-fill.png"); }
+.icon-footprints-fill { background-image: url("../Icons/icon-footprints-fill.png"); }
+.icon-package-fill { background-image: url("../Icons/icon-package-fill.png"); }
+.icon-hand-grabbing-fill { background-image: url("../Icons/icon-hand-grabbing-fill.png"); }
+.icon-cookie-fill { background-image: url("../Icons/icon-cookie-fill.png"); }
+.icon-popcorn-fill { background-image: url("../Icons/icon-popcorn-fill.png"); }
+.icon-ice-cream-fill { background-image: url("../Icons/icon-ice-cream-fill.png"); }
+.icon-pizza-fill { background-image: url("../Icons/icon-pizza-fill.png"); }
+.icon-hamburger-fill { background-image: url("../Icons/icon-hamburger-fill.png"); }

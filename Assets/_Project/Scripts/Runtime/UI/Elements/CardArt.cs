@@ -119,9 +119,9 @@ namespace BaseGame.UI
         /// <summary>The colour of small signs on a card's face.</summary>
         public static Color OnColour(CardColour colour) => colour is CardColour.Green or CardColour.Yellow ? UiPalette.Ink : UiPalette.Cream;
 
-        private static float Corner(float height) => height * Shape * 0.12f;
+        internal static float Corner(float height) => height * Shape * 0.12f;
 
-        private static Rect FaceOf(float height)
+        internal static Rect FaceOf(float height)
         {
             float edge = Mathf.Max(2f, height * 0.035f);
             return new Rect(edge, edge, height * Shape - edge * 2f, height - edge * 2f);
@@ -305,8 +305,8 @@ namespace BaseGame.UI
             painter.Stroke();
         }
 
-        private static Rect Move(Rect rect, float x, float y) => new Rect(rect.x + x, rect.y + y, rect.width, rect.height);
-        private static Rect Grow(Rect rect, float by) => new Rect(rect.x - by, rect.y - by, rect.width + by * 2f, rect.height + by * 2f);
-        private static Color Faded(Color colour, float alpha) => new Color(colour.r, colour.g, colour.b, alpha);
+        internal static Rect Move(Rect rect, float x, float y) => new Rect(rect.x + x, rect.y + y, rect.width, rect.height);
+        internal static Rect Grow(Rect rect, float by) => new Rect(rect.x - by, rect.y - by, rect.width + by * 2f, rect.height + by * 2f);
+        internal static Color Faded(Color colour, float alpha) => new Color(colour.r, colour.g, colour.b, alpha);
     }
 }

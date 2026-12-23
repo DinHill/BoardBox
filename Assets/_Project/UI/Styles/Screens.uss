@@ -164,6 +164,7 @@
 .game-tile__art--green { background-color: var(--green); }
 .game-tile__art--blue { background-color: var(--blue); }
 .game-tile__art--teal { background-color: #1FA5A5; }
+.game-tile__art--orange { background-color: #F08A24; }
 .room__game-art > .icon { width: 48px; height: 48px; -unity-background-image-tint-color: var(--cream); }
 .room__change { margin: 0 0 0 8px; padding: 0 14px; }
 .app .room__waiting { flex-shrink: 0; margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
@@ -337,6 +338,27 @@
 .phone .row-status { height: 40px; margin-bottom: 6px; padding: 0 14px; font-size: 19px; border-radius: 20px; }
 .plate--bare > .plate__words { display: none; }
 .plate--waiting .plate__cards { display: none; }
+
+/* ---- Short Fuse ---- */
+.fuse-badge { align-items: center; justify-content: center; }
+.fuse-badge__icon { width: 44px; height: 44px; -unity-background-image-tint-color: var(--gold); }
+.phone .fuse-badge__icon { width: 32px; height: 32px; }
+.fuse-badge__count { margin: -4px 0 0 0; padding: 0; -unity-font-definition: var(--heavy-font); font-size: 24px; color: var(--cream); -unity-text-align: middle-center; }
+.phone .fuse-badge__count { font-size: 18px; }
+.fuse-tip {
+    position: absolute; padding: 10px 16px; border-radius: 18px; background-color: var(--cream); border-width: 3px; border-color: var(--gold);
+    opacity: 0; translate: 0 8px; transition: opacity 120ms, translate 120ms;
+}
+.fuse-tip--open { opacity: 1; translate: 0 0; }
+.fuse-tip__name { margin: 0; padding: 0; -unity-font-definition: var(--title-font); font-size: 24px; color: var(--ink); -unity-text-align: middle-center; }
+.fuse-tip__text { margin: 0; padding: 0; -unity-font-definition: var(--bold-font); font-size: 18px; color: var(--ink); -unity-text-align: middle-center; white-space: normal; }
+.phone .fuse-tip { padding: 6px 10px; }
+.phone .fuse-tip__name { font-size: 20px; }
+.phone .fuse-tip__text { font-size: 16px; }
+.fuse-peek { margin: 0 8px; }
+.fuse-hide { align-items: center; }
+.fuse-hide .btn { min-width: 110px; margin: 0 4px; }
+.fuse-hide > .slider { width: 100%; margin: 12px 0 0 0; }
 
 /* ---- Board games: BoardLayout.cs sets every place and size ---- */
 .race-board__ghost { position: absolute; left: 0; top: 0; border-width: 3px; border-radius: 100px; background-color: rgba(255, 185, 56, 0.45); }

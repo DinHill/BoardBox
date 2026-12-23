@@ -183,6 +183,7 @@
 .card__logo { position: absolute; -unity-background-image-tint-color: var(--gold); }
 .card--hand { position: absolute; left: 0; top: 0; }
 .card--flying { position: absolute; left: 0; top: 0; }
+.picture-card__name { position: absolute; left: 0; right: 0; margin: 0; padding: 0; -unity-font-definition: var(--heavy-font); -unity-text-align: middle-center; white-space: nowrap; }
 .card-fan { position: absolute; align-self: center; }
 
 /* ---- Reduce motion ---- */

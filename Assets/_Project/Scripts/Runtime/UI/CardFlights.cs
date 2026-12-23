@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BaseGame.Rules.LastCard;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -27,20 +26,22 @@ namespace BaseGame.UI
     /// Cards on their way across the table. The cards are made once and reused. Flights that have to wait, for a
     /// deal of many cards, stand in a queue, so any number can be asked for at once.
     /// </summary>
-    public sealed class CardFlights
+    /// <typeparam name="TCard">The rules' own card.</typeparam>
+    /// <typeparam name="TView">The element that shows it.</typeparam>
+    public sealed class CardFlights<TCard, TView> where TCard : struct where TView : VisualElement, ICardView<TCard>, new()
     {
         private const int CardCount = 14;
         private const float Seconds = 0.26f;
         private const float Bow = 0.1f;
 
-        private readonly List<CardView> free = new List<CardView>();
+        private readonly List<TView> free = new List<TView>();
         private readonly List<Flight> flights = new List<Flight>();
 
         public CardFlights(VisualElement layer)
         {
             for (int i = 0; i < CardCount; i++)
             {
-                var card = new CardView { pickingMode = PickingMode.Ignore };
+                var card = new TView { pickingMode = PickingMode.Ignore };
                 card.AddToClassList("card--flying");
                 card.style.display = DisplayStyle.None;
                 layer.Add(card);
@@ -55,7 +56,7 @@ namespace BaseGame.UI
         /// <param name="card">Null for a card that shows its back all the way.</param>
         /// <param name="turnsOver">True to leave face down and land face up.</param>
         /// <param name="landed">Always called, unless <see cref="Stop"/> comes first.</param>
-        public void Fly(CardSpot from, CardSpot to, PlayingCard? card, bool turnsOver, float delay, Action landed)
+        public void Fly(CardSpot from, CardSpot to, TCard? card, bool turnsOver, float delay, Action landed)
         {
             if (UiMotion.Reduced)
             {
@@ -116,7 +117,7 @@ namespace BaseGame.UI
 
         private static void Show(Flight flight, float amount)
         {
-            CardView view = flight.View;
+            TView view = flight.View;
             float eased = 1f - (1f - amount) * (1f - amount);
             Vector2 way = flight.To.Centre - flight.From.Centre;
             Vector2 at = flight.From.Centre + way * eased - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * way.magnitude * Bow);
@@ -136,11 +137,11 @@ namespace BaseGame.UI
         {
             public CardSpot From;
             public CardSpot To;
-            public PlayingCard? Card;
+            public TCard? Card;
             public bool TurnsOver;
             public float Time;
             public Action Landed;
-            public CardView View;
+            public TView View;
         }
     }
 }

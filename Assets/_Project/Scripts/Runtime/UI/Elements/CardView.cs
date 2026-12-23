@@ -9,7 +9,7 @@ namespace BaseGame.UI
     /// only the numbers and the box on the back are elements of their own. It redraws only when it changes.
     /// </summary>
     [UxmlElement]
-    public sealed partial class CardView : VisualElement
+    public sealed partial class CardView : VisualElement, ICardView<PlayingCard>
     {
         private const float Shape = 5f / 7f;
         private const float SmallestCorner = 60f;

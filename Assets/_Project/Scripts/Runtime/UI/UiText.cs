@@ -1,6 +1,7 @@
 using BaseGame.Core;
 using BaseGame.Gameplay.Draft;
 using BaseGame.Rules.HomeStretch;
+using BaseGame.Rules.ShortFuse;
 
 namespace BaseGame.UI
 {
@@ -65,6 +66,37 @@ namespace BaseGame.UI
         public const string TapAgain = "Tap again to place";
         public const string FiveShout = "Five!";
         public const string RowDraw = "Nobody can make five: a draw";
+        public const string NoWay = "No Way";
+        public const string NoWayShout = "No Way!";
+        public const string YesWayShout = "Yes Way!";
+        public const string StopIt = "Stop it?";
+        public const string AnyoneStops = "Who stops it?";
+        public const string Stopped = "Stopped";
+        public const string Picked = "Picked!";
+        public const string Peeks = "Peeking";
+        public const string UhOh = "Uh-oh!";
+        public const string Firecracker = "A Firecracker!";
+        public const string BoomShout = "Boom!";
+        public const string SavedShout = "Splash!";
+        public const string Saved = "Saved";
+        public const string Hidden = "Hidden";
+        public const string Out = "Out";
+        public const string LastStanding = "Last one standing";
+        public const string TakeFrom = "From who?";
+        public const string PickHelped = "Who gets a card?";
+        public const string BucketWaits = "It works by itself when you draw a Firecracker";
+        public const string NoWayWaits = "Play it right after somebody's card";
+        public const string NeedsPair = "You need two of the same";
+        public const string TapToPlay = "Tap again to play";
+        public const string TapToGive = "Tap again to give";
+        public const string PeekText = "The one on the left comes first.";
+        public const string GotIt = "Got it";
+        public const string HideTitle = "Hide the Firecracker";
+        public const string HideText = "Nobody sees where you put it.";
+        public const string HideIt = "Hide it";
+        public const string Top = "Top";
+        public const string Middle = "Middle";
+        public const string Bottom = "Bottom";
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
         public const string SaveProfile = "Save";
@@ -101,14 +133,57 @@ namespace BaseGame.UI
             BoardGame.HomeStretch => "Home Stretch",
             BoardGame.BillionStreet => "Billion Street",
             BoardGame.FiveInARow => "Five in a Row",
+            BoardGame.ShortFuse => "Short Fuse",
             _ => "Last Card"
         };
+
+        public static string FuseName(FuseCard card) => card switch
+        {
+            FuseCard.Firecracker => "Firecracker",
+            FuseCard.WaterBucket => "Water Bucket",
+            FuseCard.PassTheBox => "Pass the Box",
+            FuseCard.Tiptoe => "Tiptoe",
+            FuseCard.Shake => "Shake",
+            FuseCard.Peek => "Peek",
+            FuseCard.Gimme => "Gimme",
+            FuseCard.NoWay => "No Way",
+            FuseCard.Cookie => "Cookie",
+            FuseCard.Popcorn => "Popcorn",
+            FuseCard.IceCream => "Ice Cream",
+            FuseCard.Pizza => "Pizza",
+            _ => "Burger"
+        };
+
+        /// <summary>What a Short Fuse card does, in one line.</summary>
+        public static string FuseLine(FuseCard card, ShortFuseConfig rules) => card switch
+        {
+            FuseCard.Firecracker => "You are out, unless you have a Water Bucket",
+            FuseCard.WaterBucket => "Saves you from a Firecracker",
+            FuseCard.PassTheBox => "No draw. The next player takes " + rules.BoxTurns + " turns",
+            FuseCard.Tiptoe => "End your turn without drawing",
+            FuseCard.Shake => "Shuffle the deck",
+            FuseCard.Peek => "See the next " + rules.PeekCount + " cards",
+            FuseCard.Gimme => "A player gives you a card",
+            FuseCard.NoWay => "Stops somebody's card, if you are quick",
+            _ => "Two the same: take a random card"
+        };
+
+        public static string FuseShout(FuseCard card) => FuseName(card) + "!";
+        public static string Turns(int turns) => turns + " turns";
+        public static string YourTurns(int turns) => "Your turn, " + turns + " to go";
+        public static string GiveTo(string name) => "Give " + name + " a card";
+        public static string Gives(string name) => name + " picks a card";
+        public static string Lost(string name, FuseCard card) => name + " got your " + FuseName(card);
+        public static string GhostGift(string name, bool isYou) => "The ghosts gave " + (isYou ? "you" : name) + " a card";
+        public static string PeekTitle(int cards) => cards == 1 ? "The last card" : "The next " + cards + " cards";
+        public static string CardsAbove(int cards) => cards == 0 ? "It is the next card" : Cards(cards) + " on top of it";
 
         public static string GameLine(BoardGame game) => game switch
         {
             BoardGame.HomeStretch => "2 to 4 players, 15 to 35 min",
             BoardGame.BillionStreet => "2 to 4 players, 20 to 30 min",
             BoardGame.FiveInARow => "2 to 8 players, 5 to 15 min",
+            BoardGame.ShortFuse => "2 to 6 players, 5 to 10 min",
             _ => "2 to 8 players, 5 to 15 min"
         };
 

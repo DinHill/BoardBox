@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using BaseGame.Rules.LastCard;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,7 +9,9 @@ namespace BaseGame.UI
     /// Your cards. Each one keeps its own element, so the hand closes up and opens by sliding. A card is played by
     /// tapping it or by dragging it onto the table. The rules live elsewhere: this only says which card you chose.
     /// </summary>
-    public sealed class HandView
+    /// <typeparam name="TCard">The rules' own card.</typeparam>
+    /// <typeparam name="TView">The element that shows it.</typeparam>
+    public sealed class HandView<TCard, TView> where TView : VisualElement, ICardView<TCard>, new()
     {
         private const float MoveSeconds = UiMotion.CardMs / 1000f;
         private const float ShakeSeconds = 0.32f;
@@ -20,6 +21,7 @@ namespace BaseGame.UI
 
         // A playable card rises by this part of the room above the hand. Hovering uses the rest.
         private const float PlayableLift = 0.78f;
+        private const float RaisedLift = 1.2f;
 
         private readonly VisualElement area;
         private readonly TableLayout layout;
@@ -46,6 +48,15 @@ namespace BaseGame.UI
         /// <summary>Raised with the position in the hand of the card the player chose.</summary>
         public event Action<int> OnChosen;
 
+        /// <summary>Raised with the card under the mouse or with the keyboard on it, or -1.</summary>
+        public event Action<int> OnPointedAt;
+
+        /// <summary>True when the last card was chosen with a finger, which cannot point at a card first.</summary>
+        public bool WasTouched { get; private set; }
+
+        /// <summary>True when the last card was dragged onto the table.</summary>
+        public bool WasDragged { get; private set; }
+
         /// <summary>The next new cards come from here instead of simply appearing.</summary>
         /// <param name="centre">In the hand's own space.</param>
         /// <param name="delay">Seconds before the first one leaves.</param>
@@ -59,7 +70,7 @@ namespace BaseGame.UI
         }
 
         /// <summary>Shows a hand. Cards that were already in it slide, new ones come from the last <see cref="ComeFrom"/>.</summary>
-        public void Show(IReadOnlyList<PlayingCard> cards, Func<PlayingCard, bool> canPlay)
+        public void Show(IReadOnlyList<TCard> cards, Func<TCard, bool> canPlay)
         {
             before.Clear();
             before.AddRange(hand);
@@ -125,6 +136,13 @@ namespace BaseGame.UI
             return new CardSpot(card.Centre, card.View.Height * card.Scale, card.Lean);
         }
 
+        /// <summary>Raises one card and lowers the others, or lowers all with -1.</summary>
+        public void Raise(int index)
+        {
+            for (int i = 0; i < hand.Count; i++) hand[i].IsRaised = i == index;
+            Aim();
+        }
+
         /// <summary>The card cannot be played: it shakes its head.</summary>
         public void Refuse(int index)
         {
@@ -134,16 +152,16 @@ namespace BaseGame.UI
         // ---- Keeping cards and elements together ----
 
         // The element that already shows this card, or null.
-        private HandCard Take(PlayingCard card)
+        private HandCard Take(TCard card)
         {
-            int found = before.FindIndex(one => one.Face.Equals(card));
+            int found = before.FindIndex(one => EqualityComparer<TCard>.Default.Equals(one.Face, card));
             if (found < 0) return null;
             HandCard known = before[found];
             before.RemoveAt(found);
             return known;
         }
 
-        private HandCard Bring(PlayingCard card, int nth)
+        private HandCard Bring(TCard card, int nth)
         {
             if (spare.Count == 0) spare.Add(Make());
             HandCard made = spare[spare.Count - 1];
@@ -178,8 +196,9 @@ namespace BaseGame.UI
 
         private HandCard Make()
         {
-            var card = new HandCard(new CardView(layout.HandCard > 0f ? layout.HandCard : 200f) { focusable = true });
-            CardView view = card.View;
+            var card = new HandCard(new TView { focusable = true });
+            TView view = card.View;
+            if (layout.HandCard > 0f) view.SetHeight(layout.HandCard);
             view.AddToClassList("card--hand");
             view.style.display = DisplayStyle.None;
             view.RegisterCallback<PointerDownEvent>(down => Grab(card, down));
@@ -188,7 +207,12 @@ namespace BaseGame.UI
             view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (dragged == card) LetGo(); });
             view.RegisterCallback<PointerEnterEvent>(enter => Hover(card, enter.pointerType == UnityEngine.UIElements.PointerType.mouse));
             view.RegisterCallback<PointerLeaveEvent>(_ => Hover(card, false));
-            view.RegisterCallback<NavigationSubmitEvent>(_ => OnChosen?.Invoke(card.Index));
+            view.RegisterCallback<FocusInEvent>(_ => OnPointedAt?.Invoke(card.Index));
+            view.RegisterCallback<NavigationSubmitEvent>(_ =>
+            {
+                WasTouched = WasDragged = false;
+                OnChosen?.Invoke(card.Index);
+            });
             area.Add(view);
             return card;
         }
@@ -200,6 +224,7 @@ namespace BaseGame.UI
             if (card.IsHovered == isOver) return;
             card.IsHovered = isOver;
             Aim();
+            OnPointedAt?.Invoke(isOver ? card.Index : -1);
         }
 
         private void Grab(HandCard card, PointerDownEvent down)
@@ -233,6 +258,8 @@ namespace BaseGame.UI
             // Up on the table plays the card. Back over the hand it only slides home.
             bool isOnTable = PointIn(up.position).y < layout.Lift - layout.HandCard * 0.1f;
             int index = card.Index;
+            WasTouched = up.pointerType != UnityEngine.UIElements.PointerType.mouse;
+            WasDragged = wasDragging;
             if (!wasDragging || isOnTable) OnChosen?.Invoke(index);
             LetGo();
             if (card.View.HasPointerCapture(up.pointerId)) card.View.ReleasePointer(up.pointerId);
@@ -260,9 +287,9 @@ namespace BaseGame.UI
                 HandCard card = hand[i];
                 if (card == null || (card == dragged && isDragging)) continue;
                 Vector2 corner = layout.HandCardAt(i, hand.Count, out float lean);
-                float lift = card.IsPlayable ? layout.Lift * (card.IsHovered ? 1f : PlayableLift) : card.IsHovered ? layout.Lift * 0.3f : 0f;
+                float lift = card.IsRaised ? layout.Lift * RaisedLift : card.IsPlayable ? layout.Lift * (card.IsHovered ? 1f : PlayableLift) : card.IsHovered ? layout.Lift * 0.3f : 0f;
                 var centre = new Vector2(corner.x + card.View.Width * 0.5f, corner.y + card.View.Height * 0.5f - lift);
-                card.GoTo(centre, lean, card.IsHovered && card.IsPlayable ? HoverScale : 1f);
+                card.GoTo(centre, lean, card.IsRaised || (card.IsHovered && card.IsPlayable) ? HoverScale : 1f);
             }
         }
 
@@ -277,13 +304,16 @@ namespace BaseGame.UI
             private float toScale = 1f;
             private float time;
 
-            public HandCard(CardView view) => View = view;
+            public HandCard(TView view) => View = view;
 
-            public CardView View { get; }
-            public PlayingCard Face { get; set; }
+            public TView View { get; }
+            public TCard Face { get; set; }
             public int Index { get; set; }
             public bool IsPlayable { get; set; }
             public bool IsHovered { get; set; }
+
+            /// <summary>Chosen, and waiting for a second tap.</summary>
+            public bool IsRaised { get; set; }
 
             /// <summary>False until the card has a place: then it appears there without a slide.</summary>
             public bool IsPlaced { get; set; }
@@ -302,7 +332,7 @@ namespace BaseGame.UI
                 Wait = 0f;
                 ShakeLeft = 0f;
                 time = MoveSeconds;
-                IsHovered = IsTurning = false;
+                IsHovered = IsRaised = IsTurning = false;
                 IsPlaced = true;
                 Scale = 1f;
                 View.style.visibility = Visibility.Visible;

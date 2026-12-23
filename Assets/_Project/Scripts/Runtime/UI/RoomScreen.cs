@@ -171,6 +171,7 @@ namespace BaseGame.UI
             BoardGame.HomeStretch => "icon-horse-fill",
             BoardGame.BillionStreet => "icon-buildings-fill",
             BoardGame.FiveInARow => "icon-hash-straight-fill",
+            BoardGame.ShortFuse => "icon-bomb-fill",
             _ => "icon-cards-three-fill"
         };
 
@@ -179,6 +180,7 @@ namespace BaseGame.UI
             BoardGame.HomeStretch => "game-tile__art--green",
             BoardGame.BillionStreet => "game-tile__art--blue",
             BoardGame.FiveInARow => "game-tile__art--teal",
+            BoardGame.ShortFuse => "game-tile__art--orange",
             _ => "game-tile__art--red"
         };
 

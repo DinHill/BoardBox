@@ -27,7 +27,6 @@ namespace BaseGame.UI
         private const float DealEnd = 0.45f;
         private const float DrawStep = 0.09f;
         private const int LayoutFrames = 2;
-        private const int ShoutMs = 800;
 
         // How each new card on the pile lies, so it looks like hands put it there.
         private static readonly float[] Leans = { 2f, -5f, 6f, -2f, 4f, -7f, 0f, -4f };
@@ -36,13 +35,12 @@ namespace BaseGame.UI
         private const float BigCard = 180f;
 
         private readonly TableLayout layout = new TableLayout();
-        private readonly HandView hand;
-        private readonly CardFlights flights;
+        private readonly HandView<PlayingCard, CardView> hand;
+        private readonly CardFlights<PlayingCard, CardView> flights;
         private readonly EffectsLayer effects = new EffectsLayer();
         private readonly TurnRing ring;
         private readonly DeckStack stack;
-        private readonly Label shout = new Label { pickingMode = PickingMode.Ignore };
-        private readonly IVisualElementScheduledItem hideShout;
+        private readonly ShoutLabel shout = new ShoutLabel();
         private readonly int[] arriving = new int[MaxPlayers];
         private readonly VisualElement area;
         private readonly VisualElement deck;
@@ -121,14 +119,11 @@ namespace BaseGame.UI
                 Plates.Add(plate);
                 opponents.Add(plate);
             }
-            hand = new HandView(handPlace, layout, PreparedCards);
+            hand = new HandView<PlayingCard, CardView>(handPlace, layout, PreparedCards);
             hand.OnChosen += PlayCard;
-            flights = new CardFlights(flightLayer);
+            flights = new CardFlights<PlayingCard, CardView>(flightLayer);
             flightLayer.Add(effects);
-            shout.AddToClassList("table__shout");
             flightLayer.Add(shout);
-            hideShout = shout.schedule.Execute(() => shout.RemoveFromClassList("table__shout--open"));
-            hideShout.Pause();
             colourPicker = MakeColourPicker();
 
             // Again whenever the space changes: first layout, chat panel, window.
@@ -563,16 +558,7 @@ namespace BaseGame.UI
                 CardKind.WildDrawFour => UiText.Drew(Game.Config.WildDrawFour),
                 _ => null
             };
-            if (word != null) Shout(word, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour));
-        }
-
-        private void Shout(string word, Color colour)
-        {
-            shout.text = word;
-            shout.style.color = UiPalette.Cream;
-            shout.style.unityTextOutlineColor = Color.Lerp(colour, UiPalette.Ink, 0.55f);
-            shout.AddToClassList("table__shout--open");
-            hideShout.ExecuteLater(ShoutMs);
+            if (word != null) shout.Show(word, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour));
         }
 
         // A swapped hand comes from the player who had it.

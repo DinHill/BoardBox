@@ -30,6 +30,10 @@
                 <bb:GameCover game="FiveInARow" class="game-tile__art" />
                 <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Five in a Row" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 8 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
             </ui:Button>
+            <ui:Button name="game-ShortFuse" class="panel game-tile">
+                <bb:GameCover game="ShortFuse" class="game-tile__art" />
+                <ui:VisualElement class="game-tile__text" picking-mode="Ignore"><ui:Label text="Short Fuse" class="h3 game-tile__name" picking-mode="Ignore" /><ui:Label text="2 to 6 players" class="small" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="row home__links">
             <ui:Label text="How to play" class="small on-dark link" /><ui:Label text="Privacy" class="small on-dark link" /><ui:Label text="Terms" class="small on-dark link" />

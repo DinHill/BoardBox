@@ -42,6 +42,7 @@ namespace BaseGame.UI
         [SerializeField] private HomeStretchRules homeStretchRules;
         [SerializeField] private BillionStreetRules billionStreetRules;
         [SerializeField] private FiveInARowRules fiveInARowRules;
+        [SerializeField] private ShortFuseRules shortFuseRules;
 
         [Header("Layouts (UI/Screens)")]
         [SerializeField] private VisualTreeAsset shell;
@@ -52,6 +53,7 @@ namespace BaseGame.UI
         [SerializeField] private VisualTreeAsset homeStretch;
         [SerializeField] private VisualTreeAsset billionStreet;
         [SerializeField] private VisualTreeAsset fiveInARow;
+        [SerializeField] private VisualTreeAsset shortFuse;
         [SerializeField] private VisualTreeAsset results;
         [SerializeField] private VisualTreeAsset sidePanel;
         [SerializeField] private VisualTreeAsset settings;
@@ -116,6 +118,7 @@ namespace BaseGame.UI
         public HomeStretchRules HomeStretchRules => homeStretchRules;
         public BillionStreetRules BillionStreetRules => billionStreetRules;
         public FiveInARowRules FiveInARowRules => fiveInARowRules;
+        public ShortFuseRules ShortFuseRules => shortFuseRules;
         public ScreenId Current { get; private set; }
 
         /// <summary>The size of the window and the arrangement it gets.</summary>
@@ -300,6 +303,7 @@ namespace BaseGame.UI
                 BoardGame.HomeStretch => ScreenId.HomeStretch,
                 BoardGame.BillionStreet => ScreenId.BillionStreet,
                 BoardGame.FiveInARow => ScreenId.FiveInARow,
+                BoardGame.ShortFuse => ScreenId.ShortFuse,
                 _ => ScreenId.LastCard
             };
             Show(table);
@@ -438,8 +442,8 @@ namespace BaseGame.UI
         {
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || results == null || sidePanel == null || settings == null
-                || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null || fiveInARowRules == null)
+                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || shortFuse == null || results == null || sidePanel == null || settings == null
+                || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null || fiveInARowRules == null || shortFuseRules == null)
             {
                 Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
                 return;
@@ -475,6 +479,7 @@ namespace BaseGame.UI
             screens[ScreenId.HomeStretch] = new HomeStretchScreen(this, Place(homeStretch, holder));
             screens[ScreenId.BillionStreet] = new BillionStreetScreen(this, Place(billionStreet, holder));
             screens[ScreenId.FiveInARow] = new FiveInARowScreen(this, Place(fiveInARow, holder));
+            screens[ScreenId.ShortFuse] = new ShortFuseScreen(this, Place(shortFuse, holder));
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             var tables = new List<VisualElement>();
             foreach (UiScreen screen in screens.Values)

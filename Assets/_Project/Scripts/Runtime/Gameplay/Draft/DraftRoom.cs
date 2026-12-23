@@ -6,7 +6,7 @@ using BaseGame.Data;
 namespace BaseGame.Gameplay.Draft
 {
     /// <summary>The games of Board Box.</summary>
-    public enum BoardGame { LastCard, HomeStretch, BillionStreet, FiveInARow }
+    public enum BoardGame { LastCard, HomeStretch, BillionStreet, FiveInARow, ShortFuse }
 
     /// <summary>One person or bot in the sample room.</summary>
     public sealed class DraftPlayer
@@ -61,6 +61,7 @@ namespace BaseGame.Gameplay.Draft
         public const string WinsNeeded = "Games to win";
         public const string BotLevel = "Bots";
         public const string BlockedEnds = "Blocked at both ends";
+        public const string Ghosts = "Ghosts send cards";
     }
 
     /// <summary>
@@ -76,7 +77,7 @@ namespace BaseGame.Gameplay.Draft
         private static readonly string[] SpareAvatars = { "frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda" };
 
         /// <summary>The games people can pick, in the order they are shown.</summary>
-        public static readonly BoardGame[] Games = { BoardGame.LastCard, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow };
+        public static readonly BoardGame[] Games = { BoardGame.LastCard, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow, BoardGame.ShortFuse };
 
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
@@ -136,11 +137,13 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.WinsNeeded, Choices = new[] { "1", "2", "3" }, Selected = 1 },
                 new DraftOption { Label = RoomOptions.BlockedEnds, IsOn = true }
             };
+            options[BoardGame.ShortFuse] = new List<DraftOption> { SpeedOption(), new DraftOption { Label = RoomOptions.Ghosts, IsOn = true } };
         }
 
         public static int SeatsFor(BoardGame game) => game switch
         {
             BoardGame.HomeStretch or BoardGame.BillionStreet => 4,
+            BoardGame.ShortFuse => 6,
             _ => 8
         };
 

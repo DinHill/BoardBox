@@ -55,6 +55,13 @@ namespace BaseGame.Data
         [Tooltip("Bots think this much of their usual time while no person plays.")]
         [SerializeField, Range(0.1f, 1f)] private float rowWatch = 0.4f;
 
+        [Header("Short Fuse")]
+        [SerializeField, Min(1f)] private float fuseTurn = 20f;
+        [Tooltip("How long anyone can say No Way. The same at every turn speed.")]
+        [SerializeField, Min(1f)] private float fuseWindow = 3f;
+        [Tooltip("Giving a card, or hiding a Firecracker.")]
+        [SerializeField, Min(1f)] private float fuseChoice = 12f;
+
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
         public float CardTurn => cardTurn;
@@ -74,6 +81,10 @@ namespace BaseGame.Data
         public float RowTurn => rowTurn;
         public float RowPause => rowPause;
         public float RowWatch => rowWatch;
+
+        public float FuseTurn => fuseTurn;
+        public float FuseWindow => fuseWindow;
+        public float FuseChoice => fuseChoice;
 
         /// <summary>What to multiply a Normal time by. 0 means no timer.</summary>
         public float Factor(TurnSpeed speed) => speed switch

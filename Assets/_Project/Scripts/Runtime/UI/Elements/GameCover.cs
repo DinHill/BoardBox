@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BaseGame.Gameplay.Draft;
 using BaseGame.Rules.LastCard;
+using BaseGame.Rules.ShortFuse;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -75,6 +76,11 @@ namespace BaseGame.UI
                     break;
                 case BoardGame.FiveInARow:
                     break;
+                case BoardGame.ShortFuse:
+                    AddFuseCard(FuseCard.Peek, new Vector2(-0.52f, 0.1f), -17f);
+                    AddFuseCard(FuseCard.WaterBucket, new Vector2(0.52f, 0.1f), 17f);
+                    AddFuseCard(FuseCard.Firecracker, new Vector2(0f, 0.04f), 0f);
+                    break;
                 default:
                     Add(new AvatarView { Avatar = "fox", Seat = 0 }, new Vector2(-0.42f, 0.3f), Vector2.one * 0.32f, 0f, 0.02f);
                     Add(new AvatarView { Avatar = "duck", Seat = 3 }, new Vector2(0.02f, 0.3f), Vector2.one * 0.32f, 0f, 0.02f);
@@ -87,6 +93,13 @@ namespace BaseGame.UI
         private void AddCard(PlayingCard card, Vector2 at, float lean)
         {
             var view = new CardView();
+            view.Show(card);
+            Add(view, at, new Vector2(0f, 0.8f), lean, 0.018f);
+        }
+
+        private void AddFuseCard(FuseCard card, Vector2 at, float lean)
+        {
+            var view = new FuseCardView();
             view.Show(card);
             Add(view, at, new Vector2(0f, 0.8f), lean, 0.018f);
         }
@@ -113,6 +126,11 @@ namespace BaseGame.UI
                     card.SetHeight(piece.Size.y * height);
                     continue;
                 }
+                if (piece.View is FuseCardView fuse)
+                {
+                    fuse.SetHeight(piece.Size.y * height);
+                    continue;
+                }
                 piece.View.style.width = piece.Size.x * height;
                 piece.View.style.height = piece.Size.y * height;
             }
@@ -127,7 +145,12 @@ namespace BaseGame.UI
             for (int i = 0; i < pieces.Count; i++)
             {
                 Piece piece = pieces[i];
-                Vector2 size = piece.View is CardView card ? new Vector2(card.Width, card.Height) : piece.Size * height;
+                Vector2 size = piece.View switch
+                {
+                    CardView card => new Vector2(card.Width, card.Height),
+                    FuseCardView fuse => new Vector2(fuse.Width, fuse.Height),
+                    _ => piece.Size * height
+                };
                 // Horses hop one after the other; everything else floats.
                 float wave = time <= 0f ? 0f : piece.View is HorseView ? Mathf.Max(0f, Mathf.Sin(time * 3.2f - i * 1.3f)) : Mathf.Sin(time * 1.5f + i * 1.9f);
                 Vector2 at = contentRect.center + piece.At * height - size * 0.5f - new Vector2(0f, wave * piece.Lift * height);
@@ -144,6 +167,7 @@ namespace BaseGame.UI
             switch (game)
             {
                 case BoardGame.LastCard: DrawRays(painter, box, UiPalette.Seat(0)); break;
+                case BoardGame.ShortFuse: DrawRays(painter, box, UiPalette.Seat(5)); break;
                 case BoardGame.HomeStretch: DrawField(painter, box); break;
                 case BoardGame.FiveInARow: DrawPaper(painter, box); break;
                 default: DrawStreet(painter, box); break;

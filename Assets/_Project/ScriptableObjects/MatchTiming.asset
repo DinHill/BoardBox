@@ -32,3 +32,6 @@ MonoBehaviour:
   rowTurn: 20
   rowPause: 3
   rowWatch: 0.4
+  fuseTurn: 20
+  fuseWindow: 3
+  fuseChoice: 12

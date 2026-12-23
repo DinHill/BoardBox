@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="table" class="screen table">
+        <ui:VisualElement name="area" class="table__area">
+            <ui:VisualElement name="left-prop" class="table__part scene-mug" picking-mode="Ignore" />
+            <ui:VisualElement name="right-prop" class="table__part scene-popcorn" picking-mode="Ignore" />
+            <bb:FuseRope name="rope" class="table__part" />
+            <ui:VisualElement name="opponents" class="table__layer" picking-mode="Ignore" />
+            <ui:VisualElement name="deck" class="table__part"><ui:VisualElement class="shadow" /><bb:DeckStack name="deck-stack" /><ui:Label name="deck-count" class="table__deck-count" /></ui:VisualElement>
+            <ui:VisualElement name="pile" class="table__part"><ui:VisualElement name="pile-cards"><ui:VisualElement class="shadow" /></ui:VisualElement></ui:VisualElement>
+            <ui:VisualElement name="badge" class="table__part fuse-badge" picking-mode="Ignore"><ui:VisualElement class="icon icon-bomb-fill fuse-badge__icon" /><ui:Label name="firecrackers" class="fuse-badge__count" /></ui:VisualElement>
+            <ui:VisualElement name="turn-place" class="table__part table__turn-place" picking-mode="Ignore"><ui:Label name="turn" class="table__turn" /></ui:VisualElement>
+            <ui:VisualElement name="you" class="table__part" picking-mode="Ignore" />
+            <ui:VisualElement name="hand" class="table__part" picking-mode="Ignore" />
+            <ui:VisualElement name="actions" class="table__part table__actions" picking-mode="Ignore">
+                <ui:Button name="no-way" text="No Way!" class="btn btn--danger" />
+                <ui:Button name="draw" text="Draw" class="btn btn--primary" />
+            </ui:VisualElement>
+            <ui:VisualElement name="flights" class="table__layer" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
