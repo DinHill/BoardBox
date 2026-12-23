@@ -2,9 +2,9 @@
 
 > Status: in production (2026-12-23). All six games are playable against bots, and Full Moon also
 > with other people through the room server. Chat and voice work on one PC;
-> nothing is tried yet on phones or on the real Cloudflare service. Next: the owner's check of the three new games, then online
+> nothing is tried yet on phones or on the real Cloudflare service. Next: the first deploy and phone tests, then online
 > rooms for the other five. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.11, nine
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.12, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).

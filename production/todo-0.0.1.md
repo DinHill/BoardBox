@@ -1,6 +1,6 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.11, tabs
+Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.12, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
@@ -141,8 +141,13 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
 - [ ] GitHub Actions: EditMode tests, web build (GameCI; check a 6000.6.6f1 web image exists), Wrangler deploy;
       `version/*` to a preview address
-- [ ] Post-deploy check: SHA-256 of each build file matches, load size, microphone over HTTPS, a room link opens
-      the room, on a real phone
+- [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;
+      passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
+- [ ] Owner decides who may enter rooms on the first deploy: guests (`GUESTS` on), or only with a Unity sign-in, which the game does not
+      send yet
+- [ ] First deploy to the free Cloudflare address: owner signs in with `npx wrangler login`, then deploy and run the site check
+- [ ] Privacy and terms pages before the address is shared widely
+- [ ] After the first deploy: microphone over HTTPS and a room link, on a real phone
 
 ## 8. Close 0.0.1 (done when)
 - [ ] The owner approved the UI draft in Unity
@@ -154,4 +159,5 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [ ] First download and iPhone memory measured and within budget
 - [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;
       CHANGELOG, README
-- [ ] Merge `version/0.0.1` into `main`
+- [x] First merge of `version/0.0.1` into `main`, before the online rooms (owner, 2026-12-23)
+- [ ] Last merge of `version/0.0.1` into `main`, when this list is done

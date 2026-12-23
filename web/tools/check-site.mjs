@@ -1,0 +1,93 @@
+// Checks a site after a deploy: node tools/check-site.mjs https://address
+// Every game file arrives as it was built, room links work, and two people can meet and chat in a room.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const WAIT_MS = 10_000;
+const build = fileURLToPath(new URL("../../Builds/Web/", import.meta.url));
+const site = process.argv[2]?.replace(/\/+$/, "");
+if (!site || !URL.canParse(site)) {
+  console.error("Which site? node tools/check-site.mjs https://address");
+  process.exit(2);
+}
+
+let failed = 0;
+async function check(what, run) {
+  try {
+    console.log(`ok      ${what}${(await run()) ?? ""}`);
+  } catch (error) {
+    failed++;
+    console.log(`FAILED  ${what}: ${error.message}`);
+  }
+}
+
+function need(isTrue, problem) {
+  if (!isTrue) throw new Error(problem);
+}
+
+const open = (path) => fetch(site + path, { redirect: "manual", signal: AbortSignal.timeout(6 * WAIT_MS) });
+const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+/** One person in a room. Resolves once the room has let them in. */
+function join(room, name) {
+  return new Promise((resolve, reject) => {
+    const person = { inbox: [], socket: new WebSocket(`${site.replace(/^http/, "ws")}/api/room/${room}`, { headers: { Origin: new URL(site).origin } }) };
+    const timer = setTimeout(() => reject(new Error("the room did not answer")), WAIT_MS);
+    person.socket.onerror = () => reject(new Error("no connection to the room"));
+    person.socket.onclose = (event) => reject(new Error(`the room closed the door (${event.code}${event.reason && ", " + event.reason})`));
+    person.socket.onopen = () => person.socket.send(JSON.stringify({ t: "hello", name, avatar: "fox", grownUp: true }));
+    person.socket.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      person.inbox.push(message);
+      if (message.t !== "welcome") return;
+      clearTimeout(timer);
+      person.hasVoice = message.voice;
+      resolve(person);
+    };
+  });
+}
+
+await check("the front page opens the game", async () => {
+  need((await open("/")).headers.get("location") === "/play/", "it goes somewhere else");
+});
+await check("a room link opens its room", async () => {
+  need((await open("/r/KTM-482")).headers.get("location") === "/play/?room=KTM482", "it goes somewhere else");
+});
+await check("pages carry the security headers", async () => {
+  const { headers } = await open("/play/");
+  need(headers.get("content-security-policy")?.includes("default-src 'self'"), "no content security policy");
+  need(headers.get("permissions-policy")?.includes("microphone=(self)"), "no microphone rule");
+});
+
+const files = readdirSync(build, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+for (const file of files) {
+  const path = (file.parentPath + "/" + file.name).replaceAll("\\", "/").slice(build.replaceAll("\\", "/").length).replace(/^\//, "");
+  await check(path, async () => {
+    const started = Date.now();
+    const answer = await open("/play/" + (path === "index.html" ? "" : path));
+    need(answer.status === 200, "status " + answer.status);
+    const bytes = Buffer.from(await answer.arrayBuffer());
+    need(hash(bytes) === hash(readFileSync(build + path)), "not the file that was built");
+    return ` (${(bytes.length / 1048576).toFixed(1)} MB in ${((Date.now() - started) / 1000).toFixed(1)} s)`;
+  });
+}
+
+await check("two people meet and chat in a room", async () => {
+  const room = "CHECK" + Math.floor(Math.random() * 1e6);
+  const people = [];
+  try {
+    for (const name of ["Check One", "Check Two"]) people.push(await join(room, name));
+    people[0].socket.send(JSON.stringify({ t: "chat", text: "hello there" }));
+    const end = Date.now() + WAIT_MS;
+    const hasLine = () => people[1].inbox.some((message) => message.t === "chat" && message.text === "hello there");
+    while (!hasLine() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50));
+    need(hasLine(), "the chat line did not arrive");
+    return people[0].hasVoice ? ", voice is on" : ", voice is OFF (no Realtime key)";
+  } finally {
+    for (const person of people) person.socket.close(1000);
+  }
+});
+
+console.log(failed ? `${failed} checks failed` : "All good");
+process.exitCode = failed ? 1 : 0;

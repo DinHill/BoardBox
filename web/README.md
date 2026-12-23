@@ -31,7 +31,9 @@ npm start
 3. `npm start` now says "Voice goes through Cloudflare".
 
 To put it online, run `npx wrangler login`, then `npx wrangler secret put REALTIME_APP_ID`, the same for
-`REALTIME_APP_SECRET`, and `npm run deploy`. A deployed server only lets in players with a Unity sign-in for the project in
+`REALTIME_APP_SECRET`, and `npm run deploy`. Without the two secrets everything but voice works. Then
+`npm run check-site -- https://address` compares every game file with the build, tries the room links and lets two people chat in a
+room. A deployed server only lets in players with a Unity sign-in for the project in
 `UNITY_PROJECT_ID` (`wrangler.jsonc`). To try voice on phones before sign-in exists, deploy a separate test copy with
 `npx wrangler deploy --name board-box-test --var GUESTS:on`, and set the secrets with `--name board-box-test` too. Anyone with
 its address can use it, so delete it after testing.
@@ -50,6 +52,7 @@ its address can use it, so delete it after testing.
 | `src/filter.ts` | English and Vietnamese word filter |
 | `public/room-client.js` | The browser's side: connection, chat and voice. The game and the test page share it |
 | `tools/local-realtime.mjs` | The stand-in for Cloudflare Realtime |
+| `tools/check-site.mjs` | The check to run after a deploy |
 
 ## Full Moon
 

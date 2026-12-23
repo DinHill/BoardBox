@@ -2,7 +2,7 @@
 
 Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-0.0.1.md](production/todo-0.0.1.md).
 
-## 0.0.1 (in progress, started 2026-12-22)
+## 0.0.1 (in progress, started 2026-12-22; first merged into main 2026-12-23)
 
 - Project setup: web build target and build script, Netcode for GameObjects, Multiplayer Services, Authentication
 - UI draft in Unity, at phone and desktop size: home, name, room, side panel, settings, results and the Last Card table, with
@@ -49,6 +49,8 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Full Moon: nobody can see a wolf join or mute voice at night, a wolf's late message never reaches the village, the clock is right
   after switching tabs, a lost connection is shown, whoever missed the end goes back to the room, the seer confirms with a second tap,
   and all votes are listed
+- Complete README with pictures of the six games, and `npm run check-site` in `web/`: after a deploy it checks every game file, the room
+  links, and that two people can meet and chat
 - Not tested yet: phones, Safari, Firefox and the real Cloudflare voice service. Only Full Moon can be played with other people
   so far; the other five games follow with the rooms
 
