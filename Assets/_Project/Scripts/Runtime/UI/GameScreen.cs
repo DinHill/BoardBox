@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>A game's table: what the three games share. You are always player 0, and the others follow by seat.</summary>
+    /// <summary>A game's table: what every game shares. You are always player 0, and the others follow by seat.</summary>
     public abstract class GameScreen : UiScreen
     {
         /// <summary>How long the table stays in view after the last move, in seconds.</summary>
@@ -52,8 +52,22 @@ namespace BaseGame.UI
                 players.Add(player);
                 bots.Add(!player.IsYou);
             }
-            for (int i = 0; i < plates.Count; i++) plates[i].style.display = i < players.Count ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowPlates();
             return bots;
+        }
+
+        /// <summary>Seats these players, for a game that somebody else dealt.</summary>
+        protected void SetPlayers(IReadOnlyList<DraftPlayer> seated)
+        {
+            players.Clear();
+            players.AddRange(seated);
+            lastDecider = -1;
+            ShowPlates();
+        }
+
+        private void ShowPlates()
+        {
+            for (int i = 0; i < plates.Count; i++) plates[i].style.display = i < players.Count ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Shows who is talking and whose time is running. A phone buzzes when your turn starts.</summary>

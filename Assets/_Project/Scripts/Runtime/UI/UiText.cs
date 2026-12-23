@@ -1,5 +1,6 @@
 using BaseGame.Core;
 using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.FullMoon;
 using BaseGame.Rules.HomeStretch;
 using BaseGame.Rules.ShortFuse;
 
@@ -97,6 +98,14 @@ namespace BaseGame.UI
         public const string Top = "Top";
         public const string Middle = "Middle";
         public const string Bottom = "Bottom";
+        public const string Awoo = "Awooo!";
+        public const string VoteShout = "Vote!";
+        public const string Voted = "Voted";
+        public const string Skip = "Skip";
+        public const string WantsVote = "Ready to vote";
+        public const string NotWolf = "Not a wolf";
+        public const string WolvesOnly = " (wolves)";
+        public const string GhostsOnly = " (ghosts)";
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
         public const string SaveProfile = "Save";
@@ -134,8 +143,118 @@ namespace BaseGame.UI
             BoardGame.BillionStreet => "Billion Street",
             BoardGame.FiveInARow => "Five in a Row",
             BoardGame.ShortFuse => "Short Fuse",
+            BoardGame.FullMoon => "Full Moon",
             _ => "Last Card"
         };
+
+        public static string RoleName(MoonRole role) => role switch
+        {
+            MoonRole.Wolf => "Wolf",
+            MoonRole.Seer => "Seer",
+            MoonRole.Guard => "Guard",
+            MoonRole.Villager => "Villager",
+            _ => string.Empty
+        };
+
+        public static string MoonTitle(MoonPhase phase, int day) => phase switch
+        {
+            MoonPhase.Night => "Night " + day,
+            MoonPhase.Morning => "Morning",
+            MoonPhase.Talk => "Day " + day,
+            MoonPhase.Vote => "Vote",
+            MoonPhase.Verdict => "Votes",
+            _ => "Full Moon"
+        };
+
+        /// <summary>Behind a name in the chat, when not everyone can read the line.</summary>
+        public static string GroupOf(ChatGroup group) => group == ChatGroup.Wolves ? WolvesOnly : group == ChatGroup.Ghosts ? GhostsOnly : string.Empty;
+
+        /// <summary>What happens now, or what there is for you to do.</summary>
+        /// <param name="nameOf">The name of a seat, "You" for your own.</param>
+        public static string MoonNews(MoonView view, System.Func<int, string> nameOf)
+        {
+            switch (view.Phase)
+            {
+                case MoonPhase.Roles: return view.IsWatching ? "You are watching this game" : RoleText(view.YourRole);
+                case MoonPhase.Night: return NightLine(view, nameOf);
+                case MoonPhase.Morning:
+                    return view.@out < 0 ? "Everyone is still here" : IsOut(view, nameOf) + " attacked in the night";
+                case MoonPhase.Talk:
+                    return view.IsAlive ? "Who is a wolf? Tap a player to say something about them" : "The village is talking. You can listen";
+                case MoonPhase.Vote:
+                    if (!view.IsAlive) return "The village is voting";
+                    return view.YourPick == MoonGame.None ? "Who has to go? Tap a player, or Skip"
+                        : view.YourPick == MoonGame.Skip ? "You voted to skip" : "You voted for " + nameOf(view.YourPick);
+                case MoonPhase.Verdict:
+                    return view.@out < 0 ? "Nobody has to go" : IsOut(view, nameOf) + " sent away";
+                default: return TeamWins(view.winner);
+            }
+        }
+
+        private static string IsOut(MoonView view, System.Func<int, string> nameOf) => nameOf(view.@out) + (view.@out == view.you ? " were" : " was");
+
+        private static string RoleText(MoonRole role) => role switch
+        {
+            MoonRole.Wolf => "You hunt at night. Don't get caught by day",
+            MoonRole.Seer => "Every night you find out about one player",
+            MoonRole.Guard => "Every night you protect one player",
+            _ => "Find the wolves, and vote them out"
+        };
+
+        private static string NightLine(MoonView view, System.Func<int, string> nameOf)
+        {
+            if (view.IsWatching) return "The village sleeps";
+            if (!view.IsAlive) return "You're out. Only the others who are out can hear you";
+            int pick = view.YourPick;
+            switch (view.YourRole)
+            {
+                case MoonRole.Wolf:
+                    return view.quiet ? "No attack in the first night" : pick < 0 ? "Who do the wolves attack?" : "You attack " + nameOf(pick);
+                case MoonRole.Seer:
+                    return pick < 0 ? "Who do you want to know about?" : nameOf(pick) + (view.players[pick].found == "wolf" ? " is a wolf!" : " is not a wolf");
+                case MoonRole.Guard:
+                    return pick < 0 ? "Who do you protect?" : pick == view.you ? "You protect yourself" : "You protect " + nameOf(pick);
+                default: return "You sleep. Morning comes soon";
+            }
+        }
+
+        public static string TeamWins(string winner) => winner == "wolves" ? "The wolves win!" : "The village wins!";
+        public static string Votes(int votes) => votes == 1 ? "1 vote" : votes + " votes";
+        public static string Hunted(int wolves) => wolves == 1 ? "Attacked" : "Attacked by " + wolves;
+        public static string Clock(int seconds) => seconds / 60 + ":" + (seconds % 60).ToString("00");
+
+        public static string AboutButton(MoonLine line) => line switch
+        {
+            MoonLine.Suspect => "I suspect them",
+            MoonLine.Trust => "I trust them",
+            MoonLine.Wolf => "I checked: a wolf",
+            _ => "I checked: not a wolf"
+        };
+
+        /// <summary>For the bubble over a player.</summary>
+        public static string SaidShort(MoonLine line, string about) => line switch
+        {
+            MoonLine.Suspect => about + "?!",
+            MoonLine.Trust => "Trusts " + (about == "You" ? "you" : about),
+            MoonLine.Seer => "I'm the seer",
+            MoonLine.Wolf => about + ": wolf!",
+            MoonLine.Clear => about + ": no wolf",
+            _ => "Let's skip"
+        };
+
+        public static string SaidLong(MoonLine line, string about)
+        {
+            string them = about == "You" ? "you" : about;
+            return line switch
+            {
+                MoonLine.Suspect => "I suspect " + them,
+                MoonLine.Trust => "I trust " + them,
+                MoonLine.Seer => "I'm the seer",
+                MoonLine.Wolf => "I checked " + them + ": a wolf!",
+                MoonLine.Clear => "I checked " + them + ": not a wolf",
+                _ => "Let's skip the vote"
+            };
+        }
 
         public static string FuseName(FuseCard card) => card switch
         {
@@ -184,6 +303,7 @@ namespace BaseGame.UI
             BoardGame.BillionStreet => "2 to 4 players, 20 to 30 min",
             BoardGame.FiveInARow => "2 to 8 players, 5 to 15 min",
             BoardGame.ShortFuse => "2 to 6 players, 5 to 10 min",
+            BoardGame.FullMoon => "5 to 8 players, 5 to 10 min",
             _ => "2 to 8 players, 5 to 15 min"
         };
 
@@ -207,6 +327,8 @@ namespace BaseGame.UI
         public static string Notice(ChatNotice notice) => notice switch
         {
             ChatNotice.TooFast => "Slow down a little",
+            ChatNotice.Night => "The village sleeps. You can talk in the morning",
+            ChatNotice.NeedsPeople => "Full Moon needs at least 5 people. Alone in the room, you can practise with bots",
             ChatNotice.Shortened => "Your message was too long, so it was cut",
             _ => "Answer the age question to chat"
         };

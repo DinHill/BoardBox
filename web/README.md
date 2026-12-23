@@ -1,6 +1,7 @@
 # Board Box: website and room server
 
-One Cloudflare Worker serves the website and the game, and runs the rooms: who is here, chat, and setting up voice.
+One Cloudflare Worker serves the website and the game, and runs the rooms: who is here, chat, setting up voice, and the game Full
+Moon.
 Voice sound goes through Cloudflare Realtime, which forwards it between browsers.
 
 ```text
@@ -41,6 +42,8 @@ its address can use it, so delete it after testing.
 |---|---|
 | `src/room.ts` | One room: people, host, chat rules, kick and lock, voice setup |
 | `src/protocol.ts` | Every message and limit. The game's side is `Core/Online/RoomLink.cs` |
+| `src/moon.ts` | The rules of Full Moon, what each player may see, and its bots |
+| `src/village.ts` | One game of Full Moon: seats, timers, bots, and who hears whom |
 | `src/realtime.ts` | The calls to Cloudflare Realtime |
 | `src/budget.ts` | Estimates the month's voice data and stops new voice joins at 90% of the free 1,000 GB |
 | `src/auth.ts` | Checks Unity sign-in tokens |
@@ -48,15 +51,28 @@ its address can use it, so delete it after testing.
 | `public/room-client.js` | The browser's side: connection, chat and voice. The game and the test page share it |
 | `tools/local-realtime.mjs` | The stand-in for Cloudflare Realtime |
 
+## Full Moon
+
+The only game the server runs itself: in a browser, a host could read everyone's role. Each player is sent only what they may
+know, and at night chat, speaking rings and voice go from wolf to wolf only. The dead hear and talk to each other.
+
+The host starts it with 5 to 8 players, at least 5 of them people. A bot plays for somebody who left until they are back. While a
+game runs, its state (names, avatars, roles) is stored with the room so it survives a server restart; it is deleted when
+the game ends or everyone has left.
+
+Unity has the same rules in C# for practice against bots (`Assets/_Project/Scripts/Rules/FullMoon/`). `test/moon-cases.json` is run
+against both, so change the two together.
+
 ## Tests
 
-`npm test` runs the room rules, sign-in and filter, then real voice between Chrome tabs with Chrome's pretend microphone, and
+`npm test` runs the room rules, Full Moon, sign-in and filter, then real voice between Chrome tabs with Chrome's pretend microphone, and
 measures the sound that arrives. It needs Chrome installed. `npm run check` checks types.
 
 The stand-in is not Cloudflare: its limits, reconnects and strict networks still need a test with a real account, and on phones.
 
 ## Known limits
 
+- At nightfall in Full Moon it can take a moment (about 0.1 to 0.3 s) until voices are cut off.
 - iPhones ignore volume set by a web page, so there the per-player slider only does on and off.
 - Without a TURN key (`TURN_KEY_ID`, `TURN_KEY_SECRET`), voice fails on networks that block direct connections, such as some offices.
 - In guest mode, a kicked person can come back as a new guest. With sign-in they stay out for 10 minutes.

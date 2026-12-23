@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:bb="BaseGame.UI">
+    <ui:VisualElement name="table" class="screen table">
+        <ui:VisualElement name="area" class="table__area">
+            <ui:VisualElement name="village" class="table__part village">
+                <bb:VillageSky name="sky" class="village__sky" />
+                <ui:VisualElement class="village__head">
+                    <ui:Label name="title" class="village__title" />
+                    <ui:VisualElement name="your-role" class="village__role"><ui:VisualElement name="your-role-icon" class="icon village__role-icon" /><ui:Label name="your-role-name" class="village__role-name" /></ui:VisualElement>
+                    <ui:Label name="time" class="village__time" />
+                </ui:VisualElement>
+                <ui:Label name="line" class="village__line" />
+                <ui:VisualElement name="middle" class="village__middle" picking-mode="Ignore">
+                    <bb:RoleCardView name="card" />
+                    <ui:VisualElement name="log" class="village__log" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="buttons" class="village__buttons" picking-mode="Ignore">
+                    <ui:Button name="seer" text="I'm the seer" class="btn btn--secondary" />
+                    <ui:Button name="skip-talk" text="Let's skip" class="btn btn--secondary" />
+                    <ui:Button name="vote-now" text="Vote now" class="btn btn--primary" />
+                    <ui:Button name="skip" text="Skip" class="btn btn--primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="players" class="table__layer" picking-mode="Ignore" />
+            <ui:VisualElement name="effects" class="table__layer" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -172,6 +172,7 @@ namespace BaseGame.UI
             BoardGame.BillionStreet => "icon-buildings-fill",
             BoardGame.FiveInARow => "icon-hash-straight-fill",
             BoardGame.ShortFuse => "icon-bomb-fill",
+            BoardGame.FullMoon => "icon-moon-stars-fill",
             _ => "icon-cards-three-fill"
         };
 
@@ -181,6 +182,7 @@ namespace BaseGame.UI
             BoardGame.BillionStreet => "game-tile__art--blue",
             BoardGame.FiveInARow => "game-tile__art--teal",
             BoardGame.ShortFuse => "game-tile__art--orange",
+            BoardGame.FullMoon => "game-tile__art--purple",
             _ => "game-tile__art--red"
         };
 

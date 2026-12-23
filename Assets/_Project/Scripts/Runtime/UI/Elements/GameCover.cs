@@ -76,6 +76,10 @@ namespace BaseGame.UI
                     break;
                 case BoardGame.FiveInARow:
                     break;
+                case BoardGame.FullMoon:
+                    Add(new AvatarView { Avatar = "wolf", Seat = 0 }, new Vector2(-0.3f, 0.2f), Vector2.one * 0.44f, 0f, 0.02f);
+                    Add(new AvatarView { Avatar = "rabbit", Seat = 2 }, new Vector2(0.22f, 0.27f), Vector2.one * 0.34f, 0f, 0.02f);
+                    break;
                 case BoardGame.ShortFuse:
                     AddFuseCard(FuseCard.Peek, new Vector2(-0.52f, 0.1f), -17f);
                     AddFuseCard(FuseCard.WaterBucket, new Vector2(0.52f, 0.1f), 17f);
@@ -167,6 +171,7 @@ namespace BaseGame.UI
             switch (game)
             {
                 case BoardGame.LastCard: DrawRays(painter, box, UiPalette.Seat(0)); break;
+                case BoardGame.FullMoon: VillageSky.AtNight(painter, box); break;
                 case BoardGame.ShortFuse: DrawRays(painter, box, UiPalette.Seat(5)); break;
                 case BoardGame.HomeStretch: DrawField(painter, box); break;
                 case BoardGame.FiveInARow: DrawPaper(painter, box); break;

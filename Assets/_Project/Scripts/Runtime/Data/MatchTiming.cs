@@ -62,6 +62,22 @@ namespace BaseGame.Data
         [Tooltip("Giving a card, or hiding a Firecracker.")]
         [SerializeField, Min(1f)] private float fuseChoice = 12f;
 
+        [Header("Full Moon practice (web/src/village.ts has the times of real games)")]
+        [Tooltip("Looking at your role.")]
+        [SerializeField, Min(1f)] private float moonRoles = 8f;
+        [SerializeField, Min(1f)] private float moonNight = 30f;
+        [Tooltip("A night in which you have nothing to do.")]
+        [SerializeField, Min(1f)] private float moonShortNight = 7f;
+        [Tooltip("The rest of the night after you did your part.")]
+        [SerializeField, Min(1f)] private float moonAfterPick = 4f;
+        [SerializeField, Min(1f)] private float moonVote = 30f;
+        [Tooltip("The morning, and the result of a vote.")]
+        [SerializeField, Min(1f)] private float moonNews = 6f;
+        [Tooltip("The rest of a talk or vote after everyone is done.")]
+        [SerializeField, Min(0.1f)] private float moonAllIn = 1.5f;
+        [SerializeField, Min(0.1f)] private float moonBotShortest = 1.5f;
+        [SerializeField, Min(0.1f)] private float moonBotLongest = 6f;
+
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
         public float CardTurn => cardTurn;
@@ -85,6 +101,16 @@ namespace BaseGame.Data
         public float FuseTurn => fuseTurn;
         public float FuseWindow => fuseWindow;
         public float FuseChoice => fuseChoice;
+
+        public float MoonRoles => moonRoles;
+        public float MoonNight => moonNight;
+        public float MoonShortNight => moonShortNight;
+        public float MoonAfterPick => moonAfterPick;
+        public float MoonVote => moonVote;
+        public float MoonNews => moonNews;
+        public float MoonAllIn => moonAllIn;
+        public float MoonBotShortest => moonBotShortest;
+        public float MoonBotLongest => moonBotLongest;
 
         /// <summary>What to multiply a Normal time by. 0 means no timer.</summary>
         public float Factor(TurnSpeed speed) => speed switch

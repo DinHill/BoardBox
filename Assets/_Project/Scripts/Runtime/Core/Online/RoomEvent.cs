@@ -1,4 +1,5 @@
 using System;
+using BaseGame.Rules.FullMoon;
 
 namespace BaseGame.Core.Online
 {
@@ -23,6 +24,11 @@ namespace BaseGame.Core.Online
         public int phrase = -1;
         public bool hidden;
         public string code;
+        public string group;
+        public MoonView moon;
+        public int seat;
+        public string line;
+        public int about = -1;
 
         // Added on this side: the connection, voice, microphone and sound.
         public string state;
@@ -46,5 +52,10 @@ namespace BaseGame.Core.Online
         public string text;
         public int phrase;
         public bool on;
+        public int bots;
+        public int talk;
+        public int target;
+        public string line;
+        public int about;
     }
 }

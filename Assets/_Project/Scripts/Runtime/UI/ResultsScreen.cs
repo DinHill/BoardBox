@@ -73,13 +73,14 @@ namespace BaseGame.UI
         public override void OnHide() => confetti.Stop();
 
         /// <summary>Fills the list, first place at the top.</summary>
-        public void Fill(List<ResultLine> lines)
+        /// <param name="title">For a game that a team wins. Null to name the winner.</param>
+        public void Fill(List<ResultLine> lines, string title = null)
         {
             lines.Sort((a, b) => a.Place != b.Place ? a.Place.CompareTo(b.Place) : a.Player.Seat.CompareTo(b.Player.Seat));
             bool isTie = lines.Count > 1 && lines[1].Place == 1;
-            winner.text = isTie ? UiText.Tie : UiText.Wins(lines[0].Player.Name, lines[0].Player.IsYou);
-            // Nobody wears the crown in a tie.
-            hero.style.display = isTie ? DisplayStyle.None : DisplayStyle.Flex;
+            winner.text = title ?? (isTie ? UiText.Tie : UiText.Wins(lines[0].Player.Name, lines[0].Player.IsYou));
+            // Nobody wears the crown in a tie or in a team.
+            hero.style.display = isTie || title != null ? DisplayStyle.None : DisplayStyle.Flex;
             heroAvatar.Avatar = lines[0].Player.Avatar;
             heroAvatar.Seat = lines[0].Colour;
             places.Clear();

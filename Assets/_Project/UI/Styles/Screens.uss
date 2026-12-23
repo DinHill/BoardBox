@@ -165,6 +165,7 @@
 .game-tile__art--blue { background-color: var(--blue); }
 .game-tile__art--teal { background-color: #1FA5A5; }
 .game-tile__art--orange { background-color: #F08A24; }
+.game-tile__art--purple { background-color: #9A63E0; }
 .room__game-art > .icon { width: 48px; height: 48px; -unity-background-image-tint-color: var(--cream); }
 .room__change { margin: 0 0 0 8px; padding: 0 14px; }
 .app .room__waiting { flex-shrink: 0; margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
@@ -359,6 +360,44 @@
 .fuse-hide { align-items: center; }
 .fuse-hide .btn { min-width: 110px; margin: 0 4px; }
 .fuse-hide > .slider { width: 100%; margin: 12px 0 0 0; }
+
+/* ---- Full Moon ---- */
+.village { padding: 16px 20px; border-radius: 22px; }
+.village__sky { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.village__head { flex-direction: row; align-items: center; flex-shrink: 0; }
+.village__title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; -unity-font-definition: var(--title-font); font-size: 36px; color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.village__role { flex-direction: row; align-items: center; height: 40px; padding: 0 14px 0 10px; border-radius: 20px; background-color: var(--cream); }
+.village__role-icon { width: 24px; height: 24px; -unity-background-image-tint-color: var(--ink); }
+.village__role-name { margin: 0 0 0 6px; padding: 0; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--ink); }
+.village__time { width: 84px; height: 40px; margin: 0 0 0 10px; padding: 0; border-radius: 20px; background-color: var(--plate); -unity-font-definition: var(--heavy-font); font-size: 22px; color: var(--cream); -unity-text-align: middle-center; }
+.village__time--hurry { background-color: var(--danger); }
+.village__line { margin: 8px 0 0 0; padding: 0; flex-shrink: 0; -unity-font-definition: var(--bold-font); font-size: 26px; color: var(--cream); white-space: normal; -unity-text-align: middle-center; }
+.village__middle { flex-direction: row; flex-grow: 1; flex-basis: 0; min-height: 0; margin: 8px 0; align-items: center; justify-content: center; overflow: hidden; }
+.village__log { align-self: stretch; flex-grow: 1; flex-basis: 0; justify-content: flex-end; }
+.village__log--votes { justify-content: center; }
+.upright .village__middle { flex-direction: column; }
+.village__said { margin: 2px 0; padding: 0; -unity-font-definition: var(--bold-font); font-size: 21px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.village__buttons { flex-direction: row; justify-content: center; flex-shrink: 0; }
+.village__buttons > .btn { flex-grow: 1; flex-basis: 0; max-width: 240px; margin: 0 5px; padding: 0 8px; }
+.phone .village { padding: 8px 10px; border-radius: 18px; }
+.phone .village__title { font-size: 26px; }
+.phone .village__role, .phone .village__time { height: 30px; border-radius: 15px; }
+.phone .village__role-icon { width: 18px; height: 18px; }
+.phone .village__role-name { font-size: 16px; }
+.phone .village__time { width: 60px; font-size: 18px; }
+.phone .village__line { margin-top: 4px; font-size: 18px; }
+.phone .village__middle { margin: 4px 0; }
+.phone .village__said { margin: 0; font-size: 16px; }
+.phone .village__buttons > .btn { margin: 0 3px; padding: 0 4px; font-size: 18px; }
+.phone.upright .village__line { font-size: 21px; }
+.phone.upright .village__said { margin: 3px 0; font-size: 19px; }
+.plate--villager .plate__cards { display: none; }
+.plate--picked > .plate__words, .plate--tap.plate--picked:hover > .plate__words { background-color: var(--gold); border-color: var(--cream); }
+.plate--picked .plate__name { color: var(--ink); }
+.village-about { flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 620px; }
+.village-about > .btn { width: 280px; margin: 5px; }
+.phone .village-about > .btn { width: 210px; font-size: 18px; padding: 0 6px; }
+.phone.upright .village-about > .btn { width: 280px; }
 
 /* ---- Board games: BoardLayout.cs sets every place and size ---- */
 .race-board__ghost { position: absolute; left: 0; top: 0; border-width: 3px; border-radius: 100px; background-color: rgba(255, 185, 56, 0.45); }

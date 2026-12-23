@@ -232,7 +232,8 @@ namespace BaseGame.UI
                 EnableInClassList("chat-line--system", system);
                 EnableInClassList("chat-line--mine", mine);
                 avatar.style.display = system || mine ? DisplayStyle.None : DisplayStyle.Flex;
-                sender.style.display = system || mine ? DisplayStyle.None : DisplayStyle.Flex;
+                string group = UiText.GroupOf(message.Group);
+                sender.style.display = system || (mine && group.Length == 0) ? DisplayStyle.None : DisplayStyle.Flex;
                 EnableInClassList("chat-line--hidden", message.Kind == RoomMessageKind.Hidden);
                 text.text = UiText.LineOf(message);
                 if (shownEmote != null) picture.RemoveFromClassList("emote-" + shownEmote);
@@ -241,7 +242,7 @@ namespace BaseGame.UI
                 SidePanel.Show(picture, shownEmote != null);
                 SidePanel.Show(text, shownEmote == null);
                 if (from == null) return;
-                sender.text = from.Name;
+                sender.text = (mine ? "You" : from.Name) + group;
                 avatar.Avatar = from.Avatar;
                 avatar.Seat = from.Seat;
             }

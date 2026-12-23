@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
+using BaseGame.Rules.FullMoon;
 
 namespace BaseGame.Core
 {
     /// <summary>What a line in the chat panel is.</summary>
     public enum RoomMessageKind { Text, Quick, Hidden, System }
 
+    /// <summary>Who a chat line was for: everyone, or in Full Moon only the wolves or the players who are out.</summary>
+    public enum ChatGroup { Everyone, Wolves, Ghosts }
+
     /// <summary>One line in the room's chat.</summary>
     public readonly struct RoomMessage
     {
-        public RoomMessage(string senderId, string text, RoomMessageKind kind, int quick = -1)
+        public RoomMessage(string senderId, string text, RoomMessageKind kind, int quick = -1, ChatGroup group = ChatGroup.Everyone)
         {
+            Group = group;
             SenderId = senderId;
             Text = text;
             Kind = kind;
@@ -26,6 +31,9 @@ namespace BaseGame.Core
 
         /// <summary>The quick chat number: a phrase first, then the emotes. -1 for other lines.</summary>
         public int Quick { get; }
+
+        /// <summary>Who could read it.</summary>
+        public ChatGroup Group { get; }
     }
 
     /// <summary>A real person in the room, as the room server describes them.</summary>
@@ -47,7 +55,7 @@ namespace BaseGame.Core
     public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, Error }
 
     /// <summary>A line you sent was held back or changed.</summary>
-    public enum ChatNotice { TooFast, Shortened, NeedsAge }
+    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople }
 
     /// <summary>
     /// The game's one connection to the room server: who is here, chat, and who is speaking.
@@ -86,6 +94,19 @@ namespace BaseGame.Core
 
         /// <summary>Host only.</summary>
         void Kick(string playerId);
+
+        /// <summary>A game of Full Moon as you may see it, after every change.</summary>
+        event Action<MoonView> OnMoon;
+
+        /// <summary>A living player used one of Full Moon's talk buttons.</summary>
+        event Action<MoonSaid> OnMoonSaid;
+
+        /// <summary>Host only: starts Full Moon for everyone in the room.</summary>
+        /// <param name="bots">How many empty seats bots may fill.</param>
+        void StartMoon(int bots, int talkSeconds);
+        void PickInMoon(int target);
+        void WantMoonVote();
+        void SayInMoon(MoonLine line, int about);
 
         /// <summary>Handles what arrived since the last frame.</summary>
         void Tick(float deltaTime);

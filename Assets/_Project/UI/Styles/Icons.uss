@@ -61,3 +61,8 @@
 .icon-ice-cream-fill { background-image: url("../Icons/icon-ice-cream-fill.png"); }
 .icon-pizza-fill { background-image: url("../Icons/icon-pizza-fill.png"); }
 .icon-hamburger-fill { background-image: url("../Icons/icon-hamburger-fill.png"); }
+.icon-moon-stars-fill { background-image: url("../Icons/icon-moon-stars-fill.png"); }
+.icon-shield-fill { background-image: url("../Icons/icon-shield-fill.png"); }
+.icon-paw-print-fill { background-image: url("../Icons/icon-paw-print-fill.png"); }
+.icon-user-fill { background-image: url("../Icons/icon-user-fill.png"); }
+.icon-ghost-fill { background-image: url("../Icons/icon-ghost-fill.png"); }

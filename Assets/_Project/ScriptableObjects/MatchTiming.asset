@@ -35,3 +35,12 @@ MonoBehaviour:
   fuseTurn: 20
   fuseWindow: 3
   fuseChoice: 12
+  moonRoles: 8
+  moonNight: 30
+  moonShortNight: 7
+  moonAfterPick: 4
+  moonVote: 30
+  moonNews: 6
+  moonAllIn: 1.5
+  moonBotShortest: 1.5
+  moonBotLongest: 6

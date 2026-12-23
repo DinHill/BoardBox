@@ -2,8 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import { playerFromToken } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { clean } from "./filter.ts";
+import { MOON_PLAYERS } from "./moon.ts";
 import { CLOSE, LIMITS, QUICK_LINES, type ClientMessage, type Person, type ServerMessage } from "./protocol.ts";
 import { Realtime } from "./realtime.ts";
+import { Village, type VillageData } from "./village.ts";
 
 /** About what one voice costs per listener: 32 kbps Opus plus packet overhead. */
 const VOICE_BYTES_PER_MS = 50_000 / 8 / 1000;
@@ -35,8 +37,9 @@ interface Member {
 }
 
 /**
- * One game room: who is here, chat, and setting up voice. It stores no messages and no names; only the lock and
- * the kick list are written down, and they are wiped when the room empties.
+ * One game room: who is here, chat, setting up voice, and running Full Moon. It stores no messages; only the lock,
+ * the kick list and a running game (with its players' names) are written down. The game goes when it ends, and
+ * everything is wiped when the room empties.
  */
 export class RoomServer extends DurableObject<Env> {
   private readonly realtime: Realtime;
@@ -47,6 +50,10 @@ export class RoomServer extends DurableObject<Env> {
   private readonly queues = new Map<string, Promise<void>>();
   private readonly answers = new Map<string, { attempt: number; resolve: (sdp: string | null) => void }>();
   private readonly rates = new WeakMap<WebSocket, { at: number; count: number }>();
+  /** The game of Full Moon that is running. */
+  private village: Village | null = null;
+  /** What each player was shown last, so a message never goes out just because someone else did something. */
+  private readonly shown = new WeakMap<WebSocket, string>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -57,6 +64,10 @@ export class RoomServer extends DurableObject<Env> {
       const member = socket.deserializeAttachment() as Member | null;
       if (member) this.members.set(socket, member);
     }
+    ctx.blockConcurrencyWhile(async () => {
+      const game = await ctx.storage.get<VillageData>("moon");
+      if (game) this.village = new Village(game, this.moonSpeed);
+    });
   }
 
   async fetch(): Promise<Response> {
@@ -100,16 +111,18 @@ export class RoomServer extends DurableObject<Env> {
       // A guest proves who they were with the secret this room gave them.
       const known = typeof hello.id === "string" ? this.find(hello.id) : undefined;
       if (known && known.secret === hello.secret) back = known;
-      id = back?.id ?? crypto.randomUUID();
+      // Gone for longer than a short drop, but still with a seat in the running game.
+      const seat = this.village?.data.seats.find((s) => !s.bot && s.id === hello.id && s.secret === hello.secret);
+      id = back?.id ?? seat?.id ?? crypto.randomUUID();
       if (!back && typeof hello.id === "string" && (await this.isKicked(hello.id))) return socket.close(CLOSE.kicked, "Kicked");
     }
     if (!id) return socket.close(CLOSE.signIn, "Sign in first");
 
     // Left over from people who are all gone.
-    if (this.everyone().length === 0) await this.ctx.storage.deleteAll();
+    if (this.everyone().length === 0 && !this.village) await this.ctx.storage.deleteAll();
     if (await this.isKicked(id)) return socket.close(CLOSE.kicked, "Kicked");
     const locked = (await this.ctx.storage.get<boolean>("locked")) ?? false;
-    if (locked && !back) return socket.close(CLOSE.locked, "Locked");
+    if (locked && !back && !this.village?.data.seats.some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
     // The waits above let other messages in: look again before letting this one take a place.
     if (this.members.has(socket) || socket.readyState !== WebSocket.OPEN) return;
     back = this.find(id);
@@ -128,7 +141,7 @@ export class RoomServer extends DurableObject<Env> {
 
     const member: Member = {
       id,
-      secret: back?.secret ?? crypto.randomUUID(),
+      secret: back?.secret ?? this.village?.data.seats.find((s) => s.id === id)?.secret ?? crypto.randomUUID(),
       name: tidyName(hello.name),
       avatar: /^[a-z]{1,20}$/.test(hello.avatar) ? hello.avatar : "fox",
       grownUp: hello.grownUp === true,
@@ -147,6 +160,9 @@ export class RoomServer extends DurableObject<Env> {
       voice: this.realtime.isSetUp,
     });
     this.tellOthers(socket, { t: "person", person: this.person(member), joined: !wasShown });
+    if (!this.village) return;
+    this.village.setAway(id, false);
+    await this.showMoon();
   }
 
   private drop(socket: WebSocket): void {
@@ -166,6 +182,11 @@ export class RoomServer extends DurableObject<Env> {
     this.tellAll({ t: "left", id, kicked });
     const host = this.everyone().find((m) => m.id === this.hostId());
     if (host && host.id !== hostBefore) this.tellAll({ t: "person", person: this.person(host), joined: false });
+    if (this.village) {
+      this.village.setAway(id, true);
+      if (this.village.isEmpty) this.village = null;
+      this.ctx.waitUntil(this.showMoon());
+    }
     if (this.everyone().length === 0) this.ctx.waitUntil(this.ctx.storage.deleteAll());
   }
 
@@ -190,7 +211,7 @@ export class RoomServer extends DurableObject<Env> {
       case "quick":
         if (!Number.isInteger(message.phrase) || message.phrase < 0 || message.phrase >= QUICK_LINES) return;
         if (this.isTooFast(socket, member)) return;
-        return this.tellAll({ t: "chat", from: member.id, text: "", phrase: message.phrase, hidden: false });
+        return this.tellListeners(socket, member, () => ({ text: "", phrase: message.phrase, hidden: false }));
       case "kick":
         return this.kick(member, message.id);
       case "lock":
@@ -198,13 +219,32 @@ export class RoomServer extends DurableObject<Env> {
         await this.ctx.storage.put("locked", message.on === true);
         return this.tellAll({ t: "locked", on: message.on === true });
       case "speaking":
-        if (member.voice?.ready && !member.voice.muted) this.tellAll({ t: "speaking", id: member.id, on: message.on === true });
+        if (!member.voice?.ready || member.voice.muted) return;
+        // Someone who may not hear a voice may not see that it speaks either.
+        for (const [other, listener] of this.members) {
+          if (this.canHear(member, listener)) this.send(other, { t: "speaking", id: member.id, on: message.on === true });
+        }
         return;
       case "mute":
         if (!member.voice) return;
         member.voice.muted = message.on === true;
         this.save(socket, member);
         return this.tellAll({ t: "person", person: this.person(member), joined: false });
+      case "moon-start":
+        return this.startMoon(socket, member, message);
+      case "moon-pick":
+        if (this.village?.pick(member.id, message.target, Date.now())) await this.showMoon();
+        return;
+      case "moon-ready":
+        if (this.village?.ready(member.id, Date.now())) await this.showMoon();
+        return;
+      case "moon-say": {
+        if (!this.village || this.isTooFast(socket, member)) return;
+        const said = this.village.say(member.id, message.line, message.about);
+        if (!said) return;
+        this.tellAll({ t: "moon-said", ...said });
+        return this.keepMoon();
+      }
       default:
         return this.handleVoice(socket, member, message);
     }
@@ -221,9 +261,73 @@ export class RoomServer extends DurableObject<Env> {
     const letters = [...line];
     if (letters.length > LIMITS.chatLength) this.send(socket, { t: "notice", code: "cut" });
     const shown = clean(letters.slice(0, LIMITS.chatLength).join(""));
+    this.tellListeners(socket, member, (reader) => ({ text: reader.grownUp ? shown : "", phrase: -1, hidden: !reader.grownUp }));
+  }
+
+  /** Sends a chat line to everyone who may read this person now. */
+  private tellListeners(socket: WebSocket, from: Member, line: (reader: Member) => { text: string; phrase: number; hidden: boolean }): void {
+    const group = this.village?.groupOf(from.id) ?? "all";
+    if (group === "none") return this.send(socket, { t: "notice", code: "night" });
     for (const [other, reader] of this.members) {
-      this.send(other, { t: "chat", from: member.id, text: reader.grownUp ? shown : "", phrase: -1, hidden: !reader.grownUp });
+      if (this.canHear(from, reader)) this.send(other, { t: "chat", from: from.id, ...line(reader), group: group === "all" ? "" : group });
     }
+  }
+
+  private canHear(speaker: Member, listener: Member): boolean {
+    return this.village?.canHear(speaker.id, listener.id) ?? true;
+  }
+
+  // ---- Full Moon ----
+
+  private get moonSpeed(): number {
+    return Math.max(1, Number(this.env.MOON_SPEED) || 1);
+  }
+
+  private async startMoon(socket: WebSocket, member: Member, message: Extract<ClientMessage, { t: "moon-start" }>): Promise<void> {
+    if (member.id !== this.hostId() || this.village) return;
+    const people = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt).slice(0, MOON_PLAYERS.max);
+    this.village = Village.begin(people.map(({ id, secret, name, avatar }) => ({ id, secret, name, avatar })), message.bots, message.talk, this.moonSpeed, Date.now());
+    if (!this.village) return this.send(socket, { t: "notice", code: "moon-people" });
+    await this.showMoon();
+  }
+
+  /** The game's timer. */
+  async alarm(): Promise<void> {
+    if (!this.village) return;
+    // Nobody is left, not even in a short drop: the game would go round for ever.
+    if (this.everyone().length === 0) {
+      this.village = null;
+      return this.keepMoon();
+    }
+    for (const said of this.village.tick(Date.now())) this.tellAll({ t: "moon-said", ...said });
+    await this.showMoon();
+  }
+
+  /** After any change: shows everyone what they may see, brings voice in line, and sets the next timer. */
+  private async showMoon(): Promise<void> {
+    const village = this.village;
+    if (village) {
+      const now = Date.now();
+      for (const [socket, member] of this.members) {
+        const moon = village.viewFor(member.id, now);
+        const key = JSON.stringify({ ...moon, left: Math.round((now + moon.left) / 1000) });
+        if (this.shown.get(socket) === key) continue;
+        this.shown.set(socket, key);
+        this.send(socket, { t: "moon", moon });
+      }
+      if (village.isOver) this.village = null;
+    }
+    this.connectVoices();
+    await this.keepMoon();
+  }
+
+  private async keepMoon(): Promise<void> {
+    if (!this.village) {
+      await this.ctx.storage.delete("moon");
+      return this.ctx.storage.deleteAlarm();
+    }
+    await this.ctx.storage.put("moon", this.village.data);
+    await this.ctx.storage.setAlarm(this.village.wakeAt);
   }
 
   private isTooFast(socket: WebSocket, member: Member): boolean {
@@ -325,7 +429,7 @@ export class RoomServer extends DurableObject<Env> {
     if (!voice?.ready || this.members.get(socket) !== member) return;
     const talking = new Map<string, string>();
     for (const other of this.members.values()) {
-      if (other.id !== member.id && other.voice?.ready) talking.set(other.id, other.voice.session);
+      if (other.id !== member.id && other.voice?.ready && this.canHear(other, member)) talking.set(other.id, other.voice.session);
     }
 
     try {

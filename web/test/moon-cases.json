@@ -1,0 +1,100 @@
+{
+  "about": "Rules cases for Full Moon. web/test/moon.test.mjs and Unity's FullMoonRulesTests both run them. A step: 'next' ends the phase, using 'random' as the random picks; otherwise 'seat' picks 'target' (-2 is Skip) and 'ok' says whether that is allowed. The other fields are checked after the step when 'check' is true.",
+  "cases": [
+    { "name": "wolf attack, seer check and vote", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true, "check": true, "phase": "night", "alive": "11111", "out": -1, "winner": "" },
+      { "seat": 0, "target": 0, "ok": false },
+      { "seat": 0, "target": 3, "ok": true },
+      { "seat": 1, "target": 1, "ok": false },
+      { "seat": 1, "target": 0, "ok": true },
+      { "seat": 1, "target": 4, "ok": false },
+      { "seat": 2, "target": 2, "ok": true },
+      { "seat": 3, "target": 0, "ok": false },
+      { "next": true, "check": true, "phase": "morning", "alive": "11101", "out": 3, "winner": "" },
+      { "next": true, "check": true, "phase": "talk", "alive": "11101", "out": 3, "winner": "" },
+      { "seat": 0, "target": 1, "ok": false },
+      { "next": true, "check": true, "phase": "vote", "alive": "11101", "out": 3, "winner": "" },
+      { "seat": 3, "target": 0, "ok": false },
+      { "seat": 0, "target": 0, "ok": false },
+      { "seat": 0, "target": 3, "ok": false },
+      { "seat": 0, "target": 1, "ok": true },
+      { "seat": 1, "target": 0, "ok": true },
+      { "seat": 2, "target": -2, "ok": true },
+      { "seat": 2, "target": 0, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "01101", "out": 0, "winner": "village" },
+      { "next": true, "check": true, "phase": "over", "alive": "01101", "out": 0, "winner": "village" }
+    ] },
+    { "name": "guard saves, and not the same player twice", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true },
+      { "seat": 0, "target": 1, "ok": true },
+      { "seat": 2, "target": 1, "ok": true },
+      { "next": true, "check": true, "phase": "morning", "alive": "11111", "out": -1, "winner": "" },
+      { "next": true }, { "next": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11111", "out": -1, "winner": "" },
+      { "next": true, "check": true, "phase": "night", "alive": "11111", "out": -1, "winner": "" },
+      { "seat": 2, "target": 1, "ok": false },
+      { "seat": 2, "target": 2, "ok": true },
+      { "seat": 0, "target": 1, "ok": true },
+      { "next": true, "check": true, "phase": "morning", "alive": "10111", "out": 1, "winner": "" },
+      { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 2, "target": 2, "ok": false },
+      { "seat": 2, "target": 0, "ok": true }
+    ] },
+    { "name": "a night without a guard's choice frees everyone", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true }, { "seat": 2, "target": 4, "ok": true },
+      { "next": true }, { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 2, "target": 4, "ok": false },
+      { "next": true }, { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 2, "target": 4, "ok": true }
+    ] },
+    { "name": "a tie sends nobody away", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 0, "target": 1, "ok": true }, { "seat": 1, "target": 0, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11111", "out": -1, "winner": "" }
+    ] },
+    { "name": "Skip with as many votes sends nobody away", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 1, "target": 0, "ok": true }, { "seat": 2, "target": 0, "ok": true },
+      { "seat": 3, "target": -2, "ok": true }, { "seat": 4, "target": -2, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11111", "out": -1, "winner": "" }
+    ] },
+    { "name": "one vote more than Skip is enough", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 1, "target": 4, "ok": true }, { "seat": 2, "target": 4, "ok": true }, { "seat": 3, "target": -2, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11110", "out": 4, "winner": "" }
+    ] },
+    { "name": "the first night is quiet with 6", "roles": ["wolf", "wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true },
+      { "seat": 0, "target": 4, "ok": false },
+      { "seat": 2, "target": 0, "ok": true },
+      { "next": true, "check": true, "phase": "morning", "alive": "111111", "out": -1, "winner": "" },
+      { "next": true }, { "next": true }, { "next": true }, { "next": true },
+      { "seat": 0, "target": 1, "ok": false },
+      { "seat": 0, "target": 4, "ok": true },
+      { "seat": 2, "target": 0, "ok": false },
+      { "seat": 2, "target": 1, "ok": true }
+    ] },
+    { "name": "wolves who disagree: one pick at random, and wolves win when they are as many", "roles": ["wolf", "wolf", "seer", "guard", "villager", "villager", "villager", "villager"], "steps": [
+      { "next": true },
+      { "seat": 0, "target": 4, "ok": true }, { "seat": 1, "target": 5, "ok": true },
+      { "next": true, "random": [1], "check": true, "phase": "morning", "alive": "11111011", "out": 5, "winner": "" },
+      { "next": true }, { "next": true }, { "seat": 0, "target": 6, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11111001", "out": 6, "winner": "" },
+      { "next": true },
+      { "seat": 0, "target": 4, "ok": true }, { "seat": 0, "target": 7, "ok": true }, { "seat": 1, "target": 7, "ok": true },
+      { "next": true, "check": true, "phase": "morning", "alive": "11111000", "out": 7, "winner": "" },
+      { "next": true }, { "next": true }, { "seat": 1, "target": 4, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11110000", "out": 4, "winner": "wolves" },
+      { "next": true, "check": true, "phase": "over", "alive": "11110000", "out": 4, "winner": "wolves" },
+      { "next": true, "check": true, "phase": "over", "alive": "11110000", "out": 4, "winner": "wolves" }
+    ] },
+    { "name": "wolves can win in the night", "roles": ["wolf", "seer", "guard", "villager", "villager"], "steps": [
+      { "next": true }, { "seat": 0, "target": 3, "ok": true },
+      { "next": true }, { "next": true }, { "next": true }, { "seat": 0, "target": 4, "ok": true },
+      { "next": true, "check": true, "phase": "verdict", "alive": "11100", "out": 4, "winner": "" },
+      { "next": true }, { "seat": 0, "target": 1, "ok": true }, { "seat": 2, "target": 2, "ok": true },
+      { "next": true, "check": true, "phase": "morning", "alive": "10100", "out": 1, "winner": "wolves" },
+      { "next": true, "check": true, "phase": "over", "alive": "10100", "out": 1, "winner": "wolves" }
+    ] }
+  ]
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BaseGame.Core;
+using BaseGame.Rules.FullMoon;
 
 namespace BaseGame.Gameplay.Draft
 {
@@ -26,6 +27,8 @@ namespace BaseGame.Gameplay.Draft
         public event Action OnPeopleChanged;
         public event Action<ChatNotice> OnNotice;
         public event Action<RoomEnd> OnEnded;
+        public event Action<MoonView> OnMoon;
+        public event Action<MoonSaid> OnMoonSaid;
         public event Action<VoiceProblem> OnProblem;
 #pragma warning restore CS0067
 
@@ -61,6 +64,12 @@ namespace BaseGame.Gameplay.Draft
         public void SendQuick(int quick) => Echo(new RoomMessage(YourId, string.Empty, RoomMessageKind.Quick, quick));
         public void SetLocked(bool locked) => room.SetLocked(locked);
         public void Kick(string playerId) => room.Remove(room.ById(playerId));
+
+        // Full Moon with other people needs the room server. Alone, the screen runs a practice game itself.
+        public void StartMoon(int bots, int talkSeconds) { }
+        public void PickInMoon(int target) { }
+        public void WantMoonVote() { }
+        public void SayInMoon(MoonLine line, int about) { }
 
         public void Join(bool muted) => SetVoice(VoiceState.On, muted);
         public void Leave() => SetVoice(VoiceState.Off, false);

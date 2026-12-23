@@ -4,7 +4,9 @@ using BaseGame.Bootstrap;
 using BaseGame.Core;
 using BaseGame.Core.Online;
 using BaseGame.Data;
+using BaseGame.Gameplay;
 using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.FullMoon;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -54,6 +56,7 @@ namespace BaseGame.UI
         [SerializeField] private VisualTreeAsset billionStreet;
         [SerializeField] private VisualTreeAsset fiveInARow;
         [SerializeField] private VisualTreeAsset shortFuse;
+        [SerializeField] private VisualTreeAsset fullMoon;
         [SerializeField] private VisualTreeAsset results;
         [SerializeField] private VisualTreeAsset sidePanel;
         [SerializeField] private VisualTreeAsset settings;
@@ -73,6 +76,8 @@ namespace BaseGame.UI
         private NameScreen nameScreen;
         private RoomScreen roomScreen;
         private ResultsScreen resultsScreen;
+        private FullMoonScreen moonScreen;
+        private ServerVillage onlineVillage;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
         private IRoomLink link;
@@ -295,6 +300,13 @@ namespace BaseGame.UI
             }
             if (pretend == null && HasFriends())
             {
+                // The one game the room server runs itself, so it can already be played together.
+                if (Room.Game == BoardGame.FullMoon)
+                {
+                    if (Room.You.IsHost) link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
+                    else Toast(UiText.OnlyHost);
+                    return;
+                }
                 Toast(UiText.PlayTogetherLater);
                 return;
             }
@@ -304,15 +316,17 @@ namespace BaseGame.UI
                 BoardGame.BillionStreet => ScreenId.BillionStreet,
                 BoardGame.FiveInARow => ScreenId.FiveInARow,
                 BoardGame.ShortFuse => ScreenId.ShortFuse,
+                BoardGame.FullMoon => ScreenId.FullMoon,
                 _ => ScreenId.LastCard
             };
             Show(table);
             ((GameScreen)screens[table]).Begin(Room, (ulong)DateTime.UtcNow.Ticks);
         }
 
-        public void ShowResults(List<ResultLine> lines)
+        /// <param name="title">For a game that a team wins. Null to name the winner.</param>
+        public void ShowResults(List<ResultLine> lines, string title = null)
         {
-            resultsScreen.Fill(lines);
+            resultsScreen.Fill(lines, title);
             Show(ScreenId.Results);
         }
 
@@ -442,7 +456,7 @@ namespace BaseGame.UI
         {
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || shortFuse == null || results == null || sidePanel == null || settings == null
+                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || shortFuse == null || fullMoon == null || results == null || sidePanel == null || settings == null
                 || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null || fiveInARowRules == null || shortFuseRules == null)
             {
                 Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
@@ -480,6 +494,7 @@ namespace BaseGame.UI
             screens[ScreenId.BillionStreet] = new BillionStreetScreen(this, Place(billionStreet, holder));
             screens[ScreenId.FiveInARow] = new FiveInARowScreen(this, Place(fiveInARow, holder));
             screens[ScreenId.ShortFuse] = new ShortFuseScreen(this, Place(shortFuse, holder));
+            screens[ScreenId.FullMoon] = moonScreen = new FullMoonScreen(this, Place(fullMoon, holder));
             screens[ScreenId.Results] = resultsScreen = new ResultsScreen(this, Place(results, holder));
             var tables = new List<VisualElement>();
             foreach (UiScreen screen in screens.Values)
@@ -512,6 +527,8 @@ namespace BaseGame.UI
             link.OnPeopleChanged += SyncPeople;
             link.OnNotice += notice => Toast(UiText.Notice(notice));
             link.OnEnded += EndRoom;
+            link.OnMoon += ShowMoon;
+            link.OnMoonSaid += said => onlineVillage?.Hear(said);
             Voice.OnChanged += RefreshVoice;
             Voice.OnProblem += problem => Toast(UiText.Problem(problem));
             ClearUnread();
@@ -575,6 +592,27 @@ namespace BaseGame.UI
         {
             Show(ScreenId.Home);
             Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
+        }
+
+        // The room server started a game of Full Moon, or something in it changed.
+        private void ShowMoon(MoonView view)
+        {
+            if (!current.HasTopBar) return;
+            if (onlineVillage != null && Current == ScreenId.FullMoon)
+            {
+                onlineVillage.Take(view);
+            }
+            else
+            {
+                // Somebody leaving after the end changes the view once more. That starts nothing.
+                if (view.Phase == MoonPhase.Over) return;
+                Dialog.Hide();
+                onlineVillage = new ServerVillage(link, view);
+                Room.SetGame(BoardGame.FullMoon);
+                Show(ScreenId.FullMoon);
+                moonScreen.Follow(onlineVillage);
+            }
+            if (view.Phase == MoonPhase.Over) onlineVillage = null;
         }
 
         private bool HasFriends()

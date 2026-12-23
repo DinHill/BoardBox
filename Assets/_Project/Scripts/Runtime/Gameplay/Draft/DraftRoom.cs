@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using BaseGame.Core;
 using BaseGame.Data;
+using BaseGame.Rules.FullMoon;
 
 namespace BaseGame.Gameplay.Draft
 {
     /// <summary>The games of Board Box.</summary>
-    public enum BoardGame { LastCard, HomeStretch, BillionStreet, FiveInARow, ShortFuse }
+    public enum BoardGame { LastCard, HomeStretch, BillionStreet, FiveInARow, ShortFuse, FullMoon }
 
     /// <summary>One person or bot in the sample room.</summary>
     public sealed class DraftPlayer
@@ -62,6 +63,10 @@ namespace BaseGame.Gameplay.Draft
         public const string BotLevel = "Bots";
         public const string BlockedEnds = "Blocked at both ends";
         public const string Ghosts = "Ghosts send cards";
+        public const string TalkTime = "Talk time";
+
+        /// <summary>The choices of <see cref="TalkTime"/>. The room server knows the same ones.</summary>
+        public static readonly int[] TalkSeconds = { 60, 90, 120 };
     }
 
     /// <summary>
@@ -77,7 +82,7 @@ namespace BaseGame.Gameplay.Draft
         private static readonly string[] SpareAvatars = { "frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda" };
 
         /// <summary>The games people can pick, in the order they are shown.</summary>
-        public static readonly BoardGame[] Games = { BoardGame.LastCard, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow, BoardGame.ShortFuse };
+        public static readonly BoardGame[] Games = { BoardGame.LastCard, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow, BoardGame.ShortFuse, BoardGame.FullMoon };
 
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
@@ -94,6 +99,7 @@ namespace BaseGame.Gameplay.Draft
         public bool IsLocked { get; private set; }
         public IReadOnlyList<DraftPlayer> Players => players;
         public DraftPlayer You { get; private set; }
+        public int BotCount => players.FindAll(player => player.IsBot).Count;
         public IReadOnlyList<DraftOption> Options => options[Game];
 
         /// <summary>Seats the chosen game can use.</summary>
@@ -138,6 +144,7 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.BlockedEnds, IsOn = true }
             };
             options[BoardGame.ShortFuse] = new List<DraftOption> { SpeedOption(), new DraftOption { Label = RoomOptions.Ghosts, IsOn = true } };
+            options[BoardGame.FullMoon] = new List<DraftOption> { new DraftOption { Label = RoomOptions.TalkTime, Choices = Array.ConvertAll(RoomOptions.TalkSeconds, seconds => seconds + " s"), Selected = 1 } };
         }
 
         public static int SeatsFor(BoardGame game) => game switch
@@ -293,7 +300,8 @@ namespace BaseGame.Gameplay.Draft
         /// <summary>Empty when the game can start, otherwise what it is waiting for.</summary>
         public string WaitingFor()
         {
-            if (players.Count < 2) return "Waiting for 2 players";
+            int needed = Game == BoardGame.FullMoon ? MoonGame.MinPlayers : 2;
+            if (players.Count < needed) return "Waiting for " + needed + " players";
             int notReady = players.FindAll(p => !p.IsYou && !p.IsReady).Count;
             return notReady == 0 ? string.Empty : "Waiting for " + notReady + " to be ready";
         }

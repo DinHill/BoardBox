@@ -5,6 +5,7 @@ using BaseGame.Core;
 using BaseGame.Core.Online;
 using BaseGame.Gameplay.Draft;
 using BaseGame.UI;
+using BaseGame.Rules.FullMoon;
 using NUnit.Framework;
 
 namespace BaseGame.Tests
@@ -89,6 +90,44 @@ namespace BaseGame.Tests
             Assert.AreEqual("Chào cả nhà", lines[0].Text);
             Assert.AreEqual("laugh", UiText.EmoteOf(lines[1].Quick));
             Assert.AreEqual(UiText.MessageHidden, UiText.LineOf(lines[2]));
+        }
+
+        [Test]
+        public void Link_FullMoonViewsAndLinesArrive()
+        {
+            var views = new List<MoonView>();
+            var said = new List<MoonSaid>();
+            var notices = new List<ChatNotice>();
+            link.OnMoon += views.Add;
+            link.OnMoonSaid += said.Add;
+            link.OnNotice += notices.Add;
+            Enter();
+            Arrive("{'t':'moon','moon':{'phase':'night','day':2,'you':1,'out':-1,'winner':'','guarded':-1,'quiet':false,'left':12000,'players':[{'id':'an','name':'An','avatar':'owl','bot':false,'alive':true,'role':'','pick':-1,'done':false,'found':'wolf'},{'id':'me','name':'Lucky Fox','avatar':'fox','bot':false,'alive':true,'role':'seer','pick':0,'done':false,'found':''}]}}",
+                "{'t':'moon-said','seat':0,'line':'suspect','about':1}",
+                "{'t':'chat','from':'an','text':'hi','phrase':-1,'hidden':false,'group':'wolves'}",
+                "{'t':'notice','code':'moon-people'}");
+            Assert.AreEqual(MoonPhase.Night, views[0].Phase);
+            Assert.AreEqual(MoonRole.Seer, views[0].YourRole);
+            Assert.AreEqual("wolf", views[0].players[0].found);
+            Assert.AreEqual(12000f, views[0].left);
+            Assert.AreEqual((0, MoonLine.Suspect, 1), (said[0].Seat, said[0].Line, said[0].About));
+            Assert.AreEqual(ChatGroup.Wolves, lines[0].Group);
+            CollectionAssert.AreEqual(new[] { ChatNotice.NeedsPeople }, notices);
+        }
+
+        [Test]
+        public void Link_SendsWhatYouDoInFullMoon()
+        {
+            Enter();
+            link.StartMoon(2, 90);
+            link.PickInMoon(-2);
+            link.SayInMoon(MoonLine.Trust, 3);
+            StringAssert.Contains("\"t\":\"moon-start\"", transport.Sent[0]);
+            StringAssert.Contains("\"bots\":2", transport.Sent[0]);
+            StringAssert.Contains("\"talk\":90", transport.Sent[0]);
+            StringAssert.Contains("\"target\":-2", transport.Sent[1]);
+            StringAssert.Contains("\"line\":\"trust\"", transport.Sent[2]);
+            StringAssert.Contains("\"about\":3", transport.Sent[2]);
         }
 
         [Test]

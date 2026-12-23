@@ -113,6 +113,29 @@ namespace BaseGame.Tests
             }
         }
 
+        [Test]
+        public void Village_EveryWindowAndPlayerCount_NothingOverlapsOrLeaves(
+            [ValueSource(nameof(Windows))] Vector2 window, [ValueSource(nameof(InterfaceSizes))] float interfaceSize, [Values(0f, ScreenFit.ChatWidth)] float chat)
+        {
+            var fit = new ScreenFit(window, interfaceSize);
+            if (chat > 0f && fit.IsDrawer) return;
+            float around = (fit.Margin + fit.ClothEdge) * 2f;
+            var room = new Vector2(fit.Size.x - around - chat, fit.Size.y - around - fit.BarHeight);
+            var layout = new VillageLayout();
+            for (int players = 5; players <= VillageLayout.MaxPlayers; players++)
+            {
+                layout.Compute(room, players, fit.IsCompact);
+                string at = window + " with " + players + " players";
+                var parts = new List<(string name, Rect rect)> { ("village", layout.Village) };
+                for (int i = 0; i < players; i++) parts.Add(("player " + i, layout.Players[i]));
+                CheckApart(parts, room, at);
+                Assert.GreaterOrEqual(layout.Village.width, fit.IsCompact ? 330f : 360f, "village, " + at);
+                Assert.GreaterOrEqual(layout.Village.height, fit.IsCompact ? 220f : 360f, "village, " + at);
+                Assert.GreaterOrEqual(layout.Players[0].width, 64f, "player, " + at);
+                Assert.GreaterOrEqual(layout.Avatar, 40f, "avatar, " + at);
+            }
+        }
+
         private static void CheckParts(TableLayout layout, Vector2 room, string at)
         {
             var parts = new List<(string name, Rect rect)>

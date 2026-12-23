@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BaseGame.Rules.FullMoon;
 using UnityEngine;
 
 namespace BaseGame.Core.Online
@@ -28,6 +29,8 @@ namespace BaseGame.Core.Online
         public event Action<RoomStatus> OnStatusChanged;
         public event Action<ChatNotice> OnNotice;
         public event Action<RoomEnd> OnEnded;
+        public event Action<MoonView> OnMoon;
+        public event Action<MoonSaid> OnMoonSaid;
 
         /// <summary>Voice, microphone and sound news from the browser, for <see cref="WebVoice"/>.</summary>
         internal event Action<RoomEvent> OnVoiceEvent;
@@ -74,6 +77,11 @@ namespace BaseGame.Core.Online
         public void SetLocked(bool locked) => Send(new RoomCommand { t = "lock", on = locked });
         public void Kick(string playerId) => Send(new RoomCommand { t = "kick", id = playerId });
 
+        public void StartMoon(int bots, int talkSeconds) => Send(new RoomCommand { t = "moon-start", bots = bots, talk = talkSeconds });
+        public void PickInMoon(int target) => Send(new RoomCommand { t = "moon-pick", target = target });
+        public void WantMoonVote() => Send(new RoomCommand { t = "moon-ready" });
+        public void SayInMoon(MoonLine line, int about) => Send(new RoomCommand { t = "moon-say", line = MoonNames.Of(line), about = about });
+
         public void Tick(float deltaTime)
         {
             while (Status != RoomStatus.Closed && transport.TryRead(out string json)) Receive(json);
@@ -116,8 +124,10 @@ namespace BaseGame.Core.Online
                 case "chat": ReadChat(message); break;
                 case "speaking": OnSpeakingChanged?.Invoke(message.id, message.on); break;
                 case "notice":
-                    OnNotice?.Invoke(message.code == "slow" ? ChatNotice.TooFast : message.code == "cut" ? ChatNotice.Shortened : ChatNotice.NeedsAge);
+                    OnNotice?.Invoke(NoticeOf(message.code));
                     break;
+                case "moon": OnMoon?.Invoke(message.moon); break;
+                case "moon-said": OnMoonSaid?.Invoke(new MoonSaid(message.seat, MoonNames.Read<MoonLine>(message.line), message.about)); break;
                 case "voice":
                 case "mic":
                 case "tap": OnVoiceEvent?.Invoke(message); break;
@@ -175,8 +185,19 @@ namespace BaseGame.Core.Online
         private void ReadChat(RoomEvent message)
         {
             RoomMessageKind kind = message.phrase >= 0 ? RoomMessageKind.Quick : message.hidden ? RoomMessageKind.Hidden : RoomMessageKind.Text;
-            OnMessage?.Invoke(new RoomMessage(message.from, message.text, kind, message.phrase));
+            OnMessage?.Invoke(new RoomMessage(message.from, message.text, kind, message.phrase, GroupOf(message.group)));
         }
+
+        private static ChatGroup GroupOf(string group) => group == "wolves" ? ChatGroup.Wolves : group == "ghosts" ? ChatGroup.Ghosts : ChatGroup.Everyone;
+
+        private static ChatNotice NoticeOf(string code) => code switch
+        {
+            "slow" => ChatNotice.TooFast,
+            "cut" => ChatNotice.Shortened,
+            "night" => ChatNotice.Night,
+            "moon-people" => ChatNotice.NeedsPeople,
+            _ => ChatNotice.NeedsAge
+        };
 
         private void Say(string line) => OnMessage?.Invoke(new RoomMessage(string.Empty, line, RoomMessageKind.System));
 

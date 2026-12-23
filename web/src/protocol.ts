@@ -1,6 +1,8 @@
 // The messages between a player and the room server, as JSON over one WebSocket.
 // The Unity side (RoomLink.cs) and public/room-client.js speak the same ones: change them together.
 
+import type { MoonLine, MoonView } from "./moon.ts";
+
 export const LIMITS = {
   /** 8 seats and 10 spectators. */
   people: 18,
@@ -45,6 +47,9 @@ export interface Person {
   muted: boolean;
 }
 
+/** Who a chat line was for: everyone, or in Full Moon only the wolves or the players who are out. */
+export type ChatGroup = "" | "wolves" | "ghosts";
+
 export type ClientMessage =
   | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string }
   | { t: "age"; grownUp: boolean }
@@ -59,17 +64,26 @@ export type ClientMessage =
   | { t: "voice-publish"; attempt: number; sdp: string; mid: string; muted: boolean }
   | { t: "voice-ready"; attempt: number }
   | { t: "voice-answer"; attempt: number; sdp: string }
-  | { t: "voice-leave" };
+  | { t: "voice-leave" }
+  // Full Moon, the one game this server runs itself. Only the host starts it.
+  | { t: "moon-start"; bots: number; talk: number }
+  | { t: "moon-pick"; target: number }
+  | { t: "moon-ready" }
+  | { t: "moon-say"; line: MoonLine; about: number };
 
 export type ServerMessage =
   | { t: "welcome"; id: string; secret: string; people: Person[]; locked: boolean; voice: boolean }
   | { t: "person"; person: Person; joined: boolean }
   | { t: "left"; id: string; kicked: boolean }
-  | { t: "chat"; from: string; text: string; phrase: number; hidden: boolean }
+  | { t: "chat"; from: string; text: string; phrase: number; hidden: boolean; group: ChatGroup }
   | { t: "locked"; on: boolean }
   | { t: "speaking"; id: string; on: boolean }
-  /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer). */
-  | { t: "notice"; code: "slow" | "cut" | "age" }
+  /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps). */
+  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "moon-people" }
+  /** Full Moon as you may see it. `left`: milliseconds until this part ends. */
+  | { t: "moon"; moon: MoonView & { left: number } }
+  /** A living player used a talk button. Seats are places in `moon.players`. */
+  | { t: "moon-said"; seat: number; line: MoonLine; about: number }
   | { t: "voice-go"; attempt: number; iceServers: unknown[] }
   | { t: "voice-published"; attempt: number; sdp: string }
   | { t: "voice-offer"; attempt: number; sdp: string; tracks: { mid: string; id: string }[] }
