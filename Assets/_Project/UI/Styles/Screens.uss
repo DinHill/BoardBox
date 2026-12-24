@@ -42,6 +42,10 @@
 .phone .top-bar__pill { height: 60px; padding-left: 16px; }
 .phone .top-bar .top-bar__pill > .icon-button { width: 48px; height: 48px; }
 .app.phone .top-bar__code { font-size: 24px; margin-right: 2px; }
+/* With large text or many buttons the bar can be too narrow: then the buttons on the right get narrower, so none leaves the screen. */
+.phone.upright .top-bar > .row { flex-shrink: 0; }
+.phone.upright .top-bar > .top-bar__right { flex-shrink: 1; }
+.phone.upright .top-bar__right > .icon-button { flex-shrink: 1; }
 
 /* Says in words what it does where there is room. */
 .voice-button { flex-direction: row; }
@@ -52,10 +56,11 @@
 .desktop.upright .voice-button__label { display: none; }
 .voice-button--speaking { border-width: 4px; border-color: var(--success); }
 .app .badge--voice { background-color: var(--success); }
-/* On an upright phone the bar is full: there the Voice page has this button. */
 .hang-up { display: none; }
 .hang-up--on { display: flex; }
-.phone.upright .hang-up { display: none; }
+/* On an upright phone the bar is full: Copy makes room for it. Invite stays. */
+.phone.upright.app--in-voice #copy { display: none; }
+.phone.upright.app--in-voice .top-bar__right > .icon-button, .phone.upright.app--in-voice .top-bar__pill { margin-left: 4px; }
 .react { display: none; }
 .app--in-game .react--on { display: flex; }
 /* Copy and Invite are for the room. At the table their place goes to the reactions. */

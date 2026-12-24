@@ -53,8 +53,8 @@ async function soundIn(page, ms = 1500) {
   }));
 }
 
-// Every test has its own room, so they run side by side.
-describe("voice", { concurrency: true }, () => {
+// Every test has its own room, so they run side by side. Not all at once: that is too many tabs for the sound to keep up.
+describe("voice", { concurrency: 3 }, () => {
   test("three people hear each other; mute, leave and reconnect work", async () => {
     const pages = await Promise.all(["An", "Binh", "Chi"].map((name) => enter("VOICE1", name)));
     await Promise.all(pages.map(join));
@@ -110,6 +110,7 @@ describe("voice", { concurrency: true }, () => {
     const an = await enter("VOICE2", "An");
     await join(an);
     const binh = await enter("VOICE2", "Binh", () => {
+      window.news = [];
       navigator.mediaDevices.getUserMedia = async () => {
         throw new DOMException("No", "NotAllowedError");
       };
@@ -120,6 +121,47 @@ describe("voice", { concurrency: true }, () => {
     assert.equal(await binh.textContent("#mute"), "Unmute");
     const [voice] = await soundIn(binh);
     assert.ok(voice.energy > 1e-4);
+    // The reason comes after "muted", so it is what stays on the screen.
+    await binh.evaluate(() => {
+      const pass = window.room.onEvent;
+      window.room.onEvent = (event) => (["voice", "mic"].includes(event.t) && window.news.push(event), pass(event));
+    });
+    await binh.click("#mute");
+    await binh.waitForFunction(() => window.news.some((event) => event.t === "mic"));
+    const news = await binh.evaluate(() => window.news);
+    assert.deepEqual(news.at(-1), { t: "mic", ok: false });
+    assert.equal(news.at(-2).muted, true);
+    await Promise.all([an, binh].map((page) => page.context().close()));
+  });
+
+  test("a quiet microphone arrives louder, and goes on when the browser pauses our sound", async () => {
+    const an = await enter("VOICE4", "An", () => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const context = new AudioContext();
+        const tone = new OscillatorNode(context, { frequency: 300 });
+        const quiet = new GainNode(context, { gain: 0.03 });
+        const output = context.createMediaStreamDestination();
+        tone.connect(quiet).connect(output);
+        tone.start();
+        return output.stream;
+      };
+    });
+    const binh = await enter("VOICE4", "Binh");
+    await join(an);
+    await binh.evaluate(() => window.room.voice.join(true));
+    await voiceIs(binh, "on");
+    await hears(binh, 1);
+    await binh.waitForTimeout(1000);
+    const [boosted] = await soundIn(binh);
+    assert.ok(await an.evaluate(() => window.room.voice.sender.sender.track === window.room.voice.boosted));
+
+    await an.evaluate(() => window.room.voice.audio.suspend());
+    await an.waitForFunction(() => window.room.voice.sender.sender.track === window.room.voice.mic);
+    await binh.waitForTimeout(1000);
+    const [plain] = await soundIn(binh);
+    assert.ok(plain.energy > 1e-5, "still heard: " + JSON.stringify(plain));
+    // 6 dB is 4 times the energy.
+    assert.ok(boosted.energy > plain.energy * 4, `louder: ${boosted.energy} against ${plain.energy}`);
     await Promise.all([an, binh].map((page) => page.context().close()));
   });
 

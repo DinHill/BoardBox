@@ -94,10 +94,12 @@ namespace BaseGame.UI
         private bool hadFriends;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
+        private TouchFields touchFields;
         private IRoomLink link;
         private FakeRoomLink pretend;
         private VoiceState lastVoice;
         private bool lastMuted;
+        private bool isMicBlocked;
         private float voiceVolume = 1f;
         private bool holdToTalk;
         private bool isRoomWaiting;
@@ -230,6 +232,7 @@ namespace BaseGame.UI
             tookKeysNow = TakesKeys || Prompt.IsOpen;
             if (GameInput.PausePressed) GoBack();
             Page.Tick();
+            touchFields?.Tick(delta);
             link.Tick(delta);
             Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
             if (GameInput.ChatPressed && !IsBusy && current.HasTopBar) ToggleChat();
@@ -502,10 +505,10 @@ namespace BaseGame.UI
 
         // ---- Chat and voice ----
 
-        /// <summary>The voice button: joins first, then mutes and unmutes. Phones join muted, because they are often in a quiet place.</summary>
+        /// <summary>The voice button: joins first, then mutes and unmutes. Joining asks for the microphone, on phones too.</summary>
         public void ToggleVoice()
         {
-            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(Application.isMobilePlatform));
+            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(false));
             else if (Voice.State == VoiceState.Joining) Voice.Leave();
             else Voice.SetMuted(!Voice.IsMuted);
         }
@@ -621,6 +624,9 @@ namespace BaseGame.UI
             Prompt = new DialogView(app.Q("prompt"));
             sideContent = new SidePanel(this, Place(sidePanel, side));
             settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (WebPageFields.IsNeeded) touchFields = new TouchFields(app, new WebPageFields(), side.Q<TextField>("entry"));
+#endif
 
             VisualElement holder = app.Q("screen-list");
             screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
@@ -698,7 +704,7 @@ namespace BaseGame.UI
             link.OnTableOff += LeaveTable;
             link.OnStatusChanged += ShowConnection;
             Voice.OnChanged += RefreshVoice;
-            Voice.OnProblem += problem => Toast(UiText.Problem(problem));
+            Voice.OnProblem += ShowVoiceProblem;
             ClearUnread();
             settingsPanel.Load();
             RefreshAge();
@@ -928,11 +934,21 @@ namespace BaseGame.UI
             sideContent.RefreshAge();
         }
 
+        private void ShowVoiceProblem(VoiceProblem problem)
+        {
+            isMicBlocked = problem == VoiceProblem.NoMicrophone;
+            Toast(UiText.Problem(problem));
+        }
+
         // Says what changed, because voice can also change by itself.
         private void RefreshVoice()
         {
             bool isOn = Voice.State == VoiceState.On;
-            if (isOn && lastVoice != VoiceState.On) Toast(Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
+            if (!Voice.IsMuted) isMicBlocked = false;
+            if (isOn && lastVoice != VoiceState.On)
+            {
+                Toast(isMicBlocked ? UiText.Problem(VoiceProblem.NoMicrophone) : Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
+            }
             else if (isOn && Voice.IsMuted != lastMuted) Toast(Voice.IsMuted ? UiText.VoiceMuted : UiText.VoiceUnmuted);
             else if (Voice.State == VoiceState.Off && lastVoice == VoiceState.On) Toast(UiText.VoiceLeft);
             lastVoice = Voice.State;
@@ -963,6 +979,7 @@ namespace BaseGame.UI
             voiceButton.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
             voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
             hangUp.EnableInClassList("hang-up--on", inVoice);
+            app.EnableInClassList("app--in-voice", inVoice);
             int talking = 0;
             foreach (DraftPlayer player in Room.Players)
             {

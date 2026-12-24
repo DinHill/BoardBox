@@ -82,19 +82,24 @@ namespace BaseGame.UI
             FocusFirst();
         }
 
-        // Enter and a gamepad press the main button straight away. Somebody who is typing keeps their text field.
+        // A dialog with a text field is ready for typing. In the others, Enter and a gamepad press the main button straight away.
+        // Somebody who is typing keeps their text field.
         private void FocusFirst()
         {
             if (veil.panel?.focusController.focusedElement is VisualElement focused
                 && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null)) return;
-            Button first = primary.style.display == DisplayStyle.None ? content.Q<Button>() ?? secondary : primary;
-            // A button takes the focus only once it is on the screen, which is a moment later.
+            VisualElement first = content.Q<TextField>()
+                ?? (VisualElement)(primary.style.display == DisplayStyle.None ? content.Q<Button>() ?? secondary : primary);
             focusing?.Pause();
-            focusing = first.schedule.Execute(() =>
+            focusing = veil.schedule.Execute(() =>
             {
-                if (IsOpen) first.Focus();
-            }).Every(16).Until(() => !IsOpen || veil.panel == null || veil.panel.focusController.focusedElement is VisualElement now && veil.Contains(now));
+                // It takes the focus only once it is on the screen, which is a moment later. Until then, and while a button
+                // is disabled, asking for it would take the focus away from everything else.
+                if (IsOpen && !HasFocus && first.canGrabFocus) first.Focus();
+            }).Every(16).Until(() => !IsOpen || veil.panel == null || HasFocus);
         }
+
+        private bool HasFocus => veil.panel?.focusController.focusedElement is VisualElement focused && veil.Contains(focused);
 
         private IVisualElementScheduledItem focusing;
 

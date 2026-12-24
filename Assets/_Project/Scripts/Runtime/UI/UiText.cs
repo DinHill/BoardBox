@@ -382,7 +382,7 @@ namespace BaseGame.UI
 
         public static string Problem(VoiceProblem problem) => problem switch
         {
-            VoiceProblem.NoMicrophone => "Board Box needs the microphone for voice. You can still listen.",
+            VoiceProblem.NoMicrophone => "No microphone, so you can only listen. Allow it in your phone or browser settings, or open the link in Chrome or Safari",
             VoiceProblem.Full => "Voice is full: 8 people can talk at once",
             VoiceProblem.NotSetUp => "Voice is not set up on this server. Chat still works.",
             VoiceProblem.ClosedThisMonth => "Voice is closed for the rest of this month. Chat still works.",

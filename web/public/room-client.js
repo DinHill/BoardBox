@@ -21,6 +21,8 @@
   const LOST_LIMIT_MS = 5_000;
   /** How loud counts as speaking (0 to 1), and how long the ring stays on after the last loud moment. */
   const SPEAKING_LEVEL = 0.012;
+  /** Microphones are often quiet. With the limiter after it, quiet speech gets about 9 dB louder and loud speech stays clean. */
+  const MIC_BOOST = 1.5;
   const SPEAKING_HOLD_MS = 400;
 
   class Room {
@@ -174,7 +176,11 @@
       this.wanted = true;
       this.muted = muted;
       this.tries = 0;
-      this.audio ??= new AudioContext();
+      if (!this.audio) {
+        this.audio = new AudioContext();
+        // A phone can pause it, for a call for example. The plain microphone goes on then.
+        this.audio.onstatechange = () => this.sendTrack();
+      }
       this.audio.resume().catch(() => {});
       this.start();
     }
@@ -350,6 +356,10 @@
           return this.micLost();
         }
       }
+      await this.sendTrack();
+    }
+
+    async sendTrack() {
       await this.sender?.sender.replaceTrack(this.currentTrack()).catch(() => {});
     }
 
@@ -357,9 +367,10 @@
     micLost() {
       this.muted = true;
       this.closeMic();
-      this.sender?.sender.replaceTrack(this.currentTrack()).catch(() => {});
-      this.room.onEvent({ t: "mic", ok: false });
+      this.sendTrack();
       this.report();
+      // Last, so that the reason is what the player reads, not "You're muted".
+      this.room.onEvent({ t: "mic", ok: false });
       this.tellMuted();
     }
 
@@ -367,6 +378,7 @@
       clearInterval(this.meter);
       this.meterSource?.disconnect();
       this.meterSource = null;
+      this.boosted = null;
       this.setSpeaking(false);
       if (!this.mic) return;
       this.mic.onended = null;
@@ -388,7 +400,8 @@
         zeros.start();
         this.silence = output.stream.getAudioTracks()[0];
       }
-      return this.mic ?? this.silence;
+      if (!this.mic) return this.silence;
+      return this.boosted && this.audio.state === "running" ? this.boosted : this.mic;
     }
 
     gate() {
@@ -400,6 +413,7 @@
       analyser.fftSize = 1024;
       this.meterSource = this.audio.createMediaStreamSource(stream);
       this.meterSource.connect(analyser);
+      this.boosted = this.boost(this.meterSource);
       const samples = new Float32Array(analyser.fftSize);
       let loudAt = -Infinity;
       this.meter = setInterval(() => {
@@ -409,6 +423,21 @@
         if (level > SPEAKING_LEVEL) loudAt = now;
         this.setSpeaking(now - loudAt < SPEAKING_HOLD_MS);
       }, 60);
+    }
+
+    /** A louder copy of the microphone. Not on iPhones and Safari, which have their own voice processing. */
+    boost(source) {
+      if (navigator.audioSession) return null;
+      const gain = this.audio.createGain();
+      gain.gain.value = MIC_BOOST;
+      const limiter = this.audio.createDynamicsCompressor();
+      limiter.threshold.value = -12;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      const output = this.audio.createMediaStreamDestination();
+      output.channelCount = 1;
+      source.connect(gain).connect(limiter).connect(output);
+      return output.stream.getAudioTracks()[0];
     }
 
     setSpeaking(on) {

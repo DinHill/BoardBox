@@ -117,8 +117,6 @@
 }
 .toast--open { opacity: 1; translate: 0 0; }
 .phone .toast, .upright .toast { max-width: 92%; margin-top: 68px; padding: 8px 20px; font-size: 18px; }
-/* At a table the players sit right under the bar, so there the toast lies on the bar. Taps go through it. */
-.phone.app--at-table .toast, .upright.app--at-table .toast { margin-top: 6px; }
 
 /* ---- Fields ---- */
 .input { height: 64px; margin: 0; }
