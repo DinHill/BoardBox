@@ -1,5 +1,6 @@
-// Real text boxes of the page, laid over the game's own on phones and tablets. A tap lands on the real one, which is the
-// only way that opens the keyboard on every phone. The game places them, and reads what happened once a frame.
+// Real text boxes of the page, laid over the game's own. A tap or click lands on the real one: the only way that opens the
+// keyboard on every phone, and that lets every keyboard language work on computers (Vietnamese Telex, for example).
+// The game places them, and reads what happened once a frame.
 var PageFields = {
   $BoardBoxFields: {
     boxes: {},
@@ -39,7 +40,14 @@ var PageFields = {
         BoardBoxFields.tell(id, "text", box.value);
       });
       box.addEventListener("keydown", function (event) {
-        if (event.key !== "Enter" || event.isComposing) return;
+        if (event.isComposing) return;
+        if (event.key === "Tab" || event.key === "Escape") {
+          // What comes next is the game's: a button that only it knows, or closing its window.
+          event.preventDefault();
+          BoardBoxFields.tell(id, event.key === "Escape" ? "escape" : event.shiftKey ? "previous" : "next");
+          return box.blur();
+        }
+        if (event.key !== "Enter") return;
         event.preventDefault();
         BoardBoxFields.tell(id, "enter");
         if (kind !== BoardBoxFields.MESSAGE) box.blur();
@@ -73,18 +81,18 @@ var PageFields = {
     }
   },
 
-  BoardBoxFieldsNeeded: function () {
-    return navigator.maxTouchPoints > 0 && !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-  },
   BoardBoxFieldsStart: function () {
-    // A tap next to the box closes the keyboard, after the game has had the tap.
-    Module["canvas"].addEventListener("touchend", function () {
+    // A tap or click next to the box ends the typing, after the game has had it.
+    var leave = function () {
       setTimeout(function () {
         for (var id in BoardBoxFields.boxes) {
           if (BoardBoxFields.boxes[id] === document.activeElement) return document.activeElement.blur();
         }
+        BoardBoxFields.closed();
       }, 0);
-    });
+    };
+    Module["canvas"].addEventListener("touchend", leave);
+    Module["canvas"].addEventListener("mousedown", leave);
   },
   // Left, top, width, height and the letters are shares of the game's own size.
   BoardBoxFieldsShow: function (id, kind, left, top, width, height, letters, longest, hint) {
@@ -105,6 +113,12 @@ var PageFields = {
     if (!box) return;
     box.wanted = UTF8ToString(text);
     if (!box.composing || !box.wanted) BoardBoxFields.settle(box);
+  },
+  BoardBoxFieldsFocus: function (id) {
+    var box = BoardBoxFields.boxes[id];
+    if (!box || box === document.activeElement || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(box.value.length, box.value.length);
   },
   BoardBoxFieldsHide: function (id) {
     var box = BoardBoxFields.boxes[id];

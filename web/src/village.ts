@@ -12,6 +12,8 @@ const BOT_SECONDS = 5;
 const ALL_IN_SECONDS = 1.5;
 /** The same ones as in the room (DraftRoom.cs). With two people at the table, up to six play. */
 const BOTS = [["Bot Pip", "frog"], ["Bot Moss", "turtle"], ["Bot Tilly", "duck"], ["Bot Oak", "bear"], ["Bot Fern", "koala"], ["Bot Dot", "penguin"]] as const;
+/** For bots whose own animal a player already has, the room screen picks from the same ones (DraftRoom.cs). */
+const SPARE_ANIMALS = ["frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda"];
 
 export interface Seat {
   id: string;
@@ -57,7 +59,13 @@ export class Village {
     const seats: Seat[] = people.map((person) => ({ ...person, bot: false, away: false }));
     const wanted = Math.min(Math.max(0, Math.trunc(bots) || 0), BOTS.length, MOON_PLAYERS.max - seats.length);
     if (seats.length + wanted < MOON_PLAYERS.min) return null;
-    for (const [name, avatar] of BOTS.slice(0, wanted)) seats.push({ id: "bot-" + avatar, secret: "", name, avatar, bot: true, away: false });
+    const taken = new Set(people.map((person) => person.avatar));
+    for (const [name, own] of BOTS.slice(0, wanted)) {
+      const isFree = (animal: string) => !taken.has(animal) && !BOTS.some((bot) => bot[1] === animal);
+      const avatar = taken.has(own) ? (SPARE_ANIMALS.find(isFree) ?? own) : own;
+      taken.add(avatar);
+      seats.push({ id: "bot-" + avatar, secret: "", name, avatar, bot: true, away: false });
+    }
     const village = new Village(
       { game: crypto.randomUUID(), voices: null, moon: start(deal(seats.length, random)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },
       speed,

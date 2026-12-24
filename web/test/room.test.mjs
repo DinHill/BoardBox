@@ -153,6 +153,44 @@ test("a dropped player comes back as the same person, even to a locked room", as
   assert.equal(host.has("left"), false, "a short drop makes no noise");
 });
 
+test("a code that nobody opened leads nowhere, and says so", async () => {
+  const room = newRoom();
+  assert.equal(await Player.join(room, "An", { join: true }), 4008);
+  const host = await Player.join(room, "Host");
+  const an = await Player.join(room, "An", { join: true });
+  assert.equal(an.welcome.people.length, 2);
+  host.leave();
+  an.leave();
+  await Promise.all([host.closed, an.closed]);
+  const late = await Player.join(room, "Late", { join: true });
+  assert.equal(late.welcome.people.length, 1, "an empty room stays open for a while");
+});
+
+test("an empty room closes, and only somebody who was in it can open it again", async () => {
+  const quick = await startServer({ forceLocal: true, persist: false, vars: { KEEP_ROOM_MS: "400" } });
+  try {
+    const room = newRoom();
+    const host = await Player.join(room, "Host", {}, quick);
+    host.leave();
+    await host.closed;
+    const an = await Player.join(room, "An", { join: true }, quick);
+    assert.ok(an.id, "still open");
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    assert.ok((await Player.join(room, "Binh", { join: true }, quick)).id, "it does not close while somebody is in it");
+    an.leave();
+    await an.closed;
+    const other = newRoom();
+    const alone = await Player.join(other, "Alone", {}, quick);
+    alone.leave();
+    await alone.closed;
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    assert.equal(await Player.join(other, "Late", { join: true }, quick), 4008, "closed");
+    assert.ok((await Player.join(other, "Alone", { join: true, id: alone.id, secret: alone.welcome.secret }, quick)).id, "back after a long break");
+  } finally {
+    await quick.close();
+  }
+});
+
 test("a second tab takes over from the first", async () => {
   const room = newRoom();
   const first = await Player.join(room);

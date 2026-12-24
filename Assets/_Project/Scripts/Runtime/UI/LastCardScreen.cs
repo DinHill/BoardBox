@@ -347,7 +347,12 @@ namespace BaseGame.UI
             from = new CardSpot(flightLayer.WorldToLocal(handPlace.LocalToWorld(spot.Centre)), spot.Height, spot.Lean);
             if (match.Submit(new LastCardMove(You, LastCardAction.JumpIn, card))) return;
             if (IsPickingSwap) Refuse(index, UiText.PickSwap);
-            else if (!IsYourTurn) Refuse(index, UiText.NotYourTurn);
+            else if (!IsYourTurn)
+            {
+                Raise(-1);
+                hand.Refuse(index);
+                Nudge(turn);
+            }
             else if (!Game.Fits(card)) Refuse(index, State.Pending > 0 ? UiText.OnlyStack : UiText.NoMatch);
             else if (Game.IsLegal(new LastCardMove(You, LastCardAction.PlayTwo, card)))
             {
@@ -375,7 +380,9 @@ namespace BaseGame.UI
         private void DrawCard()
         {
             if (IsDealing) return;
-            if (!IsYourTurn || !Move(LastCardAction.Draw)) Ui.Toast(IsPickingSwap ? UiText.PickSwap : UiText.NotYourTurn);
+            if (IsYourTurn && Move(LastCardAction.Draw)) return;
+            if (IsPickingSwap) Ui.Toast(UiText.PickSwap);
+            else Nudge(turn);
         }
 
         private void CallLastCard()

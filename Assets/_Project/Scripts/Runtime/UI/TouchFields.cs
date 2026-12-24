@@ -8,7 +8,8 @@ namespace BaseGame.UI
 {
     /// <summary>
     /// Keeps one of the page's text boxes over every text field that can be tapped, and both texts the same.
-    /// Only on phones and tablets: there, a tap on a field that Unity draws does not always open the keyboard.
+    /// On phones a tap on a field that Unity draws does not always open the keyboard. On computers Unity's own fields lose
+    /// letters that take several key presses, for example with the Vietnamese keyboards of Windows and macOS.
     /// </summary>
     public sealed class TouchFields
     {
@@ -32,6 +33,7 @@ namespace BaseGame.UI
         private readonly Dictionary<TextField, Twin> twins = new Dictionary<TextField, Twin>();
         private int lastId;
         private float wait;
+        private TextField asked;
 
         /// <param name="app">Everything the player can see.</param>
         /// <param name="message">The chat's line, where the keyboard stays open after sending.</param>
@@ -43,6 +45,9 @@ namespace BaseGame.UI
             all = app.Query<TextField>().Build();
         }
 
+        /// <summary>Esc was pressed while typing. The page has the keys then, so the game does not see it.</summary>
+        public event Action OnEscape;
+
         public void Tick(float delta)
         {
             while (page.Read(out int id, out PageFieldEvent what, out string text)) Happened(id, what, text);
@@ -51,6 +56,7 @@ namespace BaseGame.UI
                 wait = LookTime;
                 Look();
             }
+            Follow();
             // The game changed a text itself: a line was sent, or a character is not allowed.
             foreach (KeyValuePair<TextField, Twin> pair in twins)
             {
@@ -59,6 +65,20 @@ namespace BaseGame.UI
                 if (string.Equals(text, pair.Value.Text, StringComparison.OrdinalIgnoreCase)) continue;
                 pair.Value.Text = text;
                 page.Write(pair.Value.Id, text);
+            }
+        }
+
+        // The game chose a field itself, for example when the chat opens: the typing goes to the page's box.
+        private void Follow()
+        {
+            var focused = app.panel?.focusController.focusedElement as VisualElement;
+            TextField field = focused as TextField ?? focused?.GetFirstAncestorOfType<TextField>();
+            if (field == asked) return;
+            if (field == null) asked = null;
+            else if (twins.TryGetValue(field, out Twin twin))
+            {
+                asked = field;
+                page.Focus(twin.Id);
             }
         }
 
@@ -78,10 +98,23 @@ namespace BaseGame.UI
                     field.value = text;
                     break;
                 case PageFieldEvent.Focus:
+                    asked = field;
                     field.Focus();
                     break;
                 case PageFieldEvent.Blur:
                     if (field.panel.focusController.focusedElement is VisualElement focused && (focused == field || field.Contains(focused))) focused.Blur();
+                    break;
+                case PageFieldEvent.Next:
+                case PageFieldEvent.Previous:
+                    var way = what == PageFieldEvent.Next ? NavigationMoveEvent.Direction.Next : NavigationMoveEvent.Direction.Previous;
+                    using (NavigationMoveEvent move = NavigationMoveEvent.GetPooled(way))
+                    {
+                        move.target = field;
+                        field.SendEvent(move);
+                    }
+                    break;
+                case PageFieldEvent.Escape:
+                    OnEscape?.Invoke();
                     break;
                 case PageFieldEvent.Enter:
                     using (KeyDownEvent enter = KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None))

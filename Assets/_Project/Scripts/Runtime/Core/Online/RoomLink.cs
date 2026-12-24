@@ -16,6 +16,7 @@ namespace BaseGame.Core.Online
         private string yourAvatar;
         private string secret;
         private bool isGrownUp;
+        private bool isJoining;
 
         public RoomLink(IRoomTransport transport, string server)
         {
@@ -48,13 +49,14 @@ namespace BaseGame.Core.Online
         public bool IsLocked { get; private set; }
         public bool IsSettled { get; private set; }
 
-        public void Open(string code, string yourName, string avatar, bool isGrownUp)
+        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false)
         {
             Close();
             roomCode = code;
             this.yourName = yourName;
             yourAvatar = avatar;
             this.isGrownUp = isGrownUp;
+            this.isJoining = isJoining;
             secret = string.Empty;
             SetStatus(RoomStatus.Connecting);
             transport.Open(server, roomCode, Hello);
@@ -103,7 +105,7 @@ namespace BaseGame.Core.Online
 
         private string Hello() => JsonUtility.ToJson(new RoomCommand
         {
-            t = "hello", name = yourName, avatar = yourAvatar, grownUp = isGrownUp, id = YourId, secret = secret
+            t = "hello", name = yourName, avatar = yourAvatar, grownUp = isGrownUp, id = YourId, secret = secret, join = isJoining
         });
 
         private void Send(RoomCommand command)
@@ -259,6 +261,7 @@ namespace BaseGame.Core.Online
             4004 => RoomEnd.Full,
             4005 => RoomEnd.Locked,
             4006 => RoomEnd.SignIn,
+            4008 => RoomEnd.NoRoom,
             _ => RoomEnd.Error
         };
     }

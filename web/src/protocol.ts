@@ -18,6 +18,8 @@ export const LIMITS = {
   messageBytes: 64 * 1024,
   /** A dropped player is shown as still here for this long, so a short drop makes no noise. */
   dropGraceMs: 8_000,
+  /** An empty room keeps its code for this long, so a friend with the link still finds it. */
+  keepRoomMs: 10 * 60_000,
   /** How long a browser may take to answer a voice offer. */
   voiceAnswerMs: 15_000,
   kickMs: 10 * 60_000,
@@ -42,6 +44,8 @@ export const CLOSE = {
   locked: 4005,
   signIn: 4006,
   badMessage: 4007,
+  /** Nobody opened a room with this code, or it closed. */
+  noRoom: 4008,
 } as const;
 
 /** What everyone in a room may know about a person. */
@@ -90,7 +94,8 @@ export interface TableView {
 }
 
 export type ClientMessage =
-  | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string }
+  // `join`: the player typed a code or followed a link, so the room must be there already.
+  | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string; join?: boolean }
   | { t: "age"; grownUp: boolean }
   // `group`: who the sender thinks can read it. A line for the wolves that arrives after the night is not sent.
   | { t: "chat"; text: string; group?: ChatGroup }

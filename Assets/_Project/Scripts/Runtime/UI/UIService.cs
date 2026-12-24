@@ -26,6 +26,8 @@ namespace BaseGame.UI
         private const float NarrowWidth = 1180f;
         private const float MaxShape = 21f / 9f;
         private const float ToastTime = 3f;
+        private const float ToastTop = 68f;
+        private const float ToastRow = 44f;
 
         // Further behind than this, for example after a pause in the background, the table jumps to where the game is.
         private const int MostMovesBehind = 6;
@@ -342,7 +344,7 @@ namespace BaseGame.UI
 
         private void EnterRoom()
         {
-            OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar);
+            OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar, codeToJoin != null);
             if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
         }
@@ -428,7 +430,14 @@ namespace BaseGame.UI
             Button other = null;
             if (table != null && Room.You.IsHost) other = ActionButton(UiText.EndForAll, "btn--secondary", link.StopTable);
             else if (IsInGame && table == null && onlineVillage == null) other = ActionButton(UiText.BackToRoom, "btn--secondary", () => Show(ScreenId.Room));
-            Dialog.Show(UiText.LeaveTitle, UiText.LeaveText, "Leave", () => Show(ScreenId.Home), "Stay", danger: true, content: other);
+            Dialog.Show(UiText.LeaveTitle, WhatLeavingDoes(), "Leave", () => Show(ScreenId.Home), "Stay", danger: true, content: other);
+        }
+
+        private string WhatLeavingDoes()
+        {
+            if (!HasFriends()) return IsInGame ? UiText.LeaveBots : UiText.LeaveEmpty;
+            bool hasSeat = table != null ? table.YourSeat >= 0 : onlineVillage != null && onlineVillage.View.you >= 0;
+            return hasSeat ? UiText.LeaveTable : UiText.LeaveText;
         }
 
         /// <summary>What you can do about another player.</summary>
@@ -448,6 +457,9 @@ namespace BaseGame.UI
         public void Toast(string text)
         {
             toast.text = text;
+            // On an upright screen the other players sit right under the top bar.
+            bool isAtPlayers = Fit.IsUpright && !IsSideOpen && current is GameScreen;
+            toast.style.marginTop = isAtPlayers ? ((GameScreen)current).FreeRowFor(toast.parent, ToastTop, ToastRow) : StyleKeyword.Null;
             toast.AddToClassList("toast--open");
             toastLeft = ToastTime;
         }
@@ -625,7 +637,8 @@ namespace BaseGame.UI
             sideContent = new SidePanel(this, Place(sidePanel, side));
             settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (WebPageFields.IsNeeded) touchFields = new TouchFields(app, new WebPageFields(), side.Q<TextField>("entry"));
+            touchFields = new TouchFields(app, new WebPageFields(), side.Q<TextField>("entry"));
+            touchFields.OnEscape += GoBack;
 #endif
 
             VisualElement holder = app.Q("screen-list");
@@ -749,7 +762,7 @@ namespace BaseGame.UI
 
         // ---- Details ----
 
-        private void OpenRoom(string code, string playerName, string avatar)
+        private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false)
         {
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
@@ -760,7 +773,7 @@ namespace BaseGame.UI
             hadFriends = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
-            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp);
+            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining);
         }
 
         private void SyncPeople()
@@ -853,7 +866,8 @@ namespace BaseGame.UI
         private void EndRoom(RoomEnd reason)
         {
             Show(ScreenId.Home);
-            Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
+            if (reason == RoomEnd.NoRoom) Dialog.Show(UiText.NoRoomTitle, UiText.Ended(reason), UiText.CreateRoom, () => CreateRoom(), "Close");
+            else Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
         }
 
         // The room server started a game of Full Moon, or something in it changed.

@@ -133,7 +133,6 @@
 .home__line { -unity-text-align: middle-center; }
 .home__buttons { flex-direction: row; margin: 40px 0; }
 .home__games { flex-direction: row; }
-.home__links { position: absolute; bottom: 0; align-self: center; }
 .game-tile { width: 280px; margin: 0 10px; padding: 0; border-width: 0; border-bottom-width: 6px; overflow: hidden; color: var(--ink); transition: translate 220ms ease-out-back, scale 160ms ease-out, opacity 220ms; }
 .game-tile--entering { opacity: 0; translate: 0 40px; transition-duration: 0s; }
 .game-tile:hover { translate: 0 -8px; scale: 1.02; }
@@ -479,6 +478,9 @@
 .roll__side { align-items: center; margin-top: 8px; }
 .roll__status { height: 28px; max-width: 100%; margin-bottom: 4px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone .roll__status { height: 22px; margin-bottom: 2px; font-size: 16px; }
+/* A tap that came too early: see GameScreen.Nudge. */
+.nudge { scale: 1.16; }
+.roll__status.nudge { color: var(--gold); }
 .roll__button { width: 150px; margin: 0; }
 .roll__button { padding: 0 6px; }
 .phone .roll__button { width: 138px; }

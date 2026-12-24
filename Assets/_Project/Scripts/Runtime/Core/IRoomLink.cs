@@ -52,7 +52,7 @@ namespace BaseGame.Core
     public enum RoomStatus { Closed, Connecting, Open, Reconnecting }
 
     /// <summary>Why the room ended for you.</summary>
-    public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, Error }
+    public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, NoRoom, Error }
 
     /// <summary>A line you sent was held back or changed.</summary>
     public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate }
@@ -81,7 +81,8 @@ namespace BaseGame.Core
         string YourId { get; }
         bool IsLocked { get; }
 
-        void Open(string code, string yourName, string avatar, bool isGrownUp);
+        /// <param name="isJoining">The room must be there already. Otherwise the code opens a new one.</param>
+        void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false);
         void Close();
 
         /// <summary>Tells the server the answer to the age question changed.</summary>

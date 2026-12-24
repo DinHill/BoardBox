@@ -130,7 +130,7 @@ namespace BaseGame.Tests
             public IReadOnlyList<RoomPerson> People => Array.Empty<RoomPerson>();
             public bool IsLocked => false;
             public bool IsSettled => true;
-            public void Open(string code, string yourName, string avatar, bool isGrownUp) { }
+            public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false) { }
             public void Close() { }
             public void SetGrownUp(bool isGrownUp) { }
             public void SendText(string text, ChatGroup group = ChatGroup.Everyone) { }

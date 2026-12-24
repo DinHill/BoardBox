@@ -118,6 +118,18 @@ test("talk buttons: only the living, by day, and about somebody else", () => {
 
 const crowd = (count) => people(count).map(({ id, name, avatar }) => ({ id, secret: "s", name, avatar }));
 
+test("no bot has the animal of a player or of another bot", () => {
+  const animals = ["frog", "turtle", "duck", "bear", "koala", "penguin", "tiger", "fox", "cat", "dog", "owl", "rabbit", "panda"];
+  for (let count = 1; count <= 7; count++) {
+    for (let first = 0; first < animals.length; first++) {
+      const players = crowd(count).map((player, i) => ({ ...player, avatar: animals[(first + i) % animals.length] }));
+      const seats = Village.begin(players, 6, 90, 1, 0).data.seats;
+      assert.equal(new Set(seats.map((seat) => seat.avatar)).size, seats.length, seats.map((seat) => seat.avatar).join());
+      assert.equal(new Set(seats.map((seat) => seat.id)).size, seats.length);
+    }
+  }
+});
+
 test("a village: seats, timers and early ends", () => {
   assert.equal(Village.begin(crowd(2), 2, 90, 1, 0), null, "4 players are not a village");
   assert.equal(Village.begin([], 6, 90, 1, 0), null, "nor are bots alone");

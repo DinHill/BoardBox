@@ -59,6 +59,7 @@ namespace BaseGame.Core.Online
         public bool grownUp;
         public string id;
         public string secret;
+        public bool join;
         public string text;
         public int phrase;
         public string group;

@@ -55,6 +55,8 @@ namespace BaseGame.UI
         public const string VoiceUnmuted = "Your microphone is on";
         public const string CodeCopied = "Room code copied";
         public const string LinkCopied = "Invite link copied";
+        public const string CreateRoom = "Create room";
+        public const string NoRoomTitle = "No room with that code";
         public const string NoRoom = "No room with that code. Check the letters and try again.";
         public const string TableFull = "The table is full";
         public const string YourTurn = "Your turn";
@@ -89,7 +91,6 @@ namespace BaseGame.UI
         public const string Home = "Home!";
         public const string NextRound = "Next round";
         public const string RoundTie = "Nobody wins this round";
-        public const string NotYourTurn = "Wait for your turn";
         public const string OnlyStack = "Only a card that draws helps now, or draw";
         public const string TapToRaise = "Tap it again to play";
         public const string NoMatch = "That card does not match the pile";
@@ -146,6 +147,9 @@ namespace BaseGame.UI
         public const string YearExample = "Year";
         public const string LeaveTitle = "Leave the room?";
         public const string LeaveText = "Your seat is freed for someone else.";
+        public const string LeaveTable = "A bot plays for you. Come back with the room code to take your seat again.";
+        public const string LeaveBots = "This game against the bots ends.";
+        public const string LeaveEmpty = "Nobody else is here. The room code works for 10 more minutes.";
         public const string ForgetTitle = "Forget me?";
         public const string ForgetText = "This clears your name, avatar and settings from this device.";
         public const string Forgotten = "Forgotten. You start fresh next time.";
@@ -397,6 +401,7 @@ namespace BaseGame.UI
             RoomEnd.Kicked => "The host removed you. You can come back in 10 minutes.",
             RoomEnd.Full => "This room is full.",
             RoomEnd.Locked => "The host locked this room.",
+            RoomEnd.NoRoom => "Check the letters, or ask your friend for a new link. A room closes 10 minutes after everybody has left.",
             RoomEnd.SignIn => "Your sign-in did not work. Refresh the page and try again.",
             _ => "Something went wrong with the connection. Join again with the room code."
         };

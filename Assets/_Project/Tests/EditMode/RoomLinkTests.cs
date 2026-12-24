@@ -261,6 +261,23 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Link_OnlyAFriendsCodeAsksForARoomThatIsThere()
+        {
+            StringAssert.Contains("\"join\":false", transport.Hello);
+            link.Open("ABC234", "Lucky Fox", "fox", true, isJoining: true);
+            StringAssert.Contains("\"join\":true", transport.Hello);
+        }
+
+        [Test]
+        public void Link_NobodyOpenedTheRoom_SaysSo()
+        {
+            var ends = new List<RoomEnd>();
+            link.OnEnded += ends.Add;
+            Arrive("{'t':'status','state':'closed','reason':4008}");
+            CollectionAssert.AreEqual(new[] { RoomEnd.NoRoom }, ends);
+        }
+
+        [Test]
         public void Link_ClosedByTheServerSaysWhy()
         {
             var ends = new List<RoomEnd>();

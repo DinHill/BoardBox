@@ -219,7 +219,7 @@ namespace BaseGame.UI
         private void Roll()
         {
             if (match == null || match.IsOver) return;
-            if (match.Decider != You) Ui.Toast(UiText.NotYourTurn);
+            if (match.Decider != You) Nudge(status);
             else if (timeline.IsBusy) return;
             else if (IsPicking) Ui.Toast(StreetText.PickTile);
             else if (State.Step == StreetStep.Roll) Submit(StreetAction.Roll);

@@ -16,6 +16,8 @@ namespace BaseGame.UI
         protected const float EndPause = 1.4f;
         private const int RoomSeats = 8;
         private const int TurnBuzz = 40;
+        private const int NudgeMs = 180;
+        private const float RowGap = 8f;
 
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly List<PlayerPlate> plates = new List<PlayerPlate>();
@@ -168,6 +170,39 @@ namespace BaseGame.UI
         {
             match.OnTimeOver += seat => { if (seat == You) Ui.Toast(UiText.TimeOver); };
             Online?.Attach(match);
+        }
+
+        /// <summary>You tapped too early: the line that says whose turn it is jumps, instead of a message that repeats it.</summary>
+        protected static void Nudge(Label status)
+        {
+            status.AddToClassList("nudge");
+            status.schedule.Execute(() => status.RemoveFromClassList("nudge")).StartingIn(NudgeMs);
+        }
+
+        /// <summary>How far down a short message has to go so that it covers no player.</summary>
+        /// <param name="layer">What the message lies in.</param>
+        /// <param name="top">Where it would go without players.</param>
+        public float FreeRowFor(VisualElement layer, float top, float height)
+        {
+            var taken = new List<Vector2>();
+            float origin = layer.worldBound.yMin;
+            for (int seat = 0; seat < players.Count; seat++)
+            {
+                Rect plate = plates[seat].worldBound;
+                if (plate.height > 0f) taken.Add(new Vector2(plate.yMin - origin, plate.yMax - origin));
+            }
+            return FreeRow(taken, top, height);
+        }
+
+        /// <summary>The first place from <paramref name="top"/> down where nothing in <paramref name="taken"/> (from, to) is in the way.</summary>
+        public static float FreeRow(List<Vector2> taken, float top, float height)
+        {
+            taken.Sort((a, b) => a.x.CompareTo(b.x));
+            foreach (Vector2 row in taken)
+            {
+                if (row.x < top + height && row.y > top) top = row.y + RowGap;
+            }
+            return top;
         }
 
         /// <summary>The free space of an element, or zero before its first layout.</summary>

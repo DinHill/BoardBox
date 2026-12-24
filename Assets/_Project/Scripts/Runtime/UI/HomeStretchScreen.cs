@@ -173,15 +173,15 @@ namespace BaseGame.UI
         private void Roll()
         {
             if (match == null || match.IsOver) return;
-            if (State.Turn != You) Ui.Toast(UiText.NotYourTurn);
+            if (State.Turn != You) Nudge(status);
             else if (timeline.IsBusy) return;
-            else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll))) Ui.Toast(UiText.PickHorse);
+            else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll))) Nudge(status);
         }
 
         private void TapHorse(int horse)
         {
             if (timeline.IsBusy || match.IsOver) return;
-            if (State.Turn != You) Ui.Toast(UiText.NotYourTurn);
+            if (State.Turn != You) Nudge(status);
             else if (State.Step == HomeStretchStep.Roll) Ui.Toast(UiText.RollFirst);
             else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Move, horse)))
                 Ui.Toast(UiText.HorseBlocked(Game.WhyNot(You, horse, State.Roll), State.Roll, State.Steps[You, horse], Game.Config.IsVietnamese));

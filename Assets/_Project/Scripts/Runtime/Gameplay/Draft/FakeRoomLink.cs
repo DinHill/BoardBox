@@ -52,7 +52,7 @@ namespace BaseGame.Gameplay.Draft
         public bool IsMuted { get; private set; }
         public bool NeedsTap => false;
 
-        public void Open(string code, string yourName, string avatar, bool isGrownUp)
+        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false)
         {
             room.Open(code, yourName, avatar);
             SetStatus(RoomStatus.Open);

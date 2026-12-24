@@ -447,7 +447,7 @@ namespace BaseGame.UI
             if (IsShowing || (drawWait > 0f && State.Turn == You)) return;
             if (!IsYourTurn)
             {
-                Ui.Toast(NotNow);
+                TellNotNow();
                 return;
             }
             drawWait = DrawPause;
@@ -456,12 +456,19 @@ namespace BaseGame.UI
         }
 
         // Your own card waits for a No Way: then it is still your turn, but there is nothing to do.
-        private string NotNow => State.Step == ShortFuseStep.Window && State.Turn == You ? UiText.WindowIsYours : UiText.NotYourTurn;
+        private void TellNotNow()
+        {
+            if (State.Step == ShortFuseStep.Window && State.Turn == You) Ui.Toast(UiText.WindowIsYours);
+            else Nudge(turn);
+        }
 
         private void Refuse(int index, FuseCard card)
         {
             hand.Refuse(index);
-            Ui.Toast(card == FuseCard.WaterBucket ? UiText.BucketWaits : card == FuseCard.NoWay ? UiText.NoWayWaits : !IsYourTurn ? NotNow : UiText.NeedsPair);
+            if (card == FuseCard.WaterBucket) Ui.Toast(UiText.BucketWaits);
+            else if (card == FuseCard.NoWay) Ui.Toast(UiText.NoWayWaits);
+            else if (!IsYourTurn) TellNotNow();
+            else Ui.Toast(UiText.NeedsPair);
         }
 
         private bool CanUse(FuseCard card) => IsGiving || (IsYourTurn && Game.CanPlay(You, card)) || (card == FuseCard.NoWay && CanSayNoWay);

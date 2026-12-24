@@ -11,7 +11,6 @@
 .small { -unity-font-definition: var(--bold-font); font-size: 18px; color: var(--ink-soft); }
 .caption { -unity-font-definition: var(--bold-font); font-size: 16px; color: var(--ink-soft); white-space: normal; }
 .on-dark { color: var(--cream); }
-.link { margin-left: 16px; margin-right: 16px; }
 
 /* ---- Layout ---- */
 .row { flex-direction: row; align-items: center; }

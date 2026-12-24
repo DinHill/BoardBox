@@ -45,7 +45,7 @@ interface Member {
 /**
  * One game room: who is here, chat, setting up voice, what the host picked, running Full Moon, and keeping the other
  * games in step. It stores no messages; only the lock, the kick list, the host's picks and a running game (with its
- * players' names) are written down. The game goes when it ends, and everything is wiped when the room empties.
+ * players' names) are written down. The game goes when it ends, and everything but the code is wiped when the room empties.
  */
 export class RoomServer extends DurableObject<Env> {
   private readonly realtime: Realtime;
@@ -70,6 +70,8 @@ export class RoomServer extends DurableObject<Env> {
   /** The part of the game that voices and rings were last brought in line with. */
   private part = "";
   private readonly wokeAt = Date.now();
+  /** When the empty room closes. 0 while people are here, null when nobody opened a room with this code. */
+  private closesAt: number | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -82,6 +84,7 @@ export class RoomServer extends DurableObject<Env> {
     }
     ctx.blockConcurrencyWhile(async () => {
       this.setup = (await ctx.storage.get<Setup>("setup")) ?? null;
+      this.closesAt = (await ctx.storage.get<number>("closesAt")) ?? null;
       const table = await ctx.storage.get<TableData>("table");
       if (table) this.table = new Table(table, [...(await ctx.storage.list<string[]>({ prefix: "play:" })).values()].flat());
       const game = await ctx.storage.get<VillageData>("moon");
@@ -141,17 +144,21 @@ export class RoomServer extends DurableObject<Env> {
       if (!back && typeof hello.id === "string" && (await this.isKicked(hello.id))) return socket.close(CLOSE.kicked, "Kicked");
     }
     if (!id) return socket.close(CLOSE.signIn, "Sign in first");
+    // A mistyped code must not leave somebody waiting alone. Who was here before may open the room again.
+    if (hello.join === true && !hello.id && !this.isOpen) return socket.close(CLOSE.noRoom, "No such room");
 
     // Left over from people who are all gone.
     if (this.everyone().length === 0 && !this.village && !this.table) {
       this.setup = null;
-      await this.ctx.storage.deleteAll();
+      this.closesAt = 0;
+      await Promise.all([this.ctx.storage.deleteAll(), this.ctx.storage.put("closesAt", 0)]);
     }
     if (await this.isKicked(id)) return socket.close(CLOSE.kicked, "Kicked");
     const locked = (await this.ctx.storage.get<boolean>("locked")) ?? false;
     if (locked && !back && !this.seats().some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
     // The waits above let other messages in: look again before letting this one take a place.
-    if (this.members.has(socket) || socket.readyState !== WebSocket.OPEN) return;
+    if (this.members.has(socket)) return;
+    if (socket.readyState !== WebSocket.OPEN) return this.everyone().length === 0 ? this.empty() : undefined;
     back = this.find(id);
     if (!back && this.everyone().length >= LIMITS.people) return socket.close(CLOSE.full, "Full");
 
@@ -215,9 +222,21 @@ export class RoomServer extends DurableObject<Env> {
     const host = this.everyone().find((m) => m.id === this.hostId());
     if (host && host.id !== hostBefore) this.tellPerson(host, false);
     this.leaveSeat(id);
-    if (this.everyone().length > 0) return;
+    if (this.everyone().length === 0) this.ctx.waitUntil(this.empty());
+  }
+
+  /** Nobody is left: forgets everything but the code, because a friend may still be on the way. */
+  private async empty(): Promise<void> {
+    const { storage } = this.ctx;
     this.setup = null;
-    this.ctx.waitUntil(this.ctx.storage.deleteAll());
+    this.closesAt = Date.now() + (Number(this.env.KEEP_ROOM_MS) || LIMITS.keepRoomMs);
+    await Promise.all([storage.deleteAll(), storage.put("closesAt", this.closesAt), storage.setAlarm(this.closesAt)]);
+  }
+
+  /** Somebody opened this room, and it has not closed since. */
+  private get isOpen(): boolean {
+    if (this.everyone().length > 0 || this.village || this.table) return true;
+    return this.closesAt !== null && (this.closesAt === 0 || Date.now() < this.closesAt);
   }
 
   /** Somebody is out of the running game, for now: a bot takes over. */
@@ -444,16 +463,21 @@ export class RoomServer extends DurableObject<Env> {
     await this.showMoon();
   }
 
-  /** The game's timer. */
+  /** The timer of Full Moon, and of an empty room. */
   async alarm(): Promise<void> {
-    if (!this.village) return;
+    if (!this.village) {
+      if (!this.closesAt || this.everyone().length > 0) return;
+      if (Date.now() < this.closesAt) return this.ctx.storage.setAlarm(this.closesAt);
+      this.closesAt = null;
+      return this.ctx.storage.deleteAll();
+    }
     // Nobody is left, not even in a short drop: the game would go round for ever.
     if (this.everyone().length === 0) {
       // Right after the server started again, everybody is still on the way back.
       const waitUntil = this.wokeAt + LIMITS.dropGraceMs;
       if (Date.now() < waitUntil) return this.ctx.storage.setAlarm(waitUntil);
       this.village = null;
-      return this.keepMoon();
+      return this.empty();
     }
     this.tellSaid(this.village.tick(Date.now()));
     await this.showMoon();
@@ -510,7 +534,8 @@ export class RoomServer extends DurableObject<Env> {
   private async keepMoon(): Promise<void> {
     if (!this.village) {
       await this.ctx.storage.delete("moon");
-      return this.ctx.storage.deleteAlarm();
+      // The last player may have left with the game: then the timer is the empty room's.
+      return this.closesAt ? this.ctx.storage.setAlarm(this.closesAt) : this.ctx.storage.deleteAlarm();
     }
     await this.ctx.storage.put("moon", this.village.data);
     await this.ctx.storage.setAlarm(this.village.wakeAt);

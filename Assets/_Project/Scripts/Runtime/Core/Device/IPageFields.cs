@@ -17,10 +17,17 @@ namespace BaseGame.Core
         Text,
         Enter,
         Focus,
-        Blur
+        Blur,
+
+        /// <summary>Tab: on to the next thing on the screen.</summary>
+        Next,
+
+        /// <summary>Shift and Tab.</summary>
+        Previous,
+        Escape
     }
 
-    /// <summary>The page's own text boxes, laid over the game's on phones and tablets so that a tap opens the keyboard.</summary>
+    /// <summary>The page's own text boxes, laid over the game's, so that a tap opens the keyboard on phones and every keyboard language works.</summary>
     public interface IPageFields
     {
         /// <summary>Puts a box on the page, or moves it.</summary>
@@ -32,6 +39,9 @@ namespace BaseGame.Core
 
         /// <summary>Replaces the text of a box.</summary>
         void Write(int id, string text);
+
+        /// <summary>Puts the cursor in a box. Phones ignore it: only a tap opens their keyboard.</summary>
+        void Focus(int id);
 
         /// <summary>Takes a box off the page, and closes its keyboard.</summary>
         void Hide(int id);

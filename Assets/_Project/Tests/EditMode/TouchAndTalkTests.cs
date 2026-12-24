@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BaseGame.UI;
 using NUnit.Framework;
 using UnityEngine;
@@ -68,6 +69,19 @@ namespace BaseGame.Tests
                 }
             }
         }
+
+        [Test]
+        public void Message_PlayersUnderTheBar_GoesBelowAllTheirRows()
+        {
+            var twoRows = new List<Vector2> { new Vector2(200f, 300f), new Vector2(80f, 190f), new Vector2(700f, 800f) };
+            float top = GameScreen.FreeRow(twoRows, 68f, 44f);
+            Assert.Greater(top, 300f);
+            Assert.Less(top + 44f, 700f);
+        }
+
+        [Test]
+        public void Message_NobodyUnderTheBar_StaysThere() =>
+            Assert.AreEqual(68f, GameScreen.FreeRow(new List<Vector2> { new Vector2(240f, 320f) }, 68f, 44f));
 
         [Test]
         public void Bubble_LongerLines_StayLonger()
