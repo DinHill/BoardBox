@@ -47,6 +47,7 @@ namespace BaseGame.Core.Online
         public IReadOnlyList<RoomPerson> People => people;
         public string YourId { get; private set; } = string.Empty;
         public bool IsLocked { get; private set; }
+        public bool IsListed { get; private set; }
         public bool IsSettled { get; private set; }
 
         public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false)
@@ -85,6 +86,7 @@ namespace BaseGame.Core.Online
 
         public void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone) => Send(new RoomCommand { t = "quick", phrase = quick, group = NameOf(group) });
         public void SetLocked(bool locked) => Send(new RoomCommand { t = "lock", on = locked });
+        public void SetListed(bool listed) => Send(new RoomCommand { t = "list", on = listed });
         public void Kick(string playerId) => Send(new RoomCommand { t = "kick", id = playerId });
 
         public void StartMoon(int bots, int talkSeconds) => Send(new RoomCommand { t = "moon-start", bots = bots, talk = talkSeconds });
@@ -135,6 +137,11 @@ namespace BaseGame.Core.Online
                 case "locked":
                     IsLocked = message.on;
                     Say(IsLocked ? "The room is locked" : "The room is open");
+                    OnPeopleChanged?.Invoke();
+                    break;
+                case "listed":
+                    IsListed = message.on;
+                    Say(IsListed ? "The room is in the room list now: anyone can join" : "The room is not in the room list any more");
                     OnPeopleChanged?.Invoke();
                     break;
                 case "chat": ReadChat(message); break;
@@ -188,6 +195,7 @@ namespace BaseGame.Core.Online
             YourId = message.id;
             secret = message.secret;
             IsLocked = message.locked;
+            IsListed = message.listed;
             people.Clear();
             if (message.people != null) people.AddRange(message.people);
             OnPeopleChanged?.Invoke();
@@ -243,6 +251,7 @@ namespace BaseGame.Core.Online
             people.Clear();
             YourId = string.Empty;
             IsLocked = false;
+            IsListed = false;
         }
 
         private void SetStatus(RoomStatus status)

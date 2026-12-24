@@ -131,6 +131,12 @@ namespace BaseGame.UI
         public IRoomLink Link => link;
         public IVoiceService Voice { get; private set; }
 
+        /// <summary>The open rooms of the website. Null in the pretend room.</summary>
+        public RoomList OpenRooms { get; private set; }
+
+        /// <summary>Rooms with strangers are for players of 13 and over.</summary>
+        public bool HasRoomList => OpenRooms != null && AgeAnswer.Current == AgeGroup.GrownUp;
+
         /// <summary>The name and avatar this device remembers.</summary>
         public PlayerProfile Profile { get; private set; }
 
@@ -215,6 +221,7 @@ namespace BaseGame.UI
             Voice = new NullVoice();
 #endif
             link = real;
+            OpenRooms = new RoomList(online.Server);
         }
 
         public void Tick(float deltaTime)
@@ -550,6 +557,14 @@ namespace BaseGame.UI
             else Toast(UiText.OnlyHost);
         }
 
+        /// <summary>Host only: lets strangers find the room on the first screen, or not.</summary>
+        public void SetListed(bool listed)
+        {
+            if (!Room.You.IsHost) Toast(UiText.OnlyHost);
+            else if (link.Status != RoomStatus.Open) Toast(UiText.LostConnection);
+            else link.SetListed(listed);
+        }
+
         public void SetMutedForMe(DraftPlayer player, bool muted)
         {
             Room.SetMutedForMe(player, muted);
@@ -731,6 +746,7 @@ namespace BaseGame.UI
         private void OnDestroy()
         {
             link?.Close();
+            OpenRooms?.Close();
             if (panel != null) Destroy(panel);
         }
 

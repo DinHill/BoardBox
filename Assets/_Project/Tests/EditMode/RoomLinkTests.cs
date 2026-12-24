@@ -269,6 +269,42 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Link_KnowsWhetherStrangersCanFindTheRoom()
+        {
+            Enter();
+            Assert.IsFalse(link.IsListed);
+            link.SetListed(true);
+            StringAssert.Contains("\"t\":\"list\"", transport.Sent[0]);
+            Assert.IsFalse(link.IsListed, "only the server's answer counts");
+            int changes = 0;
+            link.OnPeopleChanged += () => changes++;
+            Arrive("{'t':'listed','on':true}");
+            Assert.IsTrue(link.IsListed);
+            Assert.AreEqual(1, changes);
+            link.Close();
+            Assert.IsFalse(link.IsListed);
+        }
+
+        [Test]
+        public void RoomList_ReadsTheServersAnswer_AndLeavesOutWhatItCannotOpen()
+        {
+            const string answer = "{\"rooms\":[{\"code\":\"KTM482\",\"game\":1,\"host\":\"An\",\"avatar\":\"cat\",\"taken\":2,\"seats\":4,\"playing\":true},"
+                + "{\"code\":\"\",\"game\":1},{\"code\":\"ABC234\",\"game\":0,\"host\":\"Bo\",\"avatar\":\"fox\",\"taken\":1,\"seats\":8,\"playing\":false},"
+                + "{\"code\":\"ABC235\",\"game\":19}]}";
+            List<RoomListing> rooms = RoomList.Read(answer);
+            CollectionAssert.AreEqual(new[] { "KTM482", "ABC234", "ABC235" }, rooms.Select(room => room.code));
+            Assert.IsTrue(rooms[0].playing);
+            var (here, others) = RoomBrowser.Split(rooms, BoardGame.HomeStretch);
+            CollectionAssert.AreEqual(new[] { "KTM482" }, here.Select(room => room.code));
+            CollectionAssert.AreEqual(new[] { "ABC234" }, others.Select(room => room.code), "a game from a newer version is not shown");
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("<html>")]
+        public void RoomList_NoRealAnswer_IsNoList(string answer) => Assert.IsNull(RoomList.Read(answer));
+
+        [Test]
         public void Link_NobodyOpenedTheRoom_SaysSo()
         {
             var ends = new List<RoomEnd>();

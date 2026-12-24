@@ -142,6 +142,15 @@ namespace BaseGame.UI
         public const string GhostsOnly = " (ghosts)";
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
+        public const string WatchRoom = "Watch";
+        public const string OpenRooms = "Join an open room, or make your own.";
+        public const string CreateNewRoom = "Create new room";
+        public const string LookingForRooms = "Looking for open rooms...";
+        public const string NoOpenRooms = "No open rooms for this game right now.";
+        public const string NoRoomList = "The room list is not available right now. You can still create a room or join with a code.";
+        public const string OtherGames = "Other games";
+        public const string ShowInList = "Show in room list";
+        public static string WhoCanJoin(bool isListed) => isListed ? "Anyone can join, chat and talk" : "Only people with your link or code can join";
         public const string SaveProfile = "Save";
         public const string Continue = "Continue";
         public const string YearExample = "Year";
@@ -346,6 +355,9 @@ namespace BaseGame.UI
         public static string GhostGift(string name, bool isYou) => "The ghosts gave " + (isYou ? "you" : name) + " a card";
         public static string PeekTitle(int cards) => cards == 1 ? "The last card" : "The next " + cards + " cards";
         public static string CardsAbove(int cards) => cards == 0 ? "It is the next card" : Cards(cards) + " on top of it";
+
+        public static string RoomLine(BoardGame game, int taken, int seats, bool isPlaying) =>
+            GameName(game) + ", " + taken + " of " + seats + (isPlaying ? ", playing now" : ", waiting");
 
         public static string GameLine(BoardGame game) => game switch
         {

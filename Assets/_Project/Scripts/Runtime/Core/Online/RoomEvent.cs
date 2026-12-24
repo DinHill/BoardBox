@@ -18,6 +18,7 @@ namespace BaseGame.Core.Online
         public bool joined;
         public bool kicked;
         public bool locked;
+        public bool listed;
         public bool on;
         public string from;
         public string text;

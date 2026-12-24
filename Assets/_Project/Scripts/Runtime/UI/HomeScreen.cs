@@ -22,6 +22,7 @@ namespace BaseGame.UI
         private readonly VisualElement light;
         private readonly List<Button> tiles = new List<Button>();
         private readonly List<GameCover> covers;
+        private readonly RoomBrowser browser;
 
         public HomeScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -32,13 +33,14 @@ namespace BaseGame.UI
             lamp = root.Q("lamp");
             light = root.Q("light");
             covers = root.Query<GameCover>().ToList();
+            if (ui.OpenRooms != null) browser = new RoomBrowser(ui, ui.OpenRooms);
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
             root.Q<Button>("create").clicked += () => ui.CreateRoom();
             foreach (BoardGame game in DraftRoom.Games)
             {
                 var tile = root.Q<Button>("game-" + game);
-                tile.clicked += () => ui.CreateRoom(game);
+                tile.clicked += () => PickGame(game);
                 tiles.Add(tile);
             }
             root.Q<Button>("play-now").clicked += ui.PlayNow;
@@ -61,6 +63,7 @@ namespace BaseGame.UI
         public override void OnHide()
         {
             foreach (GameCover cover in covers) cover.Stop();
+            browser?.Close();
         }
 
         // The lamp swings a little, and its light with it.
@@ -69,6 +72,13 @@ namespace BaseGame.UI
             float swing = UiMotion.Reduced ? 0f : Mathf.Sin(Time.unscaledTime * SwingSpeed) * SwingDegrees;
             lamp.style.rotate = new Rotate(swing);
             light.style.rotate = new Rotate(swing);
+            browser?.Tick(deltaTime);
+        }
+
+        private void PickGame(BoardGame game)
+        {
+            if (Ui.HasRoomList) browser.Show(game);
+            else Ui.CreateRoom(game);
         }
 
         // Who plays on this device, once it knows.

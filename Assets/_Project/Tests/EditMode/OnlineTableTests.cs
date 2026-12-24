@@ -129,6 +129,7 @@ namespace BaseGame.Tests
             public RoomStatus Status => RoomStatus.Open;
             public IReadOnlyList<RoomPerson> People => Array.Empty<RoomPerson>();
             public bool IsLocked => false;
+            public bool IsListed => false;
             public bool IsSettled => true;
             public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false) { }
             public void Close() { }
@@ -136,6 +137,7 @@ namespace BaseGame.Tests
             public void SendText(string text, ChatGroup group = ChatGroup.Everyone) { }
             public void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone) { }
             public void SetLocked(bool locked) { }
+            public void SetListed(bool listed) { }
             public void Kick(string playerId) { }
             public void StartMoon(int bots, int talkSeconds) { }
             public void PickInMoon(int target) { }

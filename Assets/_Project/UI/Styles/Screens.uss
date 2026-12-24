@@ -226,6 +226,7 @@
 .option--later { display: none; }
 .option--stacked { min-height: 0; padding: 8px 10px 12px 4px; }
 .option__label { flex-shrink: 1; }
+.option__why { margin: 0 12px 4px 0; white-space: normal; }
 .app .option--stacked > .option__label { margin-bottom: 6px; }
 
 .seat-tile {
@@ -650,6 +651,16 @@
 .person > .icon-button { background-color: var(--cream-shade); }
 
 /* ---- Settings and dialog contents ---- */
+.room-list { width: 560px; max-height: 420px; }
+.app .room-list__line { margin: 8px 4px; -unity-text-align: middle-center; white-space: normal; }
+.room-list__row { flex-direction: row; align-items: center; flex-shrink: 0; min-height: 76px; margin: 4px 0; padding: 8px 14px; border-width: 3px; border-color: var(--cream-shade); border-radius: 16px; background-color: var(--cream); color: var(--ink); }
+.room-list__row:hover { background-color: var(--cream-shade); }
+.room-list__row > .avatar { width: 56px; height: 56px; flex-shrink: 0; margin-right: 12px; }
+.room-list__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; align-items: flex-start; }
+.room-list__join { flex-shrink: 0; margin-left: 10px; padding: 8px 18px; border-radius: 20px; background-color: var(--gold); color: var(--ink); -unity-font-definition: var(--bold-font); font-size: 18px; }
+.phone .room-list { max-height: 250px; }
+.phone.upright .room-list { width: 434px; max-height: 520px; }
+.phone .room-list__words .h3 { font-size: 20px; }
 .settings { width: 100%; max-width: 720px; max-height: 100%; }
 .settings__list { padding: 8px 24px 16px 24px; }
 .year { width: 180px; align-self: center; }

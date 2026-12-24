@@ -7,10 +7,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "RoomServer" },
-      { "name": "BUDGET", "class_name": "VoiceBudget" }
+      { "name": "BUDGET", "class_name": "VoiceBudget" },
+      { "name": "LIST", "class_name": "RoomList" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer", "VoiceBudget"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomServer", "VoiceBudget"] },
+    { "tag": "v2", "new_sqlite_classes": ["RoomList"] }
+  ],
   "vars": {
     // "on" lets people in without a Unity sign-in, which the game does not send yet: anyone with the address can open a room.
     "GUESTS": "on",

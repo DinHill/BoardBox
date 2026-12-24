@@ -102,6 +102,8 @@ export type ClientMessage =
   | { t: "quick"; phrase: number; group?: ChatGroup }
   | { t: "kick"; id: string }
   | { t: "lock"; on: boolean }
+  // Host only, 13 and over: strangers may find the room in the list on the first screen.
+  | { t: "list"; on: boolean }
   | { t: "speaking"; on: boolean }
   | { t: "mute"; on: boolean }
   // Voice setup. `attempt` marks one try at joining, so late answers to an old try are ignored.
@@ -128,11 +130,12 @@ export type ClientMessage =
   | { t: "moon-say"; line: MoonLine; about: number };
 
 export type ServerMessage =
-  | { t: "welcome"; id: string; secret: string; people: Person[]; locked: boolean; voice: boolean }
+  | { t: "welcome"; id: string; secret: string; people: Person[]; locked: boolean; listed: boolean; voice: boolean }
   | { t: "person"; person: Person; joined: boolean }
   | { t: "left"; id: string; kicked: boolean }
   | { t: "chat"; from: string; text: string; phrase: number; hidden: boolean; group: ChatGroup }
   | { t: "locked"; on: boolean }
+  | { t: "listed"; on: boolean }
   | { t: "speaking"; id: string; on: boolean }
   /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps),
    *  "late" (meant for fewer people than would read it now). */

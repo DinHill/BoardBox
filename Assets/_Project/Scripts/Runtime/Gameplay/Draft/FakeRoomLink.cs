@@ -46,6 +46,9 @@ namespace BaseGame.Gameplay.Draft
         public string YourId => room.You?.Id ?? string.Empty;
         public bool IsLocked => room.IsLocked;
 
+        /// <summary>Always false: nobody else could find it.</summary>
+        public bool IsListed => false;
+
         /// <summary>Always false: there is nobody to show the room to.</summary>
         public bool IsSettled => false;
         public VoiceState State { get; private set; }
@@ -73,6 +76,7 @@ namespace BaseGame.Gameplay.Draft
 
         public void SendQuick(int quick, ChatGroup group = ChatGroup.Everyone) => Echo(new RoomMessage(YourId, string.Empty, RoomMessageKind.Quick, quick));
         public void SetLocked(bool locked) => room.SetLocked(locked);
+        public void SetListed(bool listed) { }
         public void Kick(string playerId) => room.Remove(room.ById(playerId));
 
         // Full Moon with other people needs the room server. Alone, the screen runs a practice game itself.

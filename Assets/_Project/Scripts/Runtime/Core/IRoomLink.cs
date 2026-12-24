@@ -68,7 +68,7 @@ namespace BaseGame.Core
         /// <summary>Raised with a player ID and whether that player is speaking now.</summary>
         event Action<string, bool> OnSpeakingChanged;
 
-        /// <summary>Raised when <see cref="People"/> or <see cref="IsLocked"/> changed.</summary>
+        /// <summary>Raised when <see cref="People"/>, <see cref="IsLocked"/> or <see cref="IsListed"/> changed.</summary>
         event Action OnPeopleChanged;
         event Action<RoomStatus> OnStatusChanged;
         event Action<ChatNotice> OnNotice;
@@ -80,6 +80,9 @@ namespace BaseGame.Core
         IReadOnlyList<RoomPerson> People { get; }
         string YourId { get; }
         bool IsLocked { get; }
+
+        /// <summary>Strangers can find this room in the list on the first screen.</summary>
+        bool IsListed { get; }
 
         /// <param name="isJoining">The room must be there already. Otherwise the code opens a new one.</param>
         void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false);
@@ -94,6 +97,9 @@ namespace BaseGame.Core
 
         /// <summary>Host only: keeps new people out.</summary>
         void SetLocked(bool locked);
+
+        /// <summary>Host only, 13 and over: puts the room in the list on the first screen, or takes it out.</summary>
+        void SetListed(bool listed);
 
         /// <summary>Host only.</summary>
         void Kick(string playerId);

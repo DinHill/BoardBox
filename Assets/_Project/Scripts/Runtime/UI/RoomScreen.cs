@@ -20,6 +20,9 @@ namespace BaseGame.UI
         private readonly Label waiting;
         private readonly Label count;
         private readonly VisualElement[] rows;
+        private readonly VisualElement listRow = new VisualElement();
+        private readonly SwitchToggle listToggle = new SwitchToggle();
+        private readonly Label listWhy = new Label();
         private BoardGame? shownGame;
         private string gameIcon;
         private string gameArt;
@@ -44,6 +47,25 @@ namespace BaseGame.UI
             changeGame = root.Q<Button>("change-game");
             changeGame.clicked += PickGame;
             start.clicked += () => ui.StartGame();
+
+            listRow.AddToClassList("option");
+            listRow.AddToClassList("row");
+            var words = new VisualElement();
+            words.AddToClassList("option__label");
+            var name = new Label(UiText.ShowInList);
+            name.AddToClassList("body-text");
+            words.Add(name);
+            listWhy.AddToClassList("caption");
+            listWhy.AddToClassList("option__why");
+            words.Add(listWhy);
+            listRow.Add(words);
+            listRow.Add(listToggle);
+            listToggle.OnChanged += on =>
+            {
+                ui.SetListed(on);
+                // It moves when the server says so.
+                listToggle.SetWithoutNotify(ui.Link.IsListed);
+            };
             room.OnChanged += Refresh;
         }
 
@@ -126,6 +148,10 @@ namespace BaseGame.UI
             waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             start.EnableInClassList("btn--off", reason.Length > 0);
 
+            listRow.style.display = Ui.HasRoomList ? DisplayStyle.Flex : DisplayStyle.None;
+            listToggle.SetWithoutNotify(Ui.Link.IsListed);
+            listToggle.SetEnabled(isHost);
+            listWhy.text = UiText.WhoCanJoin(Ui.Link.IsListed);
             // The room can change a setting by itself, for example when a fourth player makes a race too long.
             foreach ((DraftOption option, SegmentedChoice pills) in choices)
             {
@@ -147,6 +173,7 @@ namespace BaseGame.UI
             options.Clear();
             choices.Clear();
             switches.Clear();
+            options.Add(listRow);
             foreach (DraftOption option in room.Options)
             {
                 DraftOption current = option;

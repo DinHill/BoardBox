@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { playerFromToken } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { clean } from "./filter.ts";
+import type { ListedRoom } from "./list.ts";
 import { MOON_PLAYERS, type Said } from "./moon.ts";
 import { CLOSE, LIMITS, QUICK_LINES, type ClientMessage, type Person, type ServerMessage, type Setup } from "./protocol.ts";
 import { Realtime } from "./realtime.ts";
@@ -72,6 +73,12 @@ export class RoomServer extends DurableObject<Env> {
   private readonly wokeAt = Date.now();
   /** When the empty room closes. 0 while people are here, null when nobody opened a room with this code. */
   private closesAt: number | null = null;
+  private locked = false;
+  /** This room's code while its host wants it in the room list, or "". */
+  private listedAs = "";
+  /** What the room list was told last, as text. */
+  private toldList = "";
+  private telling: Promise<void> = Promise.resolve();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -85,6 +92,9 @@ export class RoomServer extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.setup = (await ctx.storage.get<Setup>("setup")) ?? null;
       this.closesAt = (await ctx.storage.get<number>("closesAt")) ?? null;
+      this.locked = (await ctx.storage.get<boolean>("locked")) ?? false;
+      this.listedAs = (await ctx.storage.get<string>("listedAs")) ?? "";
+      this.toldList = (await ctx.storage.get<string>("toldList")) ?? "";
       const table = await ctx.storage.get<TableData>("table");
       if (table) this.table = new Table(table, [...(await ctx.storage.list<string[]>({ prefix: "play:" })).values()].flat());
       const game = await ctx.storage.get<VillageData>("moon");
@@ -97,9 +107,10 @@ export class RoomServer extends DurableObject<Env> {
     });
   }
 
-  async fetch(): Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
+    // The code stays with the connection while the room server sleeps.
+    this.ctx.acceptWebSocket(server, [new URL(request.url).pathname.split("/").pop()!]);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -109,9 +120,10 @@ export class RoomServer extends DurableObject<Env> {
     const member = this.members.get(socket);
     if (message.t === "hello") {
       if (!member) await this.enter(socket, message);
-      return;
+      return this.tellList();
     }
     if (member) await this.handle(socket, member, message);
+    this.tellList();
   }
 
   async webSocketClose(socket: WebSocket, code: number): Promise<void> {
@@ -151,11 +163,12 @@ export class RoomServer extends DurableObject<Env> {
     if (this.everyone().length === 0 && !this.village && !this.table) {
       this.setup = null;
       this.closesAt = 0;
+      this.locked = false;
+      this.listedAs = "";
       await Promise.all([this.ctx.storage.deleteAll(), this.ctx.storage.put("closesAt", 0)]);
     }
     if (await this.isKicked(id)) return socket.close(CLOSE.kicked, "Kicked");
-    const locked = (await this.ctx.storage.get<boolean>("locked")) ?? false;
-    if (locked && !back && !this.seats().some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
+    if (this.locked && !back && !this.seats().some((s) => s.id === id)) return socket.close(CLOSE.locked, "Locked");
     // The waits above let other messages in: look again before letting this one take a place.
     if (this.members.has(socket)) return;
     if (socket.readyState !== WebSocket.OPEN) return this.everyone().length === 0 ? this.empty() : undefined;
@@ -191,7 +204,8 @@ export class RoomServer extends DurableObject<Env> {
       id,
       secret: member.secret,
       people: this.everyone().map((m) => this.person(m, member)),
-      locked,
+      locked: this.locked,
+      listed: this.listedAs !== "",
       voice: this.realtime.isSetUp,
     });
     this.tellPerson(member, !wasShown, socket);
@@ -223,12 +237,16 @@ export class RoomServer extends DurableObject<Env> {
     if (host && host.id !== hostBefore) this.tellPerson(host, false);
     this.leaveSeat(id);
     if (this.everyone().length === 0) this.ctx.waitUntil(this.empty());
+    else this.tellList();
   }
 
   /** Nobody is left: forgets everything but the code, because a friend may still be on the way. */
   private async empty(): Promise<void> {
     const { storage } = this.ctx;
     this.setup = null;
+    this.locked = false;
+    this.listedAs = "";
+    this.tellList();
     this.closesAt = Date.now() + (Number(this.env.KEEP_ROOM_MS) || LIMITS.keepRoomMs);
     await Promise.all([storage.deleteAll(), storage.put("closesAt", this.closesAt), storage.setAlarm(this.closesAt)]);
   }
@@ -273,6 +291,41 @@ export class RoomServer extends DurableObject<Env> {
     this.dropped.delete(id);
   }
 
+  // ---- The room list ----
+
+  /** This room as the room list may show it. Null while it is private, locked, full or still being set up. */
+  private get asListed(): ListedRoom | null {
+    const host = this.find(this.hostId() ?? "");
+    if (!this.listedAs || this.locked || !this.setup || !host?.grownUp) return null;
+    // Whoever comes when bots have every seat could only watch.
+    const taken = this.everyone().length + this.setup.seats.filter((seat) => seat.startsWith("bot:")).length;
+    const seats = this.setup.seats.length;
+    if (taken >= seats) return null;
+    return { code: this.listedAs, game: this.setup.game, host: host.name, avatar: host.avatar, taken, seats, playing: !!this.village || !!this.table };
+  }
+
+  /** Tells the room list what changed, if anything did. */
+  private tellList(): void {
+    const room = this.asListed;
+    const text = room ? JSON.stringify(room) : "";
+    if (text === this.toldList) return;
+    const { code } = room ?? (JSON.parse(this.toldList) as ListedRoom);
+    this.toldList = text;
+    const list = this.env.LIST.getByName("all");
+    // One after the other, so an old state never arrives last.
+    this.telling = this.telling
+      .then(() => (room ? list.show(room) : list.hide(code)))
+      .catch((error) => console.warn("The room list did not answer", String(error)));
+    this.ctx.waitUntil(Promise.all([this.telling, this.ctx.storage.put("toldList", text)]));
+  }
+
+  /** The room list asks whether this room is still there. */
+  async listing(): Promise<ListedRoom | null> {
+    const room = this.asListed;
+    this.toldList = room ? JSON.stringify(room) : "";
+    return room;
+  }
+
   // ---- Messages ----
 
   private async handle(socket: WebSocket, member: Member, message: ClientMessage): Promise<void> {
@@ -292,8 +345,14 @@ export class RoomServer extends DurableObject<Env> {
         return this.kick(member, message.id);
       case "lock":
         if (member.id !== this.hostId()) return;
-        await this.ctx.storage.put("locked", message.on === true);
-        return this.tellAll({ t: "locked", on: message.on === true });
+        this.locked = message.on === true;
+        this.tellAll({ t: "locked", on: this.locked });
+        return this.ctx.storage.put("locked", this.locked);
+      case "list":
+        if (member.id !== this.hostId() || !member.grownUp) return;
+        this.listedAs = message.on === true ? this.ctx.getTags(socket)[0]! : "";
+        this.tellAll({ t: "listed", on: this.listedAs !== "" });
+        return this.ctx.storage.put("listedAs", this.listedAs);
       case "speaking":
         if (!member.voice?.ready || (member.voice.muted && message.on === true)) return;
         if (message.on === true) this.speaking.add(member.id);
@@ -481,6 +540,7 @@ export class RoomServer extends DurableObject<Env> {
     }
     this.tellSaid(this.village.tick(Date.now()));
     await this.showMoon();
+    this.tellList();
   }
 
   /** After any change: shows everyone what they may see, brings voice in line, and sets the next timer. */

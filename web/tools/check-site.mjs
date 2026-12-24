@@ -54,6 +54,9 @@ await check("the front page opens the game", async () => {
 await check("a room link opens its room", async () => {
   need((await open("/r/KTM-482")).headers.get("location") === "/play/?room=KTM482", "it goes somewhere else");
 });
+await check("the room list answers", async () => {
+  need(Array.isArray((await (await open("/api/rooms")).json()).rooms), "no list of rooms");
+});
 await check("pages carry the security headers", async () => {
   const { headers } = await open("/play/");
   need(headers.get("content-security-policy")?.includes("default-src 'self'"), "no content security policy");

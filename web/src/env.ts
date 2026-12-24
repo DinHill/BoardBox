@@ -1,10 +1,12 @@
 import type { RoomServer } from "./room.ts";
 import type { VoiceBudget } from "./budget.ts";
+import type { RoomList } from "./list.ts";
 
 /** Settings and secrets. See wrangler.jsonc. */
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomServer>;
   BUDGET: DurableObjectNamespace<VoiceBudget>;
+  LIST: DurableObjectNamespace<RoomList>;
   GUESTS: string;
   UNITY_PROJECT_ID: string;
   REALTIME_URL: string;
@@ -13,6 +15,8 @@ export interface Env {
   MOON_SPEED?: string;
   /** Only for tests: how many milliseconds an empty room stays open. */
   KEEP_ROOM_MS?: string;
+  /** Only for tests: after how many milliseconds of silence the room list asks a room. */
+  LIST_CHECK_MS?: string;
   REALTIME_APP_ID?: string;
   REALTIME_APP_SECRET?: string;
   TURN_KEY_ID?: string;

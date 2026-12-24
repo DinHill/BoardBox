@@ -2,6 +2,7 @@ import type { Env } from "./env.ts";
 
 export { RoomServer } from "./room.ts";
 export { VoiceBudget } from "./budget.ts";
+export { RoomList } from "./list.ts";
 
 const ROOM_PATH = /^\/api\/room\/([A-Za-z0-9_-]{4,64})$/;
 const GAME_PATH = "/play/";
@@ -16,6 +17,10 @@ export default {
     if (url.pathname.startsWith("/r/")) {
       const code = INVITE_PATH.exec(url.pathname)?.[1].replace("-", "").toUpperCase();
       return goTo(code ? `${GAME_PATH}?room=${code}` : GAME_PATH);
+    }
+    if (url.pathname === "/api/rooms") {
+      if (request.method !== "GET") return new Response("Only GET", { status: 405 });
+      return Response.json({ rooms: await env.LIST.getByName("all").all() }, { headers: { "Cache-Control": "no-store" } });
     }
     const room = ROOM_PATH.exec(url.pathname);
     if (!room) return new Response("Not found", { status: 404 });
