@@ -28,7 +28,8 @@ In development, version 0.0.1. Online play is ready for its first test over the 
 | Rooms, text chat, quick chat, emotes | Working on one PC |
 | Group voice | Working on one PC in Chrome. Not tried on phones or on the real Cloudflare service |
 | Phones | Every screen fits, upright too, checked at phone sizes in Chrome. Not tried on a real phone, in Safari or in Firefox |
-| How to play, Privacy and Terms pages | Not written yet |
+| How to play | A one-screen guide for each game, on the first screen, in the room and behind the ? at the table |
+| Privacy and Terms pages | Not written yet |
 
 What comes next is in the [task list](production/todo-0.0.1.md), and what changed is in the [changelog](CHANGELOG.md).
 

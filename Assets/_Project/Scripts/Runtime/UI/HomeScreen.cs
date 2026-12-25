@@ -35,6 +35,7 @@ namespace BaseGame.UI
             covers = root.Query<GameCover>().ToList();
             if (ui.OpenRooms != null) browser = new RoomBrowser(ui, ui.OpenRooms);
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
+            root.Q<Button>("home-help").clicked += ui.ShowGuide;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
             root.Q<Button>("create").clicked += () => ui.CreateRoom();
             foreach (BoardGame game in DraftRoom.Games)

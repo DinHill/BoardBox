@@ -72,6 +72,9 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
   instead of opening Leave
 - Sounds for cards, dice, pieces, money, your turn, winning and losing, a tick for each of your last five seconds, and quiet music.
   Settings has sliders for sound and music, music starts switched off on phones, and it gets quieter while somebody talks in voice chat
+- How to play: a one-screen guide with pictures for each game, on the first screen, in the room and behind a ? at the table, which glows the
+  first time you play a game. In a room it also explains the settings the host chose. A game against bots waits while you read
+- One line under every setting in the room says what it changes
 - Not tested yet: real phones, Safari, Firefox and the real Cloudflare voice service
 
 # Template history (BaseGameUnity)

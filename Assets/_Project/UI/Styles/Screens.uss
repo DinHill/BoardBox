@@ -62,10 +62,15 @@
 .phone.upright.app--in-voice #copy { display: none; }
 .phone.upright.app--in-voice .top-bar__right > .icon-button, .phone.upright.app--in-voice .top-bar__pill { margin-left: 4px; }
 .react { display: none; }
+.help { display: none; }
+.app--in-game .help { display: flex; }
+.app .help__mark { -unity-font-definition: var(--display-font); font-size: 34px; -unity-text-align: middle-center; color: var(--ink); }
 .app--in-game .react--on { display: flex; }
 /* Copy and Invite are for the room. At the table their place goes to the reactions. */
 .phone.upright.app--in-game .top-bar__pill > .icon-button { display: none; }
 .phone.upright.app--in-game .top-bar__pill { padding: 0 14px; }
+/* With voice on, the buttons need the room. Leave still says the code. */
+.phone.upright.app--in-game.app--in-voice .top-bar__pill { display: none; }
 
 .tray { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: flex-end; }
 .tray__panel { width: 376px; max-height: 100%; padding: 12px; }
@@ -173,6 +178,11 @@
 .phone.upright .game-tile__name { font-size: 16px; }
 .phone.upright .game-tile .small { font-size: 16px; }
 
+.home__top .icon-button { margin-left: 10px; }
+.desktop .home__help { flex-direction: row; width: auto; padding: 0 24px 0 20px; }
+.home__help-label { display: none; margin-left: 10px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--ink); }
+.desktop .home__help-label { display: flex; }
+
 /* ---- Name ---- */
 .name { align-items: center; justify-content: center; }
 .name__panel { width: 100%; max-width: 960px; padding: 32px; }
@@ -225,6 +235,7 @@
 .option--stacked { min-height: 0; padding: 8px 10px 12px 4px; }
 .option__label { flex-shrink: 1; }
 .option__why { margin: 0 12px 4px 0; white-space: normal; }
+.room__guide { min-height: 50px; margin: 4px 0; padding: 0 18px; border-radius: 22px; font-size: 18px; }
 .app .option--stacked > .option__label { margin-bottom: 6px; }
 
 .seat-tile {
@@ -647,6 +658,49 @@
 .person .slider .unity-base-slider__dragger { width: 28px; height: 28px; top: 4px; }
 .person--out > .avatar { opacity: 0.5; }
 .person > .icon-button { background-color: var(--cream-shade); }
+
+/* ---- How to play ---- */
+.guide { width: 100%; max-width: 1080px; max-height: 100%; }
+.guide__header { flex-direction: row; align-items: center; padding-right: 84px; }
+.guide__title { flex-shrink: 0; margin-right: 20px; }
+.guide__close { position: absolute; right: 8px; top: 8px; }
+.guide__tabs { display: none; flex-direction: row; }
+.guide--all .guide__tabs { display: flex; }
+.guide__tab { width: 56px; height: 56px; flex-shrink: 0; margin: 0 5px; padding: 0; align-items: center; justify-content: center; border-width: 4px; border-color: rgba(0, 0, 0, 0); border-radius: 18px; opacity: 0.55; transition: opacity 120ms, scale 120ms; }
+.guide__tab:hover { opacity: 0.85; }
+.guide__tab--on, .guide__tab--on:hover { opacity: 1; border-color: var(--ink); }
+.guide__tab > .icon { -unity-background-image-tint-color: var(--cream); }
+.guide__body { padding: 18px 24px 20px 24px; }
+.guide__top { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.guide__cover { width: 230px; height: 132px; flex-shrink: 0; margin-right: 22px; border-radius: 20px; overflow: hidden; }
+.guide__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.app .guide__goal { margin-top: 4px; -unity-font-definition: var(--bold-font); font-size: 22px; white-space: normal; }
+.guide__steps { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.guide__step { flex-direction: row; align-items: center; width: 49%; min-height: 100px; padding: 8px 0; }
+.guide-art { width: 76px; height: 76px; flex-shrink: 0; margin-right: 16px; align-items: center; justify-content: center; }
+.guide-art--icon { border-radius: 20px; }
+.guide-art__icon { width: 46px; height: 46px; -unity-background-image-tint-color: var(--cream); }
+.app .guide__heading { -unity-font-definition: var(--heavy-font); font-size: 21px; }
+.app .guide__text { font-size: 19px; white-space: normal; }
+.guide__room { margin-top: 12px; padding: 14px 18px; border-radius: 18px; background-color: var(--cream-shade); }
+.app .guide__rule { margin-top: 4px; font-size: 18px; white-space: normal; }
+.phone .guide__header { height: 68px; }
+.phone .guide__title { font-size: 28px; }
+.phone .guide__close { width: 56px; height: 56px; top: 6px; }
+.phone .guide__tab { width: 50px; height: 50px; margin: 0 4px; }
+.phone .guide__body { padding: 8px 16px 12px 16px; }
+.phone .guide__top { margin-bottom: 2px; }
+.phone .guide__cover { width: 138px; height: 84px; margin-right: 16px; }
+.phone .guide__top .h2 { font-size: 26px; }
+.app.phone .guide__goal { margin-top: 0; font-size: 19px; }
+.phone .guide__step { min-height: 88px; padding: 4px 0; }
+.upright .guide { max-width: 760px; }
+.upright .guide__step { width: 100%; }
+.upright .guide__header { flex-wrap: wrap; height: auto; min-height: 80px; padding-top: 8px; }
+.upright .guide__title { width: 100%; height: 60px; -unity-text-align: middle-left; }
+.upright .guide__tabs { margin: 4px 0 12px 0; }
+.phone.upright .guide__header { min-height: 68px; padding: 4px 16px 0 16px; }
+.phone.upright .guide__tab { width: 64px; height: 58px; margin: 0 14px 0 0; }
 
 /* ---- Settings and dialog contents ---- */
 .room-list { width: 560px; max-height: 420px; }

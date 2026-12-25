@@ -49,7 +49,9 @@ and voice are built (sections 2, 4 and 6), and all three games play against bots
 - [x] Polish pass (owner, 2026-12-23): name, avatar and settings remembered on the device (`Core/Device/`), new cards, boards and
       covers drawn in code, movement and effects in all three games, results moment, Reduce motion follows the device.
       Screenshots: `production/qa/evidence/polish-*.png`
-- [ ] Home's How to play, Privacy and Terms links do nothing yet
+- [x] How to play on Home, in the room and behind a ? at the table, and one line under every house rule. Tests: `GuideTests`.
+      Screenshots: `production/qa/evidence/guide-*.png` (2026-12-25)
+- [ ] Privacy and Terms pages (their links are gone from Home until then)
 - [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
 
 ## 2b. The three games against bots, before the rooms (owner, 2026-12-22)
@@ -88,7 +90,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Full Moon played once from start to end by Unity and four simulated people on the local server (2026-12-23)
 - [x] Home and game picker for six games. Screenshots: `production/qa/evidence/{five-in-a-row,short-fuse,full-moon,home-six}*.png`
 - [x] Deep check of all six games, rules and interface; problems fixed (2026-12-23)
-- [ ] Owner decides: a How to play page for each game (first time it opens, and a ? button at the table)
+- [x] A How to play page for each game: the ? at the table glows the first time, nothing opens by itself (2026-12-25)
 - [ ] Owner decides: when time runs out in Five in a Row, place the square the player was pointing at instead of a bot's move
 - [ ] Owner plays the three new games
 - [ ] Full Moon with 5 to 8 real people, with voice

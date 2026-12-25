@@ -156,7 +156,7 @@ namespace BaseGame.UI
         public const string YearExample = "Year";
         public const string LeaveTitle = "Leave the room?";
         public const string LeaveText = "Your seat is freed for someone else.";
-        public const string LeaveTable = "A bot plays for you. Come back with the room code to take your seat again.";
+        public static string LeaveTable(string code) => "A bot plays for you. Come back with the code " + code + " to take your seat again.";
         public const string LeaveBots = "This game against the bots ends.";
         public const string LeaveEmpty = "Nobody else is here. The room code works for 10 more minutes.";
         public const string ForgetTitle = "Forget me?";

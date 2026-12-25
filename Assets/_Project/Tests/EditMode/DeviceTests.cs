@@ -130,11 +130,30 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void KnownGames_StayKnownOnTheNextVisit()
+        {
+            var settings = new DeviceSettings(store, false);
+            Assert.IsFalse(settings.KnowsGame("LastCard"));
+            settings.KnowGame("LastCard");
+            settings.KnowGame("FullMoon");
+            settings.KnowGame("LastCard");
+
+            var next = new DeviceSettings(store, false);
+
+            Assert.IsTrue(next.KnowsGame("LastCard"));
+            Assert.IsTrue(next.KnowsGame("FullMoon"));
+            Assert.IsFalse(next.KnowsGame("Full"));
+            Assert.AreEqual("LastCard,FullMoon", store.Saved["known-games"]);
+        }
+
+        [Test]
         public void Forget_LeavesNothingOnTheDevice()
         {
             var profile = new PlayerProfile(store);
             profile.Save("Lucky Fox", "fox");
             var settings = new DeviceSettings(store, false) { SoundVolume = 0.1f, MusicVolume = 0.1f, VoiceVolume = 0.5f, HoldToTalk = true, InterfaceSize = 0, ReduceMotion = true, Vibration = false };
+
+            settings.KnowGame("LastCard");
 
             profile.Forget();
             settings.Forget();

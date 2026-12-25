@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 
 namespace BaseGame.Core
@@ -12,6 +13,8 @@ namespace BaseGame.Core
         private const float UsualSound = 0.8f;
         private const float UsualMusic = 0.4f;
 
+        private const char Comma = ',';
+
         private const string SoundKey = "sound-volume";
         private const string MusicKey = "music-volume";
         private const string VoiceKey = "voice-volume";
@@ -19,6 +22,7 @@ namespace BaseGame.Core
         private const string SizeKey = "interface-size";
         private const string MotionKey = "reduce-motion";
         private const string VibrationKey = "vibration";
+        private const string GamesKey = "known-games";
 
         private readonly IDeviceStore store;
         private readonly bool deviceReducesMotion;
@@ -79,10 +83,21 @@ namespace BaseGame.Core
             set => WriteSwitch(VibrationKey, value);
         }
 
+        /// <summary>True when this device has seen how a game works, or has sat at its table before.</summary>
+        public bool KnowsGame(string game) => Array.IndexOf((store.Read(GamesKey) ?? string.Empty).Split(Comma), game) >= 0;
+
+        /// <summary>From now on the game is no news on this device.</summary>
+        public void KnowGame(string game)
+        {
+            if (KnowsGame(game)) return;
+            string known = store.Read(GamesKey);
+            store.Write(GamesKey, string.IsNullOrEmpty(known) ? game : known + Comma + game);
+        }
+
         /// <summary>Back to how a new player finds them.</summary>
         public void Forget()
         {
-            foreach (string key in new[] { SoundKey, MusicKey, VoiceKey, HoldKey, SizeKey, MotionKey, VibrationKey }) store.Delete(key);
+            foreach (string key in new[] { SoundKey, MusicKey, VoiceKey, HoldKey, SizeKey, MotionKey, VibrationKey, GamesKey }) store.Delete(key);
         }
 
         private float ReadVolume(string key, float usual) =>

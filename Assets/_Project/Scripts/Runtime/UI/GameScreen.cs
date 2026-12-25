@@ -158,7 +158,7 @@ namespace BaseGame.UI
                 Sound(SoundId.YourTurn);
                 if (Ui.Settings.Vibration) Ui.Page.Vibrate(TurnBuzz);
                 // Somebody who is reading or writing cannot see the table.
-                if (Ui.IsChatOverTable) Ui.Toast(UiText.YourTurn);
+                if (Ui.IsTableCovered) Ui.Toast(UiText.YourTurn);
             }
             lastDecider = decider;
             for (int i = 0; i < players.Count; i++)

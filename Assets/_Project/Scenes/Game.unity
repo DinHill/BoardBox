@@ -549,6 +549,7 @@ MonoBehaviour:
   results: {fileID: 9197481963319205126, guid: d491171858ff1c94191991d6af87bfdd, type: 3}
   sidePanel: {fileID: 9197481963319205126, guid: 44d0f7b37733d904e93ce2316eb91588, type: 3}
   settings: {fileID: 9197481963319205126, guid: 336b2bb9d32850343befc4d89c0f2016, type: 3}
+  guide: {fileID: 9197481963319205126, guid: a7ce9d334445e9743823cd8f71c5563e, type: 3}
 --- !u!114 &1981873372
 MonoBehaviour:
   m_ObjectHideFlags: 0

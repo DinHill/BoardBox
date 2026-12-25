@@ -64,6 +64,7 @@ namespace BaseGame.UI
         [SerializeField] private VisualTreeAsset results;
         [SerializeField] private VisualTreeAsset sidePanel;
         [SerializeField] private VisualTreeAsset settings;
+        [SerializeField] private VisualTreeAsset guide;
 
         private readonly Dictionary<ScreenId, UiScreen> screens = new Dictionary<ScreenId, UiScreen>();
         private PanelSettings panel;
@@ -97,6 +98,8 @@ namespace BaseGame.UI
         private bool hasSeenRoom;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
+        private GuidePanel guidePanel;
+        private VisualElement helpButton;
         private TouchFields touchFields;
         private IRoomLink link;
         private FakeRoomLink pretend;
@@ -154,6 +157,9 @@ namespace BaseGame.UI
         /// <summary>The game's own questions, over the table only.</summary>
         public DialogView Prompt { get; private set; }
 
+        /// <summary>The numbers of the rules, for the texts that explain them.</summary>
+        public GameNumbers Numbers { get; private set; }
+
         public MatchTiming Timing => timing;
         public LastCardRules LastCardRules => lastCardRules;
         public HomeStretchRules HomeStretchRules => homeStretchRules;
@@ -169,7 +175,13 @@ namespace BaseGame.UI
         /// <summary>True while the open chat covers a part of the table.</summary>
         public bool IsChatOverTable => IsSideOpen && Fit.IsDrawer;
 
+        /// <summary>True while something you read or write covers the table.</summary>
+        public bool IsTableCovered => IsChatOverTable || guidePanel.IsOpen;
+
         private bool IsInGame => current is GameScreen;
+
+        // Against bots nobody else has to wait, so the game stands still while you read how it works.
+        private bool IsStudying => guidePanel.IsOpen && IsInGame && table == null && onlineVillage == null;
         private bool IsReadingChat => IsSideOpen && !sideContent.IsOnVoice;
 
         /// <summary>One of the screens, for tests and the screenshot tool.</summary>
@@ -188,7 +200,7 @@ namespace BaseGame.UI
         /// <summary>True while a question at the table is open and may be answered with the game's own keys.</summary>
         public bool CanAnswer => Prompt.IsOpen && !TakesKeys;
 
-        private bool TakesKeys => Dialog.IsOpen || settingsPanel.IsOpen || IsTyping;
+        private bool TakesKeys => Dialog.IsOpen || settingsPanel.IsOpen || guidePanel.IsOpen || IsTyping;
 
         private bool IsTyping
         {
@@ -256,7 +268,7 @@ namespace BaseGame.UI
             Sounds.IsDucked = Voice.State == VoiceState.On && IsAnyoneSpeaking();
             ShareRoom();
             KeepInStep();
-            current.Tick(delta);
+            if (!IsStudying) current.Tick(delta);
             if (toastLeft > 0f && (toastLeft -= delta) <= 0f) EndToast();
         }
 
@@ -266,6 +278,7 @@ namespace BaseGame.UI
         {
             bubbles.Clear();
             tray.Hide();
+            guidePanel.Hide();
             current?.OnHide();
             if (current != null) current.Root.style.display = DisplayStyle.None;
             Current = id;
@@ -289,6 +302,12 @@ namespace BaseGame.UI
             current.OnShow();
             Enter(current.Root);
             RelayoutSoon();
+            RefreshHelp();
+            if (IsInGame && !Settings.KnowsGame(Room.Game.ToString()))
+            {
+                Toast(GuideText.Hint);
+                Settings.KnowGame(Room.Game.ToString());
+            }
         }
 
         // The new screen rises into place. The style with the start of the motion goes away on the next frame.
@@ -454,7 +473,7 @@ namespace BaseGame.UI
         {
             if (!HasFriends()) return IsInGame ? UiText.LeaveBots : UiText.LeaveEmpty;
             bool hasSeat = table != null ? table.YourSeat >= 0 : onlineVillage != null && onlineVillage.View.you >= 0;
-            return hasSeat ? UiText.LeaveTable : UiText.LeaveText;
+            return hasSeat ? UiText.LeaveTable(RoomCode.Format(Room.Code)) : UiText.LeaveText;
         }
 
         /// <summary>What you can do about another player.</summary>
@@ -470,6 +489,17 @@ namespace BaseGame.UI
         // ---- Panels ----
 
         public void ShowSettings() => settingsPanel.Show();
+
+        /// <summary>How to play: the game of the room, or on Home every game.</summary>
+        public void ShowGuide()
+        {
+            if (current.HasTopBar) guidePanel.Show(Room.Game, Room);
+            else guidePanel.Show(Room.Game, null);
+            helpButton.RemoveFromClassList("icon-button--gold");
+        }
+
+        // Gold at the first table of a game.
+        private void RefreshHelp() => helpButton.EnableInClassList("icon-button--gold", IsInGame && !Settings.KnowsGame(Room.Game.ToString()));
 
         public void Toast(string text)
         {
@@ -625,7 +655,7 @@ namespace BaseGame.UI
         {
             var document = GetComponent<UIDocument>();
             if (document.panelSettings == null || shell == null || home == null || nameEntry == null || room == null
-                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || shortFuse == null || fullMoon == null || results == null || sidePanel == null || settings == null
+                || lastCard == null || homeStretch == null || billionStreet == null || fiveInARow == null || shortFuse == null || fullMoon == null || results == null || sidePanel == null || settings == null || guide == null
                 || timing == null || lastCardRules == null || homeStretchRules == null || billionStreetRules == null || fiveInARowRules == null || shortFuseRules == null)
             {
                 Debug.LogError("[BaseGame] The UI is not connected: set the PanelSettings, the games' rules and the layouts on UI/Screens in Game.unity.", this);
@@ -645,7 +675,7 @@ namespace BaseGame.UI
             side = app.Q("side");
             scrim = app.Q("scrim");
             scrim.RegisterCallback<ClickEvent>(_ => KeepSideOpen(false));
-            safeLayers = new[] { stage, app.Q("settings"), app.Q("dialog"), app.Q("toast-place"), app.Q("bubbles") };
+            safeLayers = new[] { stage, app.Q("guide"), app.Q("settings"), app.Q("dialog"), app.Q("toast-place"), app.Q("bubbles") };
             toast = app.Q<Label>("toast");
             unreadBadge = app.Q<Label>("unread");
             voiceButton = app.Q("voice");
@@ -660,6 +690,9 @@ namespace BaseGame.UI
             Dialog = new DialogView(app.Q("dialog"));
             Prompt = new DialogView(app.Q("prompt"));
             sideContent = new SidePanel(this, Place(sidePanel, side));
+            Numbers = new GameNumbers(timing, lastCardRules, homeStretchRules, billionStreetRules, shortFuseRules);
+            guidePanel = new GuidePanel(this, app.Q("guide"), Make(guide));
+            helpButton = app.Q("help");
             settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
 #if UNITY_WEBGL && !UNITY_EDITOR
             touchFields = new TouchFields(app, new WebPageFields(), side.Q<TextField>("entry"));
@@ -695,6 +728,7 @@ namespace BaseGame.UI
                 tray.Toggle();
             };
             app.Q<Button>("chat").clicked += ToggleChat;
+            app.Q<Button>("help").clicked += ShowGuide;
             app.Q<Button>("settings-button").clicked += settingsPanel.Show;
             app.Q<Button>("leave").clicked += AskLeave;
 
@@ -1109,6 +1143,7 @@ namespace BaseGame.UI
                 Dialog.Cancel();
             }
             else if (settingsPanel.IsOpen) settingsPanel.Hide();
+            else if (guidePanel.IsOpen) guidePanel.Hide();
             else if (tray.IsOpen) tray.Hide();
             else if (IsSideOpen && (Fit.IsDrawer || IsInGame)) KeepSideOpen(false);
             else if (Prompt.IsOpen && Prompt.CanDismiss) Prompt.Cancel();

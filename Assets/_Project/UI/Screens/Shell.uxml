@@ -21,6 +21,7 @@
                     <ui:Button name="hang-up" class="icon-button icon-button--danger hang-up" tooltip="Leave voice"><ui:VisualElement class="icon icon-phone-disconnect" /></ui:Button>
                     <ui:Button name="react" class="icon-button react" tooltip="React"><ui:VisualElement class="icon icon-smiley" /></ui:Button>
                     <ui:Button name="chat" class="icon-button" tooltip="Chat"><ui:VisualElement class="icon icon-chat-circle-dots" /><ui:Label name="unread" class="badge" /></ui:Button>
+                    <ui:Button name="help" class="icon-button help" tooltip="How to play"><ui:Label text="?" class="help__mark" picking-mode="Ignore" /></ui:Button>
                     <ui:Button name="settings-button" class="icon-button" tooltip="Settings"><ui:VisualElement class="icon icon-gear" /></ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -51,6 +52,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="bubbles" class="bubbles" picking-mode="Ignore" />
+        <ui:VisualElement name="guide" class="veil" />
         <ui:VisualElement name="settings" class="veil" />
         <ui:VisualElement name="dialog" class="veil">
             <ui:VisualElement class="panel dialog">

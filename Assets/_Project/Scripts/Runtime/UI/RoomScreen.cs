@@ -23,6 +23,9 @@ namespace BaseGame.UI
         private readonly VisualElement listRow = new VisualElement();
         private readonly SwitchToggle listToggle = new SwitchToggle();
         private readonly Label listWhy = new Label();
+        private readonly VisualElement guideRow = new VisualElement();
+        private readonly Button guideButton = new Button { text = GuideText.Open };
+        private readonly List<(DraftOption Option, Label Line)> lines = new List<(DraftOption, Label)>();
         private BoardGame? shownGame;
         private string gameIcon;
         private string gameArt;
@@ -47,6 +50,22 @@ namespace BaseGame.UI
             changeGame = root.Q<Button>("change-game");
             changeGame.clicked += PickGame;
             start.clicked += () => ui.StartGame();
+
+            guideRow.AddToClassList("option");
+            guideRow.AddToClassList("row");
+            var newHere = new Label(GuideText.NewHere);
+            newHere.AddToClassList("body-text");
+            newHere.AddToClassList("option__label");
+            guideRow.Add(newHere);
+            guideButton.RemoveFromClassList(Button.ussClassName);
+            guideButton.AddToClassList("btn");
+            guideButton.AddToClassList("room__guide");
+            guideButton.clicked += () =>
+            {
+                ui.ShowGuide();
+                Refresh();
+            };
+            guideRow.Add(guideButton);
 
             listRow.AddToClassList("option");
             listRow.AddToClassList("row");
@@ -148,6 +167,10 @@ namespace BaseGame.UI
             waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             start.EnableInClassList("btn--off", reason.Length > 0);
 
+            // Gold until this device has seen how the game works.
+            bool isKnown = Ui.Settings.KnowsGame(room.Game.ToString());
+            guideButton.EnableInClassList("btn--primary", !isKnown);
+            guideButton.EnableInClassList("btn--secondary", isKnown);
             listRow.style.display = Ui.HasRoomList ? DisplayStyle.Flex : DisplayStyle.None;
             listToggle.SetWithoutNotify(Ui.Link.IsListed);
             listToggle.SetEnabled(isHost);
@@ -163,9 +186,12 @@ namespace BaseGame.UI
                 toggle.SetWithoutNotify(option.IsOn);
                 toggle.SetEnabled(isHost);
             }
-            if (shownGame == room.Game) return;
-            shownGame = room.Game;
-            BuildOptions();
+            if (shownGame != room.Game)
+            {
+                shownGame = room.Game;
+                BuildOptions();
+            }
+            Explain();
         }
 
         private void BuildOptions()
@@ -173,16 +199,25 @@ namespace BaseGame.UI
             options.Clear();
             choices.Clear();
             switches.Clear();
+            lines.Clear();
+            options.Add(guideRow);
             options.Add(listRow);
             foreach (DraftOption option in room.Options)
             {
                 DraftOption current = option;
                 var row = new VisualElement();
                 row.AddToClassList("option");
+                var words = new VisualElement();
+                words.AddToClassList("option__label");
                 var label = new Label(option.Label);
                 label.AddToClassList("body-text");
-                label.AddToClassList("option__label");
-                row.Add(label);
+                words.Add(label);
+                var line = new Label();
+                line.AddToClassList("caption");
+                line.AddToClassList("option__why");
+                words.Add(line);
+                lines.Add((option, line));
+                row.Add(words);
                 if (option.Choices != null)
                 {
                     row.AddToClassList("option--stacked");
@@ -193,6 +228,7 @@ namespace BaseGame.UI
                         room.SetChoice(current, index);
                         // One choice can change another.
                         foreach ((DraftOption other, SegmentedChoice pills) in choices) pills.Select(other.Selected);
+                        Explain();
                     };
                     choice.SetEnabled(room.You.IsHost);
                     choices.Add((option, choice));
@@ -212,6 +248,12 @@ namespace BaseGame.UI
             }
         }
 
+        // One line under every setting. It follows the choice.
+        private void Explain()
+        {
+            foreach ((DraftOption option, Label line) in lines) line.text = GuideText.About(option, room.Game, Ui.Numbers);
+        }
+
         private void TapSeat(int seat)
         {
             if (seat >= room.MaxSeats) return;
@@ -225,7 +267,7 @@ namespace BaseGame.UI
             else if (!player.IsYou) Ui.ShowPlayer(player);
         }
 
-        private static string IconClass(BoardGame game) => game switch
+        internal static string IconClass(BoardGame game) => game switch
         {
             BoardGame.HomeStretch => "icon-horse-fill",
             BoardGame.BillionStreet => "icon-buildings-fill",
@@ -235,7 +277,7 @@ namespace BaseGame.UI
             _ => "icon-cards-three-fill"
         };
 
-        private static string ArtClass(BoardGame game) => game switch
+        internal static string ArtClass(BoardGame game) => game switch
         {
             BoardGame.HomeStretch => "game-tile__art--green",
             BoardGame.BillionStreet => "game-tile__art--blue",
