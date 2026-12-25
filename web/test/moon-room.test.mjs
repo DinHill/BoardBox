@@ -53,6 +53,10 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const table = async (room, count) => {
   const players = [];
   for (let i = 0; i < count; i++) players.push(await Player.join(room, "P" + i));
+  for (const player of players.slice(1)) {
+    player.send({ t: "ready", on: true });
+    await players[0].until((message) => message.t === "person" && message.person.id === player.id && message.person.ready);
+  }
   return players;
 };
 
@@ -72,7 +76,7 @@ describe("Full Moon in a room", { concurrency: true }, () => {
     await Promise.all(players.map((player) => player.phase("roles")));
     assert.deepEqual(players[0].moon.players.map((player) => player.bot), [false, false, true, true, true]);
     assert.equal(new Set(players[0].moon.players.map((player) => player.name)).size, 5);
-    await players[1].until((message) => message.t === "moon" && message.moon.phase === "over", 60_000);
+    await players[1].until((message) => message.t === "moon" && message.moon.phase === "over", 150_000);
   });
 
   test("night chat stays with the wolves, and secrets stay on the server", async () => {

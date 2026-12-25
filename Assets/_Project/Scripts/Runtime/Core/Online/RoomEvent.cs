@@ -37,6 +37,8 @@ namespace BaseGame.Core.Online
         public string driver;
         public bool away;
         public bool stopped;
+        public string by;
+        public float ms;
 
         // Added on this side: the connection, voice, microphone and sound.
         public string state;
@@ -75,5 +77,6 @@ namespace BaseGame.Core.Online
         public int at;
         public bool own;
         public string move;
+        public int late;
     }
 }

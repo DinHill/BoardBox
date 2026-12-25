@@ -75,6 +75,12 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - How to play: a one-screen guide with pictures for each game, on the first screen, in the room and behind a ? at the table, which glows the
   first time you play a game. In a room it also explains the settings the host chose. A game against bots waits while you read
 - One line under every setting in the room says what it changes
+- A bot takes over for somebody who does nothing for two turns, or for a few minutes when the turn timer is off, and any tap gives the seat
+  back. In Full Moon a bot plays for whoever does and says nothing for a whole day
+- Friends say when they are ready. The host sees who everybody waits for and can start without them
+- The host can make somebody else host. When the host does not react, **Host away?** asks them, and without an answer in 15 seconds the
+  one who asked becomes the host
+- Invite shows a QR code to scan with a phone, in browsers that have no share menu
 - Not tested yet: real phones, Safari, Firefox and the real Cloudflare voice service
 
 # Template history (BaseGameUnity)

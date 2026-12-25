@@ -24,6 +24,10 @@ export interface Seat {
   bot: boolean;
   /** The person left. A bot plays on until they come back. */
   away: boolean;
+  /** Here, but did nothing for a whole day. A bot plays on until they touch the game. Players see it as `away`. */
+  idle?: boolean;
+  /** Did or said something since this day's talk began. */
+  seen?: boolean;
 }
 
 /** One running game, in plain data, so it survives the room server sleeping. */
@@ -39,6 +43,9 @@ export interface VillageData {
   /** By night: who was in voice, and muted, when it began. Only wolves talk then, so a change would show who they are. */
   voices: Record<string, { voice: boolean; muted: boolean }> | null;
 }
+
+/** A bot decides for this seat. */
+const isPlayed = (seat: Seat) => seat.bot || seat.away || seat.idle === true;
 
 const random = (count: number) => crypto.getRandomValues(new Uint32Array(1))[0]! % count;
 
@@ -96,14 +103,26 @@ export class Village {
   setAway(id: string, away: boolean, now: number): Said[] {
     const { moon, seats } = this.data;
     const seat = seats[this.seatOf(id)];
-    if (!seat || seat.bot || seat.away === away) return [];
+    if (!seat || seat.bot || (seat.away === away && !seat.idle)) return [];
     seat.away = away;
+    seat.idle = false;
+    seat.seen = true;
     if (!away) return [];
     const before = moon.said.length;
     this.botsAct([this.seatOf(id)]);
     // They may have been the last one everybody waited for.
     this.hurry(now);
     return moon.said.slice(before);
+  }
+
+  /** Somebody did or said something. "back" when a bot was playing for them, null when it changes nothing. */
+  touch(id: string): "seen" | "back" | null {
+    const seat = this.data.seats[this.seatOf(id)];
+    if (!seat || seat.bot || (seat.seen && !seat.idle)) return null;
+    const wasIdle = seat.idle === true;
+    seat.seen = true;
+    seat.idle = false;
+    return wasIdle ? "back" : "seen";
   }
 
   /** The people who should be playing: seats without a bot. */
@@ -149,6 +168,7 @@ export class Village {
     if (now >= data.endsAt) {
       // Nobody waits for a bot that had no time to act.
       if (data.botsAt > 0) this.botsAct(this.played());
+      if (data.moon.phase === "vote") this.findIdle();
       next(data.moon, random);
       this.startPhase(now);
       return [];
@@ -163,7 +183,7 @@ export class Village {
 
   /** What one person may see, with the milliseconds left in this phase. */
   viewFor(id: string, now: number): MoonView & { left: number; game: string } {
-    const people = this.data.seats.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot: bot || away, away }));
+    const people = this.data.seats.map((seat) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, bot: isPlayed(seat), away: seat.away || seat.idle === true }));
     return { ...viewOf(this.data.moon, this.seatOf(id), people), game: this.data.game, left: this.isOver ? 0 : Math.max(0, this.data.endsAt - now) };
   }
 
@@ -198,14 +218,22 @@ export class Village {
       data.endsAt = data.botsAt = 0;
       return;
     }
+    if (phase === "talk") for (const seat of data.seats) seat.seen = false;
     data.endsAt = now + ((phase === "talk" ? data.talk : SECONDS[phase]) * 1000) / this.speed;
     const act = phase === "night" || phase === "talk" || phase === "vote";
     data.botsAt = act && this.played().length > 0 ? now + (BOT_SECONDS * 1000) / this.speed : 0;
   }
 
+  // Whoever was silent all day and did not vote either.
+  private findIdle(): void {
+    this.data.seats.forEach((seat, index) => {
+      if (this.data.moon.alive[index] && !isPlayed(seat) && !seat.seen) seat.idle = true;
+    });
+  }
+
   // The seats that a bot plays.
   private played(): number[] {
-    return this.data.seats.flatMap((seat, index) => (seat.bot || seat.away ? [index] : []));
+    return this.data.seats.flatMap((seat, index) => (isPlayed(seat) ? [index] : []));
   }
 
   private botsAct(seats: number[]): void {
@@ -227,7 +255,7 @@ export class Village {
   private hurry(now: number): void {
     const { moon, seats } = this.data;
     const isDone = (seat: number) => !moon.alive[seat] || (moon.phase === "vote" ? moon.picks[seat] !== NONE : moon.phase === "talk" && moon.ready[seat] === true);
-    const waits = seats.some((seat, index) => !isDone(index) && !(moon.phase === "talk" && (seat.bot || seat.away)));
+    const waits = seats.some((seat, index) => !isDone(index) && !(moon.phase === "talk" && isPlayed(seat)));
     if (!waits) this.data.endsAt = Math.min(this.data.endsAt, now + (ALL_IN_SECONDS * 1000) / this.speed);
   }
 }

@@ -44,6 +44,9 @@ namespace BaseGame.Core
         public string name;
         public string avatar;
         public bool host;
+
+        /// <summary>Wants the next game to start. The host does not have to say so.</summary>
+        public bool ready;
         public bool voice;
         public bool muted;
     }
@@ -54,8 +57,8 @@ namespace BaseGame.Core
     /// <summary>Why the room ended for you.</summary>
     public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, NoRoom, Error }
 
-    /// <summary>A line you sent was held back or changed.</summary>
-    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate }
+    /// <summary>A line you sent was held back or changed, or an answer to something you asked for.</summary>
+    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate, HostAsked, HostIsHere }
 
     /// <summary>
     /// The game's one connection to the room server: who is here, chat, and who is speaking.
@@ -104,6 +107,21 @@ namespace BaseGame.Core
         /// <summary>Host only.</summary>
         void Kick(string playerId);
 
+        /// <summary>Host only: somebody else becomes the host.</summary>
+        void MakeHost(string playerId);
+
+        /// <summary>You want the next game to start, or not yet.</summary>
+        void SetReady(bool isReady);
+
+        /// <summary>Asks the host whether they are still there. Without an answer, you become the host.</summary>
+        void AskHost();
+
+        /// <summary>You touched the game. That ends a bot that plays for you, and answers <see cref="OnHostAsked"/>.</summary>
+        void SayHere();
+
+        /// <summary>You are the host, and somebody asks whether you are still there: their name, and the seconds to answer.</summary>
+        event Action<string, float> OnHostAsked;
+
         /// <summary>A game of Full Moon as you may see it, after every change.</summary>
         event Action<MoonView> OnMoon;
 
@@ -151,7 +169,8 @@ namespace BaseGame.Core
 
         /// <param name="at">How many moves this device has seen.</param>
         /// <param name="isOwn">The player made it, so it counts even when another move came first.</param>
-        void SendMove(string table, int at, bool isOwn, string move);
+        /// <param name="late">The player's time was over after this many seconds, and the game moves for them. Otherwise 0.</param>
+        void SendMove(string table, int at, bool isOwn, string move, int late);
 
         /// <summary>Tells the server that the game is over after this many moves.</summary>
         void FinishTable(string table, int moves);

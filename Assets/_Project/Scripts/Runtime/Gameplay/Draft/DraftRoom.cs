@@ -348,7 +348,7 @@ namespace BaseGame.Gameplay.Draft
                 player.Name = person.name;
                 player.Avatar = person.avatar;
                 player.IsHost = person.host;
-                player.IsReady = !player.IsYou;
+                player.IsReady = person.ready || person.host;
                 player.InVoice = person.voice;
                 player.IsMuted = person.muted;
             }
@@ -376,11 +376,18 @@ namespace BaseGame.Gameplay.Draft
         /// <summary>Empty when the game can start, otherwise what it is waiting for.</summary>
         public string WaitingFor()
         {
-            int needed = Game == BoardGame.FullMoon ? MoonGame.MinPlayers : 2;
-            if (players.Count < needed) return "Waiting for " + needed + " players";
-            int notReady = players.FindAll(p => !p.IsYou && !p.IsReady).Count;
-            return notReady == 0 ? string.Empty : "Waiting for " + notReady + " to be ready";
+            if (players.Count < FewestPlayers) return "Waiting for " + FewestPlayers + " players";
+            List<DraftPlayer> notReady = NotReady;
+            return notReady.Count == 0 ? string.Empty : "Waiting for " + (notReady.Count == 1 ? notReady[0].Name : notReady.Count.ToString()) + " to be ready";
         }
+
+        /// <summary>The people with a seat who have not said that the game may start.</summary>
+        public List<DraftPlayer> NotReady => players.FindAll(p => !p.IsYou && !p.IsReady && p.Seat >= 0);
+
+        /// <summary>True when there are enough players even without the ones who are not ready. They would watch.</summary>
+        public bool CanStartWithoutThem => players.Count - NotReady.Count >= FewestPlayers;
+
+        private int FewestPlayers => Game == BoardGame.FullMoon ? MoonGame.MinPlayers : 2;
 
         private static DraftOption SpeedOption() =>
             new DraftOption { Label = RoomOptions.TurnSpeed, Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };

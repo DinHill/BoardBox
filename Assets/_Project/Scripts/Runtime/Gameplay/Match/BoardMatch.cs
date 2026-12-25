@@ -45,6 +45,7 @@ namespace BaseGame.Gameplay
         private float thought;
         private float thinking;
         private float hold;
+        private int late;
 
         protected BoardMatch(IReadOnlyList<bool> isBot, MatchTiming timing, TurnSpeed speed, ulong seed)
         {
@@ -68,10 +69,15 @@ namespace BaseGame.Gameplay
         public abstract int Decider { get; }
 
         /// <summary>The time left to decide, from 1 down to 0. Stays 1 without a timer.</summary>
-        public virtual float TimeLeft => Limit > 0f ? Mathf.Clamp01(1f - spent / Limit) : 1f;
+        public virtual float TimeLeft => Limit > 0f ? Mathf.Clamp01(1f - spent / Limit) : IsAlmostIdle ? IdleLeft / Timing.IdleWarning : 1f;
 
         /// <summary>The seconds left before the game moves for the decider, or -1 without a timer.</summary>
-        public virtual float SecondsLeft => Limit > 0f ? Mathf.Max(0f, Limit - spent) : -1f;
+        public virtual float SecondsLeft => Limit > 0f ? Mathf.Max(0f, Limit - spent) : IsAlmostIdle ? IdleLeft : -1f;
+
+        // Without timers there is all the time in the world, but nobody can keep their friends waiting for ever.
+        private float Allowed => Limit > 0f ? Limit : IsOnline ? Timing.IdleWait : 0f;
+        private float IdleLeft => Mathf.Max(0f, Timing.IdleWait - spent);
+        private bool IsAlmostIdle => IsOnline && IdleLeft <= Timing.IdleWarning;
 
         /// <summary>False while there is all the time in the world.</summary>
         public bool HasLimit => Limit > 0f;
@@ -160,7 +166,7 @@ namespace BaseGame.Gameplay
             {
                 if (thought >= Mathf.Max(thinking, BotWait) + wait) MoveBot(seat);
             }
-            else if (Limit > 0f && spent >= Limit + wait) OnTimeUp();
+            else if (Allowed > 0f && spent >= Allowed + wait) OnTimeUp();
         }
 
         /// <summary>For things that happen outside the decider's turn. True when it moved.</summary>
@@ -175,7 +181,9 @@ namespace BaseGame.Gameplay
         /// <summary>The safe move for somebody whose time is over, and the news that it happened.</summary>
         protected void MoveForAbsent(int seat)
         {
+            late = Mathf.Max(1, Mathf.RoundToInt(thought));
             MoveSafely(seat);
+            late = 0;
             OnTimeOver?.Invoke(seat);
         }
 
@@ -195,7 +203,7 @@ namespace BaseGame.Gameplay
                 // A second tap while the first one is on its way does nothing.
                 if (!yours.Add(isReaction ? move : string.Empty)) return;
                 yoursFor = 0f;
-                line.Send(taken, seat >= 0 && seat == line.YourSeat, move);
+                line.Send(taken, seat >= 0 && seat == line.YourSeat, move, 0);
                 return;
             }
             if (wantedAt != taken)
@@ -206,7 +214,7 @@ namespace BaseGame.Gameplay
             if (!isPatient && wantedFor < PatienceFor(seat)) return;
             sentAt = taken;
             sentFor = 0f;
-            line.Send(taken, false, move);
+            line.Send(taken, false, move, late);
         }
 
         // Everyone could make a bot's move, so everybody but one device waits.

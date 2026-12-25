@@ -16,6 +16,8 @@ MonoBehaviour:
   fast: 0.5
   botShortest: 1
   botLongest: 2
+  idleWait: 180
+  idleWarning: 30
   cardTurn: 20
   cardColour: 10
   cardChallenge: 8

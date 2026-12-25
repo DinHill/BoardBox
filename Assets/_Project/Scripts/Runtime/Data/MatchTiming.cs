@@ -20,6 +20,12 @@ namespace BaseGame.Data
         [SerializeField, Min(0f)] private float botShortest = 1f;
         [SerializeField, Min(0f)] private float botLongest = 2f;
 
+        [Header("Turn timers switched off, with friends")]
+        [Tooltip("Somebody who does nothing for this long gets the safe move, and a bot plays for them until they are back.")]
+        [SerializeField, Min(150f)] private float idleWait = 180f;
+        [Tooltip("The timer shows for the last part of that.")]
+        [SerializeField, Min(1f)] private float idleWarning = 30f;
+
         [Header("Last Card")]
         [SerializeField, Min(1f)] private float cardTurn = 20f;
         [SerializeField, Min(1f)] private float cardColour = 10f;
@@ -80,6 +86,8 @@ namespace BaseGame.Data
 
         public float BotShortest => botShortest;
         public float BotLongest => botLongest;
+        public float IdleWait => idleWait;
+        public float IdleWarning => idleWarning;
         public float CardTurn => cardTurn;
         public float CardColour => cardColour;
         public float CardChallenge => cardChallenge;

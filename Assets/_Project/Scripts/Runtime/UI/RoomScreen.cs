@@ -12,10 +12,14 @@ namespace BaseGame.UI
         private const int SeatCount = 8;
         private const int SeatsInRow = 4;
 
+        // A host who only takes a moment is not asked whether they are there.
+        private const float AskAfter = 15f;
+
         private readonly DraftRoom room;
         private readonly SeatTile[] seats = new SeatTile[SeatCount];
         private readonly ScrollView options;
         private readonly Button start;
+        private readonly Button askHost;
         private readonly Button changeGame;
         private readonly Label waiting;
         private readonly Label count;
@@ -27,6 +31,7 @@ namespace BaseGame.UI
         private readonly Button guideButton = new Button { text = GuideText.Open };
         private readonly List<(DraftOption Option, Label Line)> lines = new List<(DraftOption, Label)>();
         private BoardGame? shownGame;
+        private float waitedForHost;
         private string gameIcon;
         private string gameArt;
 
@@ -49,7 +54,18 @@ namespace BaseGame.UI
             root.Q<Button>("lock").clicked += () => ui.SetLocked(!room.IsLocked);
             changeGame = root.Q<Button>("change-game");
             changeGame.clicked += PickGame;
-            start.clicked += () => ui.StartGame();
+            start.clicked += () =>
+            {
+                if (room.You.IsHost) ui.StartGame();
+                else ui.ToggleReady();
+            };
+            askHost = root.Q<Button>("ask-host");
+            askHost.clicked += () =>
+            {
+                waitedForHost = 0f;
+                ui.Link.AskHost();
+                ShowAsk();
+            };
 
             guideRow.AddToClassList("option");
             guideRow.AddToClassList("row");
@@ -90,11 +106,25 @@ namespace BaseGame.UI
 
         public override bool HasTopBar => true;
         public override bool IsAtTable => true;
-        public override void OnShow() => Refresh();
+        public override void OnShow()
+        {
+            waitedForHost = 0f;
+            Refresh();
+        }
 
         public override void Tick(float deltaTime)
         {
             foreach (SeatTile seat in seats) seat.RefreshSpeaking();
+            bool isWaiting = !room.You.IsHost && room.You.IsReady;
+            waitedForHost = isWaiting ? waitedForHost + deltaTime : 0f;
+            ShowAsk();
+        }
+
+        private void ShowAsk()
+        {
+            bool canAsk = waitedForHost >= AskAfter;
+            askHost.style.display = canAsk ? DisplayStyle.Flex : DisplayStyle.None;
+            askHost.parent.EnableInClassList("room__buttons--two", canAsk);
         }
 
         public override void ShowEmote(string playerId, string emote)
@@ -165,7 +195,11 @@ namespace BaseGame.UI
             Root.Q("lock").style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
             waiting.text = reason;
             waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            start.EnableInClassList("btn--off", reason.Length > 0);
+            bool isReady = room.You.IsReady;
+            start.text = isHost ? UiText.Start : isReady ? UiText.NotReady : UiText.Ready;
+            start.EnableInClassList("btn--primary", isHost || !isReady);
+            start.EnableInClassList("btn--secondary", !isHost && isReady);
+            start.EnableInClassList("btn--off", isHost && !Ui.CanStart);
 
             // Gold until this device has seen how the game works.
             bool isKnown = Ui.Settings.KnowsGame(room.Game.ToString());
@@ -341,12 +375,12 @@ namespace BaseGame.UI
                 Toggle(edge, !taken);
                 Toggle(plus, !taken && canChange);
                 Toggle(crown, taken && who.IsHost);
-                Toggle(tick, taken && who.IsReady);
+                Toggle(tick, taken && who.IsReady && !who.IsHost);
                 Toggle(voice, taken && who.InVoice);
                 playerName.text = taken ? who.Name : "Add bot";
                 Toggle(playerName, taken || canChange);
                 status.text = !taken ? "Empty seat"
-                    : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsReady ? "Ready" : "Not ready";
+                    : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsHost ? "Host" : who.IsReady ? "Ready" : "Not ready";
                 if (!taken) return;
                 avatar.Avatar = who.Avatar;
                 avatar.Seat = seat;

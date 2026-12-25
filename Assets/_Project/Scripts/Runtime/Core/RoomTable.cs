@@ -26,7 +26,7 @@ namespace BaseGame.Core
         public string avatar;
         public bool bot;
 
-        /// <summary>The person left. A bot plays on until they come back.</summary>
+        /// <summary>The person left, or is here and does nothing. A bot plays on until they come back.</summary>
         public bool away;
     }
 

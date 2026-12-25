@@ -199,6 +199,8 @@ describe("voice", { concurrency: 3 }, () => {
         await voiceIs(page, "on");
       }));
       await Promise.all(pages.map((page) => page.waitForFunction(() => [...document.querySelectorAll("li")].filter((row) => row.textContent.includes("in voice, muted")).length === 6)));
+      for (const page of pages) await page.evaluate(() => window.room.send({ t: "ready", on: true }));
+      await pages[0].waitForFunction(() => new Set(window.got.filter((event) => event.t === "person" && event.person.ready).map((event) => event.person.id)).size === 6);
       // Whoever is host starts the game: the others are not listened to.
       for (const page of pages) await page.evaluate(() => window.room.send({ t: "moon-start", bots: 0, talk: 60 }));
       const phase = (page, name) => page.waitForFunction((n) => window.got.findLast((event) => event.t === "moon")?.moon.phase === n, name, { timeout: 15_000 });

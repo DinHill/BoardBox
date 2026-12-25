@@ -37,7 +37,7 @@ What comes next is in the [task list](production/todo-0.0.1.md), and what change
 
 - **Play together:** the host picks the game, the settings and the bots, and everyone in the room sees them and starts at the same
   time. Whoever refreshes the page or loses the connection comes back to their seat, and people who come late can watch.
-- **Bots** fill empty seats and take over for a player who drops out, until they are back. **Play now** starts Last Card at once.
+- **Bots** fill empty seats and take over for a player who drops out or stops reacting, until they are back. **Play now** starts Last Card at once.
 - **Chat and voice** are our own: text, quick phrases, emotes and a group call, with mute, volume per player and push to talk.
   At the table chat stays closed: what people say pops up next to their name, and reactions are one tap away.
   An English and Vietnamese word filter and a rate limit keep it friendly.
@@ -112,8 +112,8 @@ git clone https://github.com/DinHill/BoardBox.git
 
 | What | How |
 |---|---|
-| Game rules, bots, matches, layout at many window sizes (1,067 tests) | Unity's **Test Runner**, EditMode |
-| Room server, Full Moon, real voice between browser tabs (54 tests) | `npm test` in `web/`, needs Chrome |
+| Game rules, bots, matches, layout at many window sizes (1,210 tests) | Unity's **Test Runner**, EditMode |
+| Room server, Full Moon, real voice between browser tabs (77 tests) | `npm test` in `web/`, needs Chrome |
 | Types of the server code | `npm run check` in `web/` |
 | A site after a deploy | `npm run check-site -- https://address` in `web/` |
 

@@ -62,10 +62,10 @@ players with a Unity sign-in for the project in `UNITY_PROJECT_ID` get in, and t
 
 | File | What it does |
 |---|---|
-| `src/room.ts` | One room: people, host, chat rules, kick and lock, voice setup |
+| `src/room.ts` | One room: people, ready, the host and how the role moves on, chat rules, kick and lock, voice setup |
 | `src/protocol.ts` | Every message and limit. The game's side is `Core/Online/RoomLink.cs` |
 | `src/moon.ts` | The rules of Full Moon, what each player may see, and its bots |
-| `src/table.ts` | The other five games: seats, the seed, and one order for all moves. It knows no rules |
+| `src/table.ts` | The other five games: seats, the seed, one order for all moves, and a bot for whoever stops reacting. It knows no rules |
 | `src/village.ts` | One game of Full Moon: seats, timers, bots, and who hears whom |
 | `src/realtime.ts` | The calls to Cloudflare Realtime |
 | `src/budget.ts` | Estimates the month's voice data and stops new voice joins at 90% of the free 1,000 GB |
@@ -98,7 +98,7 @@ stand still. Whoever comes back gets the seed and all moves again. The game is d
 
 ## Tests
 
-`npm test` runs the room rules, Full Moon, sign-in and filter, then real voice between Chrome tabs with Chrome's pretend microphone, and
+`npm test` runs the room rules, ready, host and idle players, Full Moon, sign-in and filter, then real voice between Chrome tabs with Chrome's pretend microphone, and
 measures the sound that arrives. It needs Chrome installed. `npm run check` checks types.
 
 The stand-in is not Cloudflare: its limits, reconnects and strict networks still need a test with a real account, and on phones.

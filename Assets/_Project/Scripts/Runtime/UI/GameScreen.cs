@@ -69,11 +69,13 @@ namespace BaseGame.UI
             if (table.Match.IsOver) ShowResults();
         }
 
-        /// <summary>Somebody left the table, and a bot plays on, or they came back.</summary>
+        /// <summary>Somebody left the table or went quiet, and a bot plays on, or they came back.</summary>
         public void ShowSeat(int seat)
         {
-            plates[seat].SetAway(players[seat].IsAway);
-            plates[seat].Say(players[seat].IsAway ? UiText.LeftTable : UiText.CameBack);
+            DraftPlayer player = players[seat];
+            plates[seat].SetAway(player.IsAway);
+            bool isInRoom = Ui.Room.ById(player.Id) != null;
+            plates[seat].Say(!player.IsAway ? UiText.CameBack : isInRoom ? UiText.BotPlays : UiText.LeftTable);
         }
 
         /// <summary>The connection is back: asks again for a move that may have got lost.</summary>
@@ -151,7 +153,8 @@ namespace BaseGame.UI
         /// <param name="secondsLeft">Your last seconds tick. -1 without a timer.</param>
         protected void ShowLive(int decider, float timeLeft, float secondsLeft = -1f)
         {
-            bool isYours = decider >= 0 && decider == You;
+            // While a bot plays for you there is nothing to call you for.
+            bool isYours = decider >= 0 && decider == You && !players[You].IsAway;
             CountDown(isYours ? secondsLeft : -1f);
             if (decider != lastDecider && isYours)
             {

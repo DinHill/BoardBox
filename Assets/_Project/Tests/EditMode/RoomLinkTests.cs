@@ -102,13 +102,40 @@ namespace BaseGame.Tests
             var setup = new RoomSetup { game = 3, options = new[] { 1 }, seats = new[] { "me", "bot:frog:0" } };
             link.SendSetup(setup);
             link.StartTable(setup, "b1");
-            link.SendMove("t1", 4, true, "4 0 7");
+            link.SendMove("t1", 4, true, "4 0 7", 0);
             link.FinishTable("t1", 5);
+            link.SendMove("t1", 5, false, "5 0 7", 20);
+            link.MakeHost("an");
+            link.SetReady(true);
+            link.AskHost();
+            link.SayHere();
+            StringAssert.Contains("\"late\":20", transport.Sent[4]);
+            StringAssert.Contains("\"t\":\"make-host\"", transport.Sent[5]);
+            StringAssert.Contains("\"id\":\"an\"", transport.Sent[5]);
+            StringAssert.Contains("\"t\":\"ready\"", transport.Sent[6]);
+            StringAssert.Contains("\"on\":true", transport.Sent[6]);
+            StringAssert.Contains("\"t\":\"ask-host\"", transport.Sent[7]);
+            StringAssert.Contains("\"t\":\"here\"", transport.Sent[8]);
             StringAssert.Contains("\"t\":\"setup\"", transport.Sent[0]);
             StringAssert.Contains("\"setup\":{\"game\":3,\"options\":[1],\"seats\":[\"me\",\"bot:frog:0\"]}", transport.Sent[0]);
             StringAssert.Contains("\"build\":\"b1\"", transport.Sent[1]);
             StringAssert.Contains("\"at\":4,\"own\":true,\"move\":\"4 0 7\"", transport.Sent[2]);
             StringAssert.Contains("\"at\":5", transport.Sent[3]);
+        }
+
+        [Test]
+        public void Link_SaysThatSomebodyAsksForTheHost()
+        {
+            var asked = new List<string>();
+            var notices = new List<ChatNotice>();
+            link.OnHostAsked += (name, seconds) => asked.Add(name + " " + seconds);
+            link.OnNotice += notices.Add;
+            Enter();
+            Arrive("{'t':'still-there','by':'An','ms':15000,'waited':2000}", "{'t':'notice','code':'asked'}", "{'t':'notice','code':'host-here'}",
+                "{'t':'person','person':{'id':'an','name':'An','avatar':'cat','host':false,'ready':true}}");
+            CollectionAssert.AreEqual(new[] { "An 13" }, asked);
+            CollectionAssert.AreEqual(new[] { ChatNotice.HostAsked, ChatNotice.HostIsHere }, notices);
+            Assert.IsTrue(link.People[0].ready);
         }
 
         [Test]

@@ -12,7 +12,8 @@ namespace BaseGame.Gameplay
         /// <summary>Sends a move. It counts once it comes back from the server, in its place among all moves.</summary>
         /// <param name="at">How many moves the match has seen.</param>
         /// <param name="isOwn">You made it yourself, so it counts even when another move came first.</param>
-        void Send(int at, bool isOwn, string move);
+        /// <param name="late">The player's time was over after this many seconds, and the game moves for them. Otherwise 0.</param>
+        void Send(int at, bool isOwn, string move, int late);
 
         /// <summary>The game is over after this many moves.</summary>
         void Finish(int moves);

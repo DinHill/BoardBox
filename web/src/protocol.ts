@@ -27,6 +27,14 @@ export const LIMITS = {
   tableMoves: 20_000,
   /** The least time a player who is here has before another device may move for them. */
   absentMs: 4_000,
+  /** After this many turns in a row in which a player's time ran out, a bot plays for them until they touch the game again. */
+  idleTurns: 2,
+  /** One wait as long as this is enough for that. It happens when the timers are off. */
+  idleSeconds: 150,
+  /** How long a host has to answer "Are you still there?" before whoever asked becomes the host. */
+  askHostMs: 15_000,
+  /** A host who just answered is not asked again for this long. */
+  askAgainMs: 60_000,
   /** A second start this soon is a double tap. */
   startAgainMs: 3_000,
 } as const;
@@ -54,6 +62,8 @@ export interface Person {
   name: string;
   avatar: string;
   host: boolean;
+  /** Wants the next game to start. The host does not have to say so. */
+  ready: boolean;
   voice: boolean;
   muted: boolean;
 }
@@ -75,7 +85,7 @@ export interface TableSeat {
   name: string;
   avatar: string;
   bot: boolean;
-  /** The person left. A bot plays on until they come back. */
+  /** The person left, or is here and does nothing. A bot plays on until they come back. */
   away: boolean;
 }
 
@@ -101,6 +111,14 @@ export type ClientMessage =
   | { t: "chat"; text: string; group?: ChatGroup }
   | { t: "quick"; phrase: number; group?: ChatGroup }
   | { t: "kick"; id: string }
+  // Host only: makes somebody else the host.
+  | { t: "make-host"; id: string }
+  // Everybody but the host: the next game may start. A new game or setting takes it back.
+  | { t: "ready"; on: boolean }
+  // Everybody but the host: the host does nothing. Without an answer, the sender becomes the host.
+  | { t: "ask-host" }
+  // The player touched the game: ends the bot that plays for them, and answers "Are you still there?".
+  | { t: "here" }
   | { t: "lock"; on: boolean }
   // Host only, 13 and over: strangers may find the room in the list on the first screen.
   | { t: "list"; on: boolean }
@@ -120,7 +138,8 @@ export type ClientMessage =
   | { t: "table-start"; setup: Setup; build: string }
   | { t: "table-stop" }
   // `at`: how many moves the sender has seen. `own`: a player's own move, which counts even when another came first.
-  | { t: "table-play"; id: string; at: number; own: boolean; move: string }
+  // `late`: the player's time was over, after this many seconds, and the game moves for them.
+  | { t: "table-play"; id: string; at: number; own: boolean; move: string; late?: number }
   // The game is over on the sender's device.
   | { t: "table-over"; id: string; at: number }
   // Full Moon, the one game this server runs itself, because its roles are secret. Only the host starts it.
@@ -136,10 +155,12 @@ export type ServerMessage =
   | { t: "chat"; from: string; text: string; phrase: number; hidden: boolean; group: ChatGroup }
   | { t: "locked"; on: boolean }
   | { t: "listed"; on: boolean }
+  /** To the host: somebody asks whether you are still there. Answer with "here" within `ms`. */
+  | { t: "still-there"; by: string; ms: number }
   | { t: "speaking"; id: string; on: boolean }
   /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps),
-   *  "late" (meant for fewer people than would read it now). */
-  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" }
+   *  "late" (meant for fewer people than would read it now). Or: "asked" (the host was asked), "host-here" (the host answered). */
+  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" | "asked" | "host-here" }
   /** Full Moon as you may see it. `left`: milliseconds until this part ends. */
   | { t: "moon"; moon: MoonView & { left: number; game: string } }
   /** No game is running here. Someone who still shows one missed its end. */
@@ -150,7 +171,7 @@ export type ServerMessage =
   | { t: "table"; table: TableView }
   /** Move number `at` of the game, counted from 0. */
   | { t: "table-play"; id: string; at: number; move: string }
-  /** Somebody left the game or came back. */
+  /** Somebody left the game or does nothing, and a bot plays for them, or they came back. */
   | { t: "table-seat"; id: string; seat: number; away: boolean }
   /** Somebody else's device moves the bots and the clock now. */
   | { t: "table-driver"; driver: string }

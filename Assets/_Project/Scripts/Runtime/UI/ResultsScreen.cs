@@ -52,7 +52,11 @@ namespace BaseGame.UI
             change.clicked += ui.ChangeGame;
             note = root.Q<Label>("note");
             rematch = root.Q<Button>("rematch");
-            rematch.clicked += () => ui.StartGame();
+            rematch.clicked += () =>
+            {
+                if (ui.Room.You.IsHost) ui.StartGame();
+                else ui.ToggleReady();
+            };
             ui.Room.OnChanged += ShowNext;
         }
 
@@ -68,14 +72,15 @@ namespace BaseGame.UI
             for (int i = 0; i < places.childCount; i++) Enter(places[i], "place--entering", FirstRowMs + i * NextRowMs);
         }
 
-        // Only the host starts the next game. Everybody else reads who they are waiting for.
+        // Only the host starts the next game. Everybody else reads who they are waiting for. Whoever played is still ready.
         private void ShowNext()
         {
             bool isHost = Ui.Room.You.IsHost;
             string reason = Ui.WhyNoStart();
             change.text = isHost ? UiText.ChangeGame : UiText.BackToRoom;
-            rematch.style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
-            rematch.EnableInClassList("btn--off", reason.Length > 0);
+            rematch.text = isHost ? UiText.Rematch : UiText.Ready;
+            rematch.style.display = isHost || !Ui.Room.You.IsReady ? DisplayStyle.Flex : DisplayStyle.None;
+            rematch.EnableInClassList("btn--off", isHost && !Ui.CanStart);
             note.text = reason;
             note.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }

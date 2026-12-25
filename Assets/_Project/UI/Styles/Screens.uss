@@ -230,7 +230,10 @@
 .room__game-art > .icon { width: 48px; height: 48px; -unity-background-image-tint-color: var(--cream); }
 .room__change { margin: 0 0 0 8px; padding: 0 14px; }
 .app .room__waiting { flex-shrink: 0; margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
-.room__start { margin: 10px 0 0 0; }
+.room__buttons { flex-direction: row; flex-shrink: 0; }
+.room__start { flex-grow: 1; flex-basis: 0; margin: 10px 0 0 0; }
+.room__ask { margin-left: 8px; }
+.room__buttons--two > .btn { padding: 0 6px; font-size: 18px; }
 .option { min-height: 56px; padding: 4px 10px 4px 4px; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: var(--cream-shade); }
 .option--stacked { min-height: 0; padding: 8px 10px 12px 4px; }
 .option__label { flex-shrink: 1; }
@@ -284,6 +287,10 @@
 .phone .room__game { margin-bottom: 4px; }
 .app.phone .room__waiting { margin-top: 6px; font-size: 16px; }
 .phone .room__start { margin-top: 6px; }
+
+.qr { width: 300px; height: 300px; border-radius: 16px; background-color: #FFFFFF; }
+.short .qr, .phone .qr { width: 230px; height: 230px; }
+.app .invite__code { margin-top: 10px; -unity-text-align: middle-center; }
 .phone .seat-tile .avatar { width: 80px; height: 80px; margin-bottom: 0; }
 .phone .seat-tile__plus { width: 36px; height: 36px; margin-bottom: 6px; }
 
@@ -717,6 +724,8 @@
 .settings__list { padding: 8px 24px 16px 24px; }
 .year { width: 180px; align-self: center; }
 .player-actions { flex-direction: row; }
+.phone.upright .player-actions { flex-direction: column; align-items: stretch; }
+.phone.upright .player-actions > .btn { margin: 5px 0; }
 .phone.upright .settings__list { padding: 8px 14px 14px 14px; }
 .phone.upright .settings .slider { width: 200px; }
 .phone.upright .chat-line__bubble { max-width: 380px; }

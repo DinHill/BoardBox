@@ -14,6 +14,8 @@ const VOICE_BYTES_PER_MS = 50_000 / 8 / 1000;
 const SUBSCRIBE_TRIES = 3;
 /** A game's moves are stored in pieces, so that one more move does not write the whole game again. */
 const MOVES_IN_PIECE = 50;
+/** What only somebody who is there does in Full Moon. */
+const PLAYING = new Set(["chat", "quick", "speaking", "moon-pick", "moon-ready", "moon-say"]);
 const pieceName = (piece: number) => "play:" + String(piece).padStart(4, "0");
 
 interface Voice {
@@ -37,6 +39,8 @@ interface Member {
   avatar: string;
   grownUp: boolean;
   joinedAt: number;
+  /** Wants the next game to start. */
+  ready: boolean;
   chatTimes: number[];
   /** Their page is in front. In the background the game stands still, so it cannot move the bots. */
   awake: boolean;
@@ -74,6 +78,11 @@ export class RoomServer extends DurableObject<Env> {
   /** When the empty room closes. 0 while people are here, null when nobody opened a room with this code. */
   private closesAt: number | null = null;
   private locked = false;
+  /** Who was made the host. "" for whoever has been here longest. */
+  private chosenHost = "";
+  /** Somebody asked the host whether they are still there, and waits for the answer. */
+  private asked: { by: string; timer: ReturnType<typeof setTimeout> } | null = null;
+  private answeredAt = 0;
   /** This room's code while its host wants it in the room list, or "". */
   private listedAs = "";
   /** What the room list was told last, as text. */
@@ -94,6 +103,7 @@ export class RoomServer extends DurableObject<Env> {
       this.closesAt = (await ctx.storage.get<number>("closesAt")) ?? null;
       this.locked = (await ctx.storage.get<boolean>("locked")) ?? false;
       this.listedAs = (await ctx.storage.get<string>("listedAs")) ?? "";
+      this.chosenHost = (await ctx.storage.get<string>("host")) ?? "";
       this.toldList = (await ctx.storage.get<string>("toldList")) ?? "";
       const table = await ctx.storage.get<TableData>("table");
       if (table) this.table = new Table(table, [...(await ctx.storage.list<string[]>({ prefix: "play:" })).values()].flat());
@@ -164,6 +174,7 @@ export class RoomServer extends DurableObject<Env> {
       this.setup = null;
       this.closesAt = 0;
       this.locked = false;
+      this.chosenHost = "";
       this.listedAs = "";
       await Promise.all([this.ctx.storage.deleteAll(), this.ctx.storage.put("closesAt", 0)]);
     }
@@ -193,6 +204,8 @@ export class RoomServer extends DurableObject<Env> {
       avatar: /^[a-z]{1,20}$/.test(hello.avatar) ? hello.avatar : "fox",
       grownUp: hello.grownUp === true,
       joinedAt: back?.joinedAt ?? Date.now(),
+      // Whoever has a seat in the running game wanted to play.
+      ready: back?.ready ?? this.seats().some((s) => s.id === id),
       chatTimes: back?.chatTimes ?? [],
       awake: true,
       voice: null,
@@ -232,8 +245,10 @@ export class RoomServer extends DurableObject<Env> {
   private leave(id: string, kicked: boolean): void {
     const hostBefore = this.hostId();
     this.forgetDrop(id);
+    // Whoever comes back later is no longer the host.
+    if (this.chosenHost === id) this.chooseHost("");
     this.tellAll({ t: "left", id, kicked });
-    const host = this.everyone().find((m) => m.id === this.hostId());
+    const host = this.find(this.hostId() ?? "");
     if (host && host.id !== hostBefore) this.tellPerson(host, false);
     this.leaveSeat(id);
     if (this.everyone().length === 0) this.ctx.waitUntil(this.empty());
@@ -246,6 +261,8 @@ export class RoomServer extends DurableObject<Env> {
     this.setup = null;
     this.locked = false;
     this.listedAs = "";
+    this.chosenHost = "";
+    this.stopAsking();
     this.tellList();
     this.closesAt = Date.now() + (Number(this.env.KEEP_ROOM_MS) || LIMITS.keepRoomMs);
     await Promise.all([storage.deleteAll(), storage.put("closesAt", this.closesAt), storage.setAlarm(this.closesAt)]);
@@ -260,9 +277,8 @@ export class RoomServer extends DurableObject<Env> {
   /** Somebody is out of the running game, for now: a bot takes over. */
   private leaveSeat(id: string): void {
     if (this.table?.setAway(id, true)) {
-      this.tellAll({ t: "table-seat", id: this.table.data.id, seat: this.table.seatOf(id), away: true });
+      this.tellSeat(id, true);
       if (this.table.isEmpty) this.endTable(false);
-      else this.ctx.waitUntil(this.ctx.storage.put("table", this.table.data));
     }
     if (!this.village) return;
     this.tellSaid(this.village.setAway(id, true, Date.now()));
@@ -329,7 +345,17 @@ export class RoomServer extends DurableObject<Env> {
   // ---- Messages ----
 
   private async handle(socket: WebSocket, member: Member, message: ClientMessage): Promise<void> {
+    if (PLAYING.has(message.t)) await this.touchVillage(member.id);
     switch (message.t) {
+      case "here":
+        return this.wake(member.id);
+      case "ready":
+        return this.setReady(member, message.on === true);
+      case "make-host":
+        if (member.id !== this.hostId() || typeof message.id !== "string" || message.id === member.id || !this.find(message.id)) return;
+        return this.passHost(message.id, true);
+      case "ask-host":
+        return this.askHost(socket, member);
       case "age":
         member.grownUp = message.grownUp === true;
         this.save(socket, member);
@@ -374,6 +400,9 @@ export class RoomServer extends DurableObject<Env> {
       case "setup": {
         const setup = readSetup(message.setup);
         if (!setup || member.id !== this.hostId()) return;
+        // Nobody said yes to this game or these settings yet. Seats and bots change nothing.
+        const isOther = this.setup && JSON.stringify([this.setup.game, this.setup.options]) !== JSON.stringify([setup.game, setup.options]);
+        if (isOther) for (const other of this.everyone()) this.setReady(other, false);
         this.setup = setup;
         for (const other of this.members.keys()) if (other !== socket) this.send(other, { t: "setup", setup });
         return this.ctx.storage.put("setup", setup);
@@ -408,6 +437,87 @@ export class RoomServer extends DurableObject<Env> {
       default:
         return this.handleVoice(socket, member, message);
     }
+  }
+
+  // ---- Who is ready, who is host, and who is really there ----
+
+  private setReady(member: Member, on: boolean): void {
+    if (member.ready === on) return;
+    member.ready = on;
+    for (const [socket, other] of this.members) if (other === member) this.save(socket, member);
+    this.tellPerson(member, false);
+  }
+
+  /** Who gets a seat when a game starts. The others can watch. */
+  private isIn(member: Member): boolean {
+    return member.ready || member.id === this.hostId();
+  }
+
+  private chooseHost(id: string): void {
+    this.chosenHost = id;
+    this.ctx.waitUntil(this.ctx.storage.put("host", id));
+  }
+
+  /** @param isPlaying The old host is there and plays on. */
+  private passHost(id: string, isPlaying: boolean): void {
+    const before = this.find(this.hostId() ?? "");
+    this.stopAsking();
+    this.chooseHost(id);
+    if (before && before.id !== id) {
+      // As the host they never had to say so.
+      before.ready = isPlaying;
+      for (const [socket, member] of this.members) if (member === before) this.save(socket, member);
+      this.tellPerson(before, false);
+    }
+    this.tellPerson(this.find(id)!, false);
+  }
+
+  /** A host who does nothing would keep everybody waiting. Without an answer, whoever asked becomes the host. */
+  private askHost(socket: WebSocket, member: Member): void {
+    const host = this.hostId();
+    if (!host || member.id === host || this.asked) return;
+    if (Date.now() - this.answeredAt < LIMITS.askAgainMs) return this.send(socket, { t: "notice", code: "host-here" });
+    const ms = Number(this.env.ASK_HOST_MS) || LIMITS.askHostMs;
+    const timer = setTimeout(() => {
+      this.asked = null;
+      if (this.hostId() !== host || !this.find(member.id)) return;
+      this.passHost(member.id, false);
+      this.tellList();
+    }, ms);
+    this.asked = { by: member.id, timer };
+    this.send(socket, { t: "notice", code: "asked" });
+    for (const [other, person] of this.members) if (person.id === host) this.send(other, { t: "still-there", by: member.name, ms });
+  }
+
+  private stopAsking(): string {
+    const by = this.asked?.by ?? "";
+    if (this.asked) clearTimeout(this.asked.timer);
+    this.asked = null;
+    return by;
+  }
+
+  /** Somebody touched the game. */
+  private async wake(id: string): Promise<void> {
+    if (this.asked && id === this.hostId()) {
+      this.answeredAt = Date.now();
+      const by = this.stopAsking();
+      for (const [socket, member] of this.members) if (member.id === by) this.send(socket, { t: "notice", code: "host-here" });
+    }
+    if (this.table?.wake(id)) this.tellSeat(id, false);
+    await this.touchVillage(id);
+  }
+
+  private async touchVillage(id: string): Promise<void> {
+    const touched = this.village?.touch(id);
+    if (touched === "back") await this.showMoon();
+    else if (touched) await this.keepMoon();
+  }
+
+  /** A bot plays for somebody at the table now, or no longer. */
+  private tellSeat(id: string, away: boolean, except?: WebSocket): void {
+    const table = this.table!;
+    for (const socket of this.members.keys()) if (socket !== except) this.send(socket, { t: "table-seat", id: table.data.id, seat: table.seatOf(id), away });
+    this.ctx.waitUntil(this.ctx.storage.put("table", table.data));
   }
 
   private chat(socket: WebSocket, member: Member, text: unknown, meant: unknown): void {
@@ -445,7 +555,7 @@ export class RoomServer extends DurableObject<Env> {
     if (!setup || member.id !== this.hostId() || this.village) return;
     // Start was tapped twice.
     if (this.table && this.table.moves.length === 0 && Date.now() - this.table.data.startedAt < LIMITS.startAgainMs) return;
-    const table = Table.begin(setup, message.build, this.everyone(), Date.now());
+    const table = Table.begin(setup, message.build, this.everyone().filter((person) => this.isIn(person)), Date.now());
     if (!table) return;
     // Someone in a short drop starts too. When they do not come back, leave() gives their seat to a bot.
     await this.forgetTable();
@@ -459,11 +569,7 @@ export class RoomServer extends DurableObject<Env> {
   /** Sends the whole game to one player. `back`: the person who just came in, who may have a seat in it. */
   private showTable(socket: WebSocket, back = ""): void {
     if (!this.table) return this.send(socket, { t: "table-off", stopped: false });
-    if (this.table.setAway(back, false)) {
-      const news: ServerMessage = { t: "table-seat", id: this.table.data.id, seat: this.table.seatOf(back), away: false };
-      for (const other of this.members.keys()) if (other !== socket) this.send(other, news);
-      this.ctx.waitUntil(this.ctx.storage.put("table", this.table.data));
-    }
+    if (this.table.setAway(back, false)) this.tellSeat(back, false, socket);
     this.pickDriver();
     this.send(socket, { t: "table", table: this.table.view(this.driver, Date.now()) });
   }
@@ -473,6 +579,10 @@ export class RoomServer extends DurableObject<Env> {
     if (!table || table.data.id !== message.id || !table.play(member.id, message.at, message.own, message.move, Date.now())) return;
     const at = table.moves.length - 1;
     this.tellAll({ t: "table-play", id: message.id, at, move: message.move });
+    if (message.own === true && table.wake(member.id)) this.tellSeat(member.id, false);
+    const idle = table.countLate(message.late);
+    if (idle) this.tellSeat(idle, true);
+    else if (message.late) this.ctx.waitUntil(this.ctx.storage.put("table", table.data));
     const piece = Math.floor(at / MOVES_IN_PIECE);
     await this.ctx.storage.put(pieceName(piece), table.moves.slice(piece * MOVES_IN_PIECE));
   }
@@ -485,6 +595,11 @@ export class RoomServer extends DurableObject<Env> {
   private async forgetTable(): Promise<void> {
     if (!this.table) return;
     const pieces = Math.ceil(this.table.moves.length / MOVES_IN_PIECE);
+    // The next game waits until they say they are ready.
+    for (const id of this.table.idle) {
+      const member = this.find(id);
+      if (member) this.setReady(member, false);
+    }
     this.table = null;
     this.driver = "";
     await this.ctx.storage.delete("table");
@@ -516,7 +631,7 @@ export class RoomServer extends DurableObject<Env> {
 
   private async startMoon(socket: WebSocket, member: Member, message: Extract<ClientMessage, { t: "moon-start" }>): Promise<void> {
     if (member.id !== this.hostId() || this.village || this.table) return;
-    const people = [...this.members.values()].sort((a, b) => a.joinedAt - b.joinedAt).slice(0, MOON_PLAYERS.max);
+    const people = [...this.members.values()].filter((person) => this.isIn(person)).sort((a, b) => a.joinedAt - b.joinedAt).slice(0, MOON_PLAYERS.max);
     this.village = Village.begin(people.map(({ id, secret, name, avatar }) => ({ id, secret, name, avatar })), message.bots, message.talk, this.moonSpeed, Date.now());
     if (!this.village) return this.send(socket, { t: "notice", code: "moon-people" });
     await this.showMoon();
@@ -805,8 +920,9 @@ export class RoomServer extends DurableObject<Env> {
     return this.everyone().find((member) => member.id === id);
   }
 
-  /** Whoever has been here longest, also through a short drop. */
+  /** Whoever was made the host, or else has been here longest, also through a short drop. */
   private hostId(): string | undefined {
+    if (this.chosenHost && this.find(this.chosenHost)) return this.chosenHost;
     return this.everyone().reduce<Member | undefined>((first, m) => (!first || m.joinedAt < first.joinedAt ? m : first), undefined)?.id;
   }
 
@@ -818,6 +934,7 @@ export class RoomServer extends DurableObject<Env> {
       name: member.name,
       avatar: member.avatar,
       host: member.id === this.hostId(),
+      ready: member.ready,
       ...(voices ? (voices[member.id] ?? { voice: false, muted: false }) : voiceOf(member)),
     };
   }

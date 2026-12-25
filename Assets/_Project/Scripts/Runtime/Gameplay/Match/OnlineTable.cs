@@ -61,6 +61,9 @@ namespace BaseGame.Gameplay
         public int YourSeat { get; }
         public bool Drives => driver == link.YourId;
 
+        /// <summary>You did nothing for too long, and a bot plays your seat until you touch the game.</summary>
+        public bool IsBotInYourSeat => YourSeat >= 0 && players[YourSeat].IsAway;
+
         /// <summary>Seconds since the game started.</summary>
         public float Age => Mathf.Max(0f, (float)(clock() - startedAt));
 
@@ -70,7 +73,7 @@ namespace BaseGame.Gameplay
         /// <summary>The server knows this game no longer: it ended while you were away, or the host stopped it.</summary>
         public bool IsGone { get; set; }
 
-        /// <summary>Raised with a seat whose player left or came back.</summary>
+        /// <summary>Raised with a seat whose player left, went quiet or came back.</summary>
         public event Action<int> OnSeatChanged;
 
         /// <summary>Brings a new match to where the game is now, and keeps it in step from here on.</summary>
@@ -97,7 +100,7 @@ namespace BaseGame.Gameplay
             driver = table.driver;
         }
 
-        /// <summary>Somebody left, and a bot plays on, or they came back.</summary>
+        /// <summary>Somebody left or does nothing, and a bot plays on, or they came back.</summary>
         public void SetAway(string table, int seat, bool isAway)
         {
             if (table != Id || seat < 0 || seat >= players.Count || players[seat].IsAway == isAway) return;
@@ -108,7 +111,7 @@ namespace BaseGame.Gameplay
 
         public void SetDriver(string playerId) => driver = playerId;
 
-        public void Send(int at, bool isOwn, string move) => link.SendMove(Id, at, isOwn, move);
+        public void Send(int at, bool isOwn, string move, int late) => link.SendMove(Id, at, isOwn, move, late);
 
         public void Finish(int count) => link.FinishTable(Id, count);
     }

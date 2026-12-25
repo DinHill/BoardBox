@@ -48,6 +48,12 @@ class Player {
   }
 }
 
+/** The friends say they are ready, and the host has heard it. */
+async function readyUp(host, ...friends) {
+  for (const friend of friends) friend.send({ t: "ready", on: true });
+  for (const friend of friends) await host.until("person", (message) => message.person.id === friend.id && message.person.ready);
+}
+
 const setupFor = (...seats) => ({ game: 3, options: [1, 1, 1, 1], seats });
 const BOT = "bot:frog:0";
 
@@ -55,6 +61,7 @@ const BOT = "bot:frog:0";
 async function started(room, count) {
   const players = [];
   for (let i = 0; i < count; i++) players.push(await Player.join(room, "P" + i));
+  await readyUp(...players);
   players[0].send({ t: "table-start", build: "b1", setup: setupFor(...players.map((player) => player.id), BOT) });
   for (const player of players) player.table = (await player.until("table")).table.id;
   return players;
@@ -77,6 +84,7 @@ describe("A game that everybody's device plays", { concurrency: true }, () => {
   test("only the host starts, and everyone gets the same game", async () => {
     const host = await Player.join("TABLE2", "Host");
     const friend = await Player.join("TABLE2", "Friend");
+    await readyUp(host, friend);
     friend.send({ t: "table-start", build: "b1", setup: setupFor(friend.id, host.id) });
     host.send({ t: "table-start", build: "b1", setup: setupFor(host.id) });
     await pause(100);

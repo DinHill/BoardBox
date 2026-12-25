@@ -28,6 +28,10 @@ namespace BaseGame.UI
         private const float ToastTime = 3f;
         private const float ToastTop = 68f;
         private const float ToastRow = 44f;
+        private const int AskedBuzz = 200;
+
+        // The answer to a tap needs a moment. The next taps do not have to ask again.
+        private const float SayHereAgain = 1f;
 
         // Further behind than this, for example after a pause in the background, the table jumps to where the game is.
         private const int MostMovesBehind = 6;
@@ -96,6 +100,10 @@ namespace BaseGame.UI
         private string shownSetup;
         private bool hadFriends;
         private bool hasSeenRoom;
+        private bool wasHost;
+        private bool isAsked;
+        private float saidHereAt;
+        private VisualElement asleep;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
         private GuidePanel guidePanel;
@@ -269,6 +277,7 @@ namespace BaseGame.UI
             ShareRoom();
             KeepInStep();
             if (!IsStudying) current.Tick(delta);
+            asleep.EnableInClassList("veil--open", IsBotInYourSeat);
             if (toastLeft > 0f && (toastLeft -= delta) <= 0f) EndToast();
         }
 
@@ -390,16 +399,24 @@ namespace BaseGame.UI
             StartGame();
         }
 
-        public void StartGame()
+        /// <summary>Starts the game for everyone who is ready.</summary>
+        /// <param name="isWithoutThem">The host knows that somebody is not ready. Otherwise they are asked first.</param>
+        public void StartGame(bool isWithoutThem = false)
         {
             string reason = WhyNoStart();
-            if (reason.Length > 0)
+            if (!CanStart)
             {
                 Toast(reason);
                 return;
             }
             if (HasFriends())
             {
+                List<DraftPlayer> notReady = Room.NotReady;
+                if (notReady.Count > 0 && !isWithoutThem)
+                {
+                    Dialog.Show(UiText.StartWithout(notReady), UiText.StartWithoutText, UiText.Start, () => StartGame(true), UiText.Wait);
+                    return;
+                }
                 // The answer opens the table for everyone. The roles of Full Moon are secret, so the server plays that one itself.
                 if (Room.Game == BoardGame.FullMoon) link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
                 else link.StartTable(Room.ToSetup(), Application.buildGUID);
@@ -423,6 +440,16 @@ namespace BaseGame.UI
                 return UiText.OnlyHost;
             }
             return link.Status != RoomStatus.Open ? UiText.LostConnection : Room.WaitingFor();
+        }
+
+        /// <summary>True when Start works: nothing is missing, or only people who are not ready.</summary>
+        public bool CanStart => WhyNoStart().Length == 0 || HasFriends() && Room.You.IsHost && link.Status == RoomStatus.Open && Room.CanStartWithoutThem;
+
+        /// <summary>You want the next game to start, or not yet.</summary>
+        public void ToggleReady()
+        {
+            if (link.Status == RoomStatus.Open) link.SetReady(!Room.You.IsReady);
+            else Toast(UiText.LostConnection);
         }
 
         /// <summary>True when you may change the game, its settings and the seats. Tells you when you may not.</summary>
@@ -482,7 +509,11 @@ namespace BaseGame.UI
             var actions = new VisualElement();
             actions.AddToClassList("player-actions");
             actions.Add(ActionButton(player.IsMutedForMe ? "Hear them again" : "Mute for me", "btn--secondary", () => SetMutedForMe(player, !player.IsMutedForMe)));
-            if (Room.You.IsHost) actions.Add(ActionButton("Kick", "btn--danger", () => link.Kick(player.Id)));
+            if (Room.You.IsHost)
+            {
+                actions.Add(ActionButton(UiText.MakeHost, "btn--secondary", () => link.MakeHost(player.Id)));
+                actions.Add(ActionButton("Kick", "btn--danger", () => link.Kick(player.Id)));
+            }
             Dialog.Show(player.Name, string.Empty, null, null, "Close", content: actions);
         }
 
@@ -689,6 +720,7 @@ namespace BaseGame.UI
             tray = new ReactionTray(app.Q("tray"), React);
             Dialog = new DialogView(app.Q("dialog"));
             Prompt = new DialogView(app.Q("prompt"));
+            asleep = app.Q("asleep");
             sideContent = new SidePanel(this, Place(sidePanel, side));
             Numbers = new GameNumbers(timing, lastCardRules, homeStretchRules, billionStreetRules, shortFuseRules);
             guidePanel = new GuidePanel(this, app.Q("guide"), Make(guide));
@@ -756,8 +788,16 @@ namespace BaseGame.UI
             {
                 app.RemoveFromClassList("kbd");
                 Sounds.Unlock();
+                ShowSignOfLife();
             }, TrickleDown.TrickleDown);
-            app.RegisterCallback<KeyDownEvent>(_ => Sounds.Unlock(), TrickleDown.TrickleDown);
+            app.RegisterCallback<KeyDownEvent>(_ =>
+            {
+                Sounds.Unlock();
+                ShowSignOfLife();
+            }, TrickleDown.TrickleDown);
+            // A gamepad, and keys that no element has the focus for.
+            app.RegisterCallback<NavigationMoveEvent>(_ => ShowSignOfLife(), TrickleDown.TrickleDown);
+            app.RegisterCallback<NavigationSubmitEvent>(_ => ShowSignOfLife(), TrickleDown.TrickleDown);
             app.RegisterCallback<ClickEvent>(click => { if (IsButton(click.target as VisualElement)) Sounds.Play(SoundId.Tap); }, TrickleDown.TrickleDown);
             stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
 
@@ -765,6 +805,7 @@ namespace BaseGame.UI
             link.OnMessage += ReadMessage;
             link.OnSpeakingChanged += Room.SetSpeaking;
             link.OnPeopleChanged += SyncPeople;
+            link.OnHostAsked += AskIfHere;
             link.OnNotice += notice => Toast(UiText.Notice(notice));
             link.OnEnded += EndRoom;
             link.OnMoon += ShowMoon;
@@ -848,7 +889,7 @@ namespace BaseGame.UI
             onlineVillage = null;
             table = null;
             shownSetup = null;
-            hadFriends = hasSeenRoom = false;
+            hadFriends = hasSeenRoom = isAsked = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
             link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining);
@@ -861,12 +902,55 @@ namespace BaseGame.UI
             int now = CountPeople();
             // Everyone who was here before you is no news.
             if (hasSeenRoom && now != before) Sounds.Play(now > before ? SoundId.Joined : SoundId.Left);
+            if (hasSeenRoom) ShowNewHost();
+            wasHost = Room.You.IsHost;
             hasSeenRoom = link.IsSettled;
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
             sideContent.RefreshEmpty();
             bool hasFriends = HasFriends();
             if (hasFriends && !hadFriends) OfferToPlayTogether();
             hadFriends = hasFriends;
+        }
+
+        private void ShowNewHost()
+        {
+            if (Room.You.IsHost == wasHost) return;
+            if (Room.You.IsHost)
+            {
+                Toast(UiText.YouAreHost);
+                return;
+            }
+            if (isAsked) Dialog.Hide();
+            isAsked = false;
+            foreach (DraftPlayer player in Room.Players)
+            {
+                if (player.IsHost) Toast(UiText.IsHostNow(player.Name));
+            }
+        }
+
+        // ---- Are you still there? ----
+
+        /// <summary>You did nothing for a while, and a bot plays your seat.</summary>
+        public bool IsBotInYourSeat => table != null ? table.IsBotInYourSeat && !table.Match.IsOver
+            : onlineVillage != null && onlineVillage.View.IsAlive && onlineVillage.View.players[onlineVillage.View.you].away;
+
+        // Your friends wait for you to start the next game.
+        private void AskIfHere(string friend, float seconds)
+        {
+            isAsked = true;
+            Sounds.Play(SoundId.YourTurn);
+            if (Settings.Vibration) Page.Vibrate(AskedBuzz);
+            Dialog.Show(UiText.StillThere, UiText.HostAsked(friend, Mathf.CeilToInt(seconds)), UiText.ImHere, () => { }, null);
+        }
+
+        // Any tap or key says that somebody is there.
+        private void ShowSignOfLife()
+        {
+            if (!isAsked && !IsBotInYourSeat || Time.unscaledTime - saidHereAt < SayHereAgain) return;
+            saidHereAt = Time.unscaledTime;
+            link.SayHere();
+            if (isAsked) Dialog.Hide();
+            isAsked = false;
         }
 
         private int CountPeople()
@@ -1153,13 +1237,20 @@ namespace BaseGame.UI
         // Browsers can refuse to copy. Then the text itself is shown, to type or write down.
         private void Copy(string text, string message) => Page.Copy(text, worked => Toast(worked ? message : UiText.CopyFailed(text)));
 
-        /// <summary>Phones open their own share menu. Everywhere else the link is copied.</summary>
+        /// <summary>Phones open their own share menu. Everywhere else the link is copied, and a QR code brings it to a phone.</summary>
         public void Invite()
         {
             string link = Page.LinkTo(Room.Code);
             if (!Page.CanShare)
             {
-                Copy(link, UiText.LinkCopied);
+                var content = new VisualElement();
+                content.style.alignItems = Align.Center;
+                if (link.Length <= QrCode.MaxLength) content.Add(new QrView(link));
+                var code = new Label(RoomCode.Format(Room.Code));
+                code.AddToClassList("h2");
+                code.AddToClassList("invite__code");
+                content.Add(code);
+                Page.Copy(link, worked => Dialog.Show(UiText.InviteFriends, worked ? UiText.InviteText : UiText.ScanText, null, null, "Close", content: content));
                 return;
             }
             Page.Share(UiText.InviteTitle, link, worked => { if (!worked) Copy(link, UiText.LinkCopied); });

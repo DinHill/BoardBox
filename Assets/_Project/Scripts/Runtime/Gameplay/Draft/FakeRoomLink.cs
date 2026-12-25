@@ -36,6 +36,7 @@ namespace BaseGame.Gameplay.Draft
         public event Action<string, int, bool> OnTableSeat;
         public event Action<string> OnTableDriver;
         public event Action<bool> OnTableOff;
+        public event Action<string, float> OnHostAsked;
         public event Action<VoiceProblem> OnProblem;
 #pragma warning restore CS0067
 
@@ -78,6 +79,10 @@ namespace BaseGame.Gameplay.Draft
         public void SetLocked(bool locked) => room.SetLocked(locked);
         public void SetListed(bool listed) { }
         public void Kick(string playerId) => room.Remove(room.ById(playerId));
+        public void MakeHost(string playerId) { }
+        public void SetReady(bool isReady) { }
+        public void AskHost() { }
+        public void SayHere() { }
 
         // Full Moon with other people needs the room server. Alone, the screen runs a practice game itself.
         public void StartMoon(int bots, int talkSeconds) { }
@@ -89,7 +94,7 @@ namespace BaseGame.Gameplay.Draft
         public void SendSetup(RoomSetup setup) { }
         public void StartTable(RoomSetup setup, string build) { }
         public void StopTable() { }
-        public void SendMove(string table, int at, bool isOwn, string move) { }
+        public void SendMove(string table, int at, bool isOwn, string move, int late) { }
         public void FinishTable(string table, int moves) { }
 
         public void Join(bool muted) => SetVoice(VoiceState.On, muted);

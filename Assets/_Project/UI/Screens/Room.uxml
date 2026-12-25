@@ -20,7 +20,10 @@
             </ui:VisualElement>
             <ui:ScrollView name="options" class="grow room__options" horizontal-scroller-visibility="Hidden" />
             <ui:Label name="waiting" class="small room__waiting" />
-            <ui:Button name="start" text="Start" class="btn btn--primary room__start" />
+            <ui:VisualElement class="room__buttons">
+                <ui:Button name="start" text="Start" class="btn btn--primary room__start" />
+                <ui:Button name="ask-host" text="Host away?" class="btn btn--secondary room__start room__ask" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

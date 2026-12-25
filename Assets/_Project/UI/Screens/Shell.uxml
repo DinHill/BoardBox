@@ -40,6 +40,13 @@
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
+                    <ui:VisualElement name="asleep" class="veil veil--table">
+                        <ui:VisualElement class="panel dialog asleep">
+                            
+                            <ui:Label text="A bot is playing for you" class="h2 dialog__title" />
+                            <ui:Label text="Tap anywhere to take your seat back" class="body-text dialog__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="tray" class="tray">
                     <ui:VisualElement class="panel tray__panel">

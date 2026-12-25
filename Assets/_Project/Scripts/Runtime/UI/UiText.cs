@@ -40,7 +40,20 @@ namespace BaseGame.UI
         public const string AgeUnder13 = "You can use quick chat and emotes";
         public const string OnlyHost = "Only the host can do that";
         public const string LeftTable = "Left";
+        public const string Ready = "I'm ready";
+        public const string NotReady = "I'm not ready";
+        public const string HostAway = "Host away?";
+        public const string Start = "Start";
+        public const string Wait = "Wait";
+        public const string MakeHost = "Make host";
+        public const string YouAreHost = "You are the host now";
+        public const string StillThere = "Are you still there?";
+        public const string ImHere = "I'm here";
+        public const string InviteFriends = "Invite friends";
+        public const string InviteText = "The link is copied: paste it in a chat. A phone can also scan this.";
+        public const string ScanText = "Scan this with a phone, or type the code.";
         public const string CameBack = "Back";
+        public const string Rematch = "Rematch";
         public const string YouWatch = "You are watching. You can play in the next game";
         public const string ChangeGame = "Change game";
         public const string HostEnded = "The host ended the game";
@@ -392,6 +405,8 @@ namespace BaseGame.UI
             ChatNotice.Night => "The village sleeps. You can talk in the morning",
             ChatNotice.TooLate => "The night was over, so that was not sent",
             ChatNotice.NeedsPeople => "Full Moon needs 5 players. Fill the empty seats with bots",
+            ChatNotice.HostAsked => "The host was asked. Without an answer in a few seconds, you become the host",
+            ChatNotice.HostIsHere => "The host is still here",
             ChatNotice.Shortened => "Your message was too long, so it was cut",
             _ => "Answer the age question to chat"
         };
@@ -477,6 +492,11 @@ namespace BaseGame.UI
         /// <param name="ahead">How many people in the queue play before you.</param>
         public static string QueuePlace(int ahead) => ahead == 0 ? "You play next" : ahead == 1 ? "1 player before you" : ahead + " players before you";
         public static string TurnOf(string name) => name + "'s turn";
+        public static string IsHostNow(string name) => name + " is the host now";
+        public static string StartWithout(System.Collections.Generic.IReadOnlyList<DraftPlayer> people) =>
+            people.Count == 1 ? "Start without " + people[0].Name + "?" : "Start without " + people.Count + " players?";
+        public const string StartWithoutText = "They are not ready. They can watch, and play in the next game.";
+        public static string HostAsked(string name, int seconds) => name + " wants to play. Without an answer in " + seconds + " seconds, they become the host.";
         public static string WaitForHost(string host) => "Waiting for " + host + " to start";
         public static string FriendIsHere(string name) => name + " is here";
         public static string PlayerCount(int here, int seats) => here + " of " + seats;

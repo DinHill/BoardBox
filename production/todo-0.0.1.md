@@ -130,6 +130,9 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Room screen: seats, host start, kick, lock, turn speed, game picker, people who only watch
 - [x] Dropped players: a bot plays after 8 s, refresh back into the seat, newest tab wins, resume after background
 - [x] The host leaves or hides the page: the next player's device looks after bots and timers, and the room has a new host
+- [x] Room comfort (owner, 2026-12-24): a bot for idle players, Ready, Make host, Host away? and a QR code in Invite. Numbers: `LIMITS` in
+      `web/src/protocol.ts` and `MatchTiming.asset`. Tests: `web/test/comfort.test.mjs`, `RoomComfortTests`. Screenshots:
+      `production/qa/evidence/comfort-*.png` (2026-12-25)
 - [ ] Decide: remove the Netcode, Multiplayer Services and Authentication packages, which nothing uses now (smaller download)
 - [ ] Every message in the Rooms and social error table
 

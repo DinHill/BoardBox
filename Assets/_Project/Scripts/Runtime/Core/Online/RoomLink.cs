@@ -39,6 +39,7 @@ namespace BaseGame.Core.Online
         public event Action<string, int, bool> OnTableSeat;
         public event Action<string> OnTableDriver;
         public event Action<bool> OnTableOff;
+        public event Action<string, float> OnHostAsked;
 
         /// <summary>Voice, microphone and sound news from the browser, for <see cref="WebVoice"/>.</summary>
         internal event Action<RoomEvent> OnVoiceEvent;
@@ -88,6 +89,10 @@ namespace BaseGame.Core.Online
         public void SetLocked(bool locked) => Send(new RoomCommand { t = "lock", on = locked });
         public void SetListed(bool listed) => Send(new RoomCommand { t = "list", on = listed });
         public void Kick(string playerId) => Send(new RoomCommand { t = "kick", id = playerId });
+        public void MakeHost(string playerId) => Send(new RoomCommand { t = "make-host", id = playerId });
+        public void SetReady(bool isReady) => Send(new RoomCommand { t = "ready", on = isReady });
+        public void AskHost() => Send(new RoomCommand { t = "ask-host" });
+        public void SayHere() => Send(new RoomCommand { t = "here" });
 
         public void StartMoon(int bots, int talkSeconds) => Send(new RoomCommand { t = "moon-start", bots = bots, talk = talkSeconds });
         public void PickInMoon(int target) => Send(new RoomCommand { t = "moon-pick", target = target });
@@ -97,7 +102,8 @@ namespace BaseGame.Core.Online
         public void SendSetup(RoomSetup setup) => Send(new RoomCommand { t = "setup", setup = setup });
         public void StartTable(RoomSetup setup, string build) => Send(new RoomCommand { t = "table-start", setup = setup, build = build });
         public void StopTable() => Send(new RoomCommand { t = "table-stop" });
-        public void SendMove(string table, int at, bool isOwn, string move) => Send(new RoomCommand { t = "table-play", id = table, at = at, own = isOwn, move = move });
+        public void SendMove(string table, int at, bool isOwn, string move, int late) =>
+            Send(new RoomCommand { t = "table-play", id = table, at = at, own = isOwn, move = move, late = late });
         public void FinishTable(string table, int moves) => Send(new RoomCommand { t = "table-over", id = table, at = moves });
 
         public void Tick(float deltaTime)
@@ -145,6 +151,7 @@ namespace BaseGame.Core.Online
                     OnPeopleChanged?.Invoke();
                     break;
                 case "chat": ReadChat(message); break;
+                case "still-there": OnHostAsked?.Invoke(message.by, Mathf.Max(0f, message.ms - message.waited) / 1000f); break;
                 case "speaking": OnSpeakingChanged?.Invoke(message.id, message.on); break;
                 case "notice":
                     OnNotice?.Invoke(NoticeOf(message.code));
@@ -241,6 +248,8 @@ namespace BaseGame.Core.Online
             "night" => ChatNotice.Night,
             "late" => ChatNotice.TooLate,
             "moon-people" => ChatNotice.NeedsPeople,
+            "asked" => ChatNotice.HostAsked,
+            "host-here" => ChatNotice.HostIsHere,
             _ => ChatNotice.NeedsAge
         };
 

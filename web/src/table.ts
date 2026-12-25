@@ -3,6 +3,10 @@ import { LIMITS, type Setup, type TableSeat, type TableView } from "./protocol.t
 /** A seat with what lets a player who was gone for a while take it back. */
 interface Seat extends TableSeat {
   secret: string;
+  /** Here, but does nothing. A bot plays until they touch the game. Players see it as `away`. */
+  idle?: boolean;
+  /** Turns in a row in which their time ran out. */
+  late?: number;
 }
 
 /** One running game, in plain data, so it survives the room server sleeping. The moves are stored apart from it. */
@@ -41,6 +45,8 @@ export class Table {
   readonly data: TableData;
   readonly moves: string[];
   private movedAt = Date.now();
+  /** The seat that the last move was made for because its time was over, or -1. One late turn can take several moves. */
+  private lateSeat = -1;
 
   constructor(data: TableData, moves: string[]) {
     this.data = data;
@@ -77,9 +83,43 @@ export class Table {
   /** Somebody left, and a bot plays on, or they came back. False when nothing changed. */
   setAway(id: string, away: boolean): boolean {
     const seat = this.data.seats[this.seatOf(id)];
-    if (!seat || seat.away === away) return false;
+    if (!seat || (seat.away === away && !seat.idle)) return false;
     seat.away = away;
+    seat.idle = false;
+    seat.late = 0;
     return true;
+  }
+
+  /** Somebody who did nothing touched the game again. False when no bot was playing for them. */
+  wake(id: string): boolean {
+    const seat = this.data.seats[this.seatOf(id)];
+    if (!seat) return false;
+    seat.late = 0;
+    if (!seat.idle) return false;
+    seat.idle = false;
+    return true;
+  }
+
+  /** The people who are here and let a bot play for them. */
+  get idle(): string[] {
+    return this.data.seats.flatMap((seat) => (seat.idle ? [seat.id] : []));
+  }
+
+  /**
+   * The last move was made for a player whose time was over, after this many seconds. Returns their ID when that was
+   * once too often, and a bot plays for them now.
+   */
+  countLate(seconds: unknown): string | null {
+    const at = Number(this.moves[this.moves.length - 1]!.split(" ")[1]);
+    const seat = this.data.seats[at];
+    const waited = typeof seconds === "number" && seconds > 0 ? seconds : 0;
+    const isSameTurn = this.lateSeat === at;
+    this.lateSeat = waited > 0 ? at : -1;
+    if (!seat || seat.bot || seat.away || seat.idle || waited === 0 || isSameTurn) return null;
+    seat.late = (seat.late ?? 0) + (waited >= LIMITS.idleSeconds ? LIMITS.idleTurns : 1);
+    if (seat.late < LIMITS.idleTurns) return null;
+    seat.idle = true;
+    return seat.id;
   }
 
   /**
@@ -96,7 +136,7 @@ export class Table {
     } else {
       if (at !== this.moves.length) return false;
       // Nobody can hurry a player who is here.
-      if (seat && !isTheirs && !seat.bot && !seat.away && now - this.movedAt < LIMITS.absentMs) return false;
+      if (seat && !isTheirs && !seat.bot && !seat.away && !seat.idle && now - this.movedAt < LIMITS.absentMs) return false;
     }
     this.moves.push(move);
     this.movedAt = now;
@@ -106,6 +146,6 @@ export class Table {
   /** The whole game so far, for somebody who starts, comes back or only watches. */
   view(driver: string, now: number): TableView {
     const { id, build, seed, setup, seats, startedAt } = this.data;
-    return { id, build, seed, setup, driver, age: now - startedAt, moves: this.moves, seats: seats.map(({ secret: _, ...seat }) => seat) };
+    return { id, build, seed, setup, driver, age: now - startedAt, moves: this.moves, seats: seats.map(({ id, name, avatar, bot, away, idle }) => ({ id, name, avatar, bot, away: away || idle === true })) };
   }
 }

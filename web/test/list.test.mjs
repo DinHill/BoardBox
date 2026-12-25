@@ -91,6 +91,8 @@ test("the list shows the game, whether it runs, and forgets a room when everybod
   const guest = await join(code, "Guest", { join: true });
   host.send(setup(8, 0));
   await until(async () => { const room = await find(code); return room.game === 0 && room.seats === 8; });
+  guest.send({ t: "ready", on: true });
+  await until(() => host.inbox.some((message) => message.t === "person" && message.person.ready));
   host.send({ t: "table-start", build: "b", setup: { game: 0, options: [], seats: [host.welcome.id, guest.welcome.id, "", "", "", "", "", ""] } });
   await until(async () => (await find(code)).playing);
   host.send({ t: "table-stop" });
