@@ -87,6 +87,28 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Settings_SoundAndMusic_StayAsChosenOnTheNextVisit()
+        {
+            _ = new DeviceSettings(store, false) { SoundVolume = 0f, MusicVolume = 0.65f };
+
+            var next = new DeviceSettings(store, false);
+
+            Assert.AreEqual(0f, next.SoundVolume);
+            Assert.AreEqual(0.65f, next.MusicVolume, 0.001f);
+        }
+
+        [Test]
+        public void Settings_Music_IsOffOnPhonesUntilChosen()
+        {
+            Assert.Greater(new DeviceSettings(store, false).MusicVolume, 0f);
+            var phone = new DeviceSettings(store, false, true);
+            Assert.AreEqual(0f, phone.MusicVolume);
+            Assert.Greater(phone.SoundVolume, 0f);
+            phone.MusicVolume = 0.3f;
+            Assert.AreEqual(0.3f, new DeviceSettings(store, false, true).MusicVolume, 0.001f);
+        }
+
+        [Test]
         public void Settings_ReduceMotion_FollowsTheDeviceUntilChosen()
         {
             var settings = new DeviceSettings(store, true);
@@ -112,7 +134,7 @@ namespace BaseGame.Tests
         {
             var profile = new PlayerProfile(store);
             profile.Save("Lucky Fox", "fox");
-            var settings = new DeviceSettings(store, false) { VoiceVolume = 0.5f, HoldToTalk = true, InterfaceSize = 0, ReduceMotion = true, Vibration = false };
+            var settings = new DeviceSettings(store, false) { SoundVolume = 0.1f, MusicVolume = 0.1f, VoiceVolume = 0.5f, HoldToTalk = true, InterfaceSize = 0, ReduceMotion = true, Vibration = false };
 
             profile.Forget();
             settings.Forget();

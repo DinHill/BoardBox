@@ -41,6 +41,7 @@ namespace BaseGame.Tests
             BillionStreetMatch match = Start(new[] { false, false });
             Run(match, 29f);
             Assert.IsFalse(match.IsOnReserve);
+            Assert.AreEqual(61f, match.SecondsLeft, 2f * Frame, "the reserve counts as time left");
             Assert.Less(match.TimeLeft, 0.1f);
             Run(match, 2f);
             Assert.IsTrue(match.IsOnReserve);

@@ -27,6 +27,7 @@ namespace BaseGame.UI
         // With Reduce motion the dice do not roll, so their numbers stay in view this long first.
         private const float StillDice = 0.5f;
         private const int CoinsPerPay = 6;
+        private const float LandmarkChime = 0.35f;
 
         private readonly BoardLayout layout = new BoardLayout();
         private readonly Timeline timeline = new Timeline();
@@ -155,7 +156,7 @@ namespace BaseGame.UI
             match.Tick(deltaTime);
             // The next player only lights up when the last move has been shown.
             if (timeline.IsBusy || Ui.Current != ScreenId.BillionStreet) return;
-            ShowLive(match.Decider, match.TimeLeft);
+            ShowLive(match.Decider, match.TimeLeft, match.SecondsLeft);
             bool isOnReserve = match.Decider == You && match.IsOnReserve;
             if (isOnReserve && !wasOnReserve) Ui.Toast(StreetText.SpareTime);
             wasOnReserve = isOnReserve;
@@ -377,7 +378,11 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case StreetEventKind.Rolled:
-                    timeline.Then(() => ShowCard(false));
+                    timeline.Then(() =>
+                    {
+                        ShowCard(false);
+                        Sound(SoundId.Dice, seat);
+                    });
                     timeline.Add(RollTime, amount =>
                     {
                         dies[0].ShowRoll(amount, happened.Amount);
@@ -390,6 +395,7 @@ namespace BaseGame.UI
                     (string name, string effect) = StreetText.Card((StreetCardKind)happened.Amount, Game.Config);
                     timeline.Then(() =>
                     {
+                        Sound(SoundId.CardDraw, seat);
                         line.text = text;
                         chanceName.text = name;
                         chanceText.text = effect;
@@ -418,6 +424,7 @@ namespace BaseGame.UI
                     timeline.Then(() =>
                     {
                         board.Refresh();
+                        Sound(SoundId.Build, seat);
                         Burst(happened.Tile, 1.1f, UiPalette.Seat(Players[seat].Seat));
                     });
                     timeline.Wait(ReadTime);
@@ -428,19 +435,26 @@ namespace BaseGame.UI
                     {
                         board.Refresh();
                         bool isLandmark = happened.Kind == StreetEventKind.Built && happened.Amount == BillionStreetState.Landmark;
+                        Sound(SoundId.Build, seat);
+                        if (isLandmark) Sound(SoundId.Home, seat, LandmarkChime);
                         Burst(happened.Tile, isLandmark ? 2f : 1.1f, isLandmark ? UiPalette.Gold : UiPalette.Seat(Players[seat].Seat));
                     });
                     timeline.Wait(ReadTime * 0.5f);
                     break;
                 case StreetEventKind.Festival:
                 case StreetEventKind.Typhoon:
-                    timeline.Then(() => board.Refresh());
+                    timeline.Then(() =>
+                    {
+                        Sound(happened.Kind == StreetEventKind.Festival ? SoundId.Home : SoundId.Splash);
+                        board.Refresh();
+                    });
                     timeline.Wait(ReadTime);
                     break;
                 case StreetEventKind.Bankrupt:
                     timeline.Then(() =>
                     {
                         board.Refresh();
+                        Sound(SoundId.Lose);
                         Plates[seat].Say(StreetText.Bankrupt);
                         Plates[seat].Shake();
                         if (seat == You)
@@ -449,16 +463,32 @@ namespace BaseGame.UI
                     timeline.Wait(LongRead);
                     break;
                 case StreetEventKind.RoundStarted when happened.Amount == Game.Config.RoundCap:
-                    timeline.Then(() => Ui.Toast(StreetText.LastRound));
+                    timeline.Then(() =>
+                    {
+                        Sound(SoundId.Vote);
+                        Ui.Toast(StreetText.LastRound);
+                    });
                     timeline.Wait(ReadTime);
                     break;
+                case StreetEventKind.RollAgain:
+                    timeline.Then(() => ChimeAgain(seat));
+                    break;
                 case StreetEventKind.ShieldUsed:
+                    timeline.Then(() => Sound(SoundId.SpecialCard, seat));
+                    timeline.Wait(ReadTime);
+                    break;
+                case StreetEventKind.WentToIsland:
+                    timeline.Then(() => Sound(SoundId.Capture, seat));
+                    timeline.Wait(ReadTime);
+                    break;
                 case StreetEventKind.CannotAfford:
                 case StreetEventKind.MustRaise:
                 case StreetEventKind.NoEffect:
-                case StreetEventKind.ThreeDoubles:
-                case StreetEventKind.WentToIsland:
                 case StreetEventKind.StayedOnIsland:
+                    timeline.Then(() => Sound(SoundId.Refused, seat));
+                    timeline.Wait(ReadTime);
+                    break;
+                case StreetEventKind.ThreeDoubles:
                     timeline.Wait(ReadTime);
                     break;
             }
@@ -476,6 +506,7 @@ namespace BaseGame.UI
                 int from = Wrap(happened.Other + i * direction);
                 int to = Wrap(from + direction);
                 timeline.Add(hop, amount => board.ShowMove(seat, from, to, amount));
+                timeline.Then(() => Sound(SoundId.Step, seat));
             }
             timeline.Then(() => board.SetPawn(seat, happened.Tile));
         }
@@ -488,6 +519,9 @@ namespace BaseGame.UI
             timeline.Then(() =>
             {
                 effects.Pay(PurseOf(from), PurseOf(to), CoinsPerPay, Ui.Fit.IsCompact ? 24f : 36f, PayTime);
+                // You hear at once whether the money comes to you or goes.
+                bool isGain = to == You || (from < 0 && to >= 0);
+                Sound(isGain ? SoundId.CoinGain : SoundId.CoinPay, isGain ? to : from);
                 Change(from, -amount);
             });
             timeline.Add(PayTime, _ => { });

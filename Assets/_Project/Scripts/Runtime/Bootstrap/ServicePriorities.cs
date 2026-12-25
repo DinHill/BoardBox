@@ -19,6 +19,9 @@ namespace BaseGame.Bootstrap
         /// <summary>Gameplay systems: player, enemies, spawners, projectiles, pickups.</summary>
         public const int StartGameplay = 100;
 
+        /// <summary>Sound, just before the screens that use it.</summary>
+        public const int StartAudio = 190;
+
         /// <summary>Presentation last (camera, UI, audio): it only reads what the systems above set up.</summary>
         public const int StartPresentation = 200;
 
@@ -32,6 +35,9 @@ namespace BaseGame.Bootstrap
 
         /// <summary>UI last, so it shows this frame's numbers.</summary>
         public const int TickPresentation = 200;
+
+        /// <summary>Sound after the screens, so it hears this frame's news.</summary>
+        public const int TickAudio = 210;
 
         // ---- Late update order (after every Tick) ----
 

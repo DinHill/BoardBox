@@ -291,6 +291,7 @@ GameObject:
   - component: {fileID: 279588475}
   - component: {fileID: 279588477}
   - component: {fileID: 279588476}
+  - component: {fileID: 279588478}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -341,6 +342,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Bootstrap.GameBootstrapper
   services: []
   logStartupOrder: 1
+--- !u!114 &279588478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 279588474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 454bf1e66d5b3ce44a426a1e05758a80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Core.AudioService
+  startPriority: 190
+  tickPriority: 210
+  sounds: {fileID: 11400000, guid: e7c22f082e251714fb2bc8810e943fac, type: 2}
+  voices: 12
 --- !u!1 &327869780
 GameObject:
   m_ObjectHideFlags: 0

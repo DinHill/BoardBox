@@ -213,7 +213,7 @@ namespace BaseGame.UI
             }
 
             match.Tick(deltaTime);
-            ShowLive(Game.IsRoundOver ? -1 : match.Decider, match.TimeLeft);
+            ShowLive(Game.IsRoundOver || IsDealing ? -1 : match.Decider, match.TimeLeft, match.SecondsLeft);
             if (!Ui.IsBusy || Ui.CanAnswer) ReadKeys();
         }
 
@@ -283,6 +283,7 @@ namespace BaseGame.UI
         private void Deal()
         {
             needsDeal = false;
+            Sound(SoundId.Shuffle);
             int players = Players.Count;
             int total = 0;
             for (int seat = 0; seat < players; seat++) total += State.Hands[seat].Count;
@@ -302,6 +303,7 @@ namespace BaseGame.UI
             }
             flights.Fly(deckSpot, PileSpot(Leans[lean]), Game.Top, true, DealStart + total * step, () =>
             {
+                Sound(SoundId.CardPlay);
                 pileTop.Show(Game.Top);
                 pileTop.style.rotate = new Rotate(Leans[lean]);
                 pileTop.parent.style.visibility = Visibility.Visible;
@@ -374,6 +376,7 @@ namespace BaseGame.UI
         {
             Raise(-1);
             hand.Refuse(index);
+            Sound(SoundId.Refused);
             Ui.Toast(why);
         }
 
@@ -593,32 +596,41 @@ namespace BaseGame.UI
                     Plates[seat].Say(UiText.Reversed);
                     break;
                 case LastCardEventKind.Called:
+                    Sound(SoundId.LastCard);
                     Plates[seat].Say(UiText.LastCard);
                     break;
                 case LastCardEventKind.Caught:
+                    Sound(SoundId.Capture);
                     Plates[seat].Say(UiText.Caught);
                     Plates[seat].Shake();
                     break;
                 case LastCardEventKind.HandsSwapped:
+                    Sound(SoundId.Shuffle);
                     Plates[seat].Say(UiText.Swapped);
                     Plates[happened.Target].Say(UiText.Swapped);
                     if (seat == You || happened.Target == You) TakeHandFrom(seat == You ? happened.Target : seat);
                     break;
                 case LastCardEventKind.HandsPassed:
+                    Sound(SoundId.Shuffle);
                     Ui.Toast(UiText.HandsPassed);
                     TakeHandFrom(SeatAt(State.Direction > 0 ? Players.Count - 1 : 1));
                     break;
                 case LastCardEventKind.Reshuffled:
+                    Sound(SoundId.Shuffle);
                     // Who won a challenge matters more.
                     if (!HasChallengeNews()) Ui.Toast(UiText.Reshuffled);
                     break;
                 case LastCardEventKind.ChallengeWon:
+                    Sound(SoundId.Vote);
                     Ui.Toast(UiText.ChallengeWon(NameOf(happened.Target), happened.Target == You, happened.Count));
                     break;
                 case LastCardEventKind.ChallengeLost:
+                    Sound(SoundId.Vote);
                     Ui.Toast(UiText.ChallengeLost(NameOf(seat), seat == You, happened.Count));
                     break;
                 case LastCardEventKind.RoundWon:
+                    // The last round leads to the results, which have their own.
+                    if (!match.IsOver) Sound(You < 0 || seat == You ? SoundId.Win : SoundId.Lose);
                     WaitForScores();
                     scoreTitle = UiText.RoundWon(Players[seat].Name, Players[seat].IsYou, happened.Count);
                     break;
@@ -664,14 +676,16 @@ namespace BaseGame.UI
                 pileUnder.style.visibility = pileTop.parent.style.visibility = Visibility.Visible;
                 pileTop.Show(card);
                 pileTop.style.rotate = new Rotate(after);
-                if (landing > 0) ShowLanding(card, landing);
+                Sound(SoundId.CardPlay, place);
+                if (landing > 0) ShowLanding(place, card, landing);
             });
         }
 
         // Cards that do something land with a splash and a word.
-        private void ShowLanding(PlayingCard card, int copies)
+        private void ShowLanding(int place, PlayingCard card, int copies)
         {
             if (card.Kind == CardKind.Number) return;
+            Sound(SoundId.SpecialCard, place);
             effects.Pop(CentreOf(pileTop), layout.PileCard * 0.85f, card.IsWild ? UiPalette.Gold : UiPalette.Card(card.Colour), UiPalette.Cream);
             string word = card.Kind switch
             {
@@ -692,6 +706,7 @@ namespace BaseGame.UI
         {
             // One card is an ordinary turn. More is news.
             if (count > 1) Plates[place].Say(UiText.Drew(count));
+            for (int i = 0; i < count; i++) Sound(SoundId.CardDraw, place, i * DrawStep);
             if (place == You)
             {
                 hand.ComeFrom(handPlace.WorldToLocal(deckCard.worldBound.center), deckCard.Height, 0f, DrawStep);

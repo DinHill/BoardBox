@@ -70,6 +70,9 @@ namespace BaseGame.Gameplay
         /// <summary>The time left to decide, from 1 down to 0. Stays 1 without a timer.</summary>
         public virtual float TimeLeft => Limit > 0f ? Mathf.Clamp01(1f - spent / Limit) : 1f;
 
+        /// <summary>The seconds left before the game moves for the decider, or -1 without a timer.</summary>
+        public virtual float SecondsLeft => Limit > 0f ? Mathf.Max(0f, Limit - spent) : -1f;
+
         /// <summary>False while there is all the time in the world.</summary>
         public bool HasLimit => Limit > 0f;
 

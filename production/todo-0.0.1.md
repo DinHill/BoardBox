@@ -59,16 +59,16 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
       Catch, swap and score questions (2026-12-22). Tests: `LastCardRulesTests`, `LastCardMatchTests`. Screenshots:
       `production/qa/evidence/last-card-*.png`
 - [x] Last Card: dragging a card to the pile, dealing and flying cards (2026-12-23)
-- [ ] Last Card, later: sounds
+- [x] Last Card: sounds (2026-12-25)
 - [x] Home Stretch: International and Vietnamese rules, 2 or 4 horses, extra-roll options, bots, move by itself, turn timer;
       board, horse bar and die at every window size (2026-12-22). Tests: `HomeStretchRulesTests`, `HomeStretchMatchTests`.
       Screenshots: `production/qa/evidence/home-stretch-*.png`
 - [x] Billion Street: the 32-tile board, buying, building, buyouts, corners, 15 Chance cards, raising money, instant wins and
       caps, Quick and Classic, bots, turn timer with reserve (2026-12-22). Tests: `BillionStreetRulesTests`,
       `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
-- [ ] Home Stretch, later: roll history, sounds
+- [ ] Home Stretch, later: roll history (sounds done 2026-12-25)
 - [x] Billion Street: flying coins and counting money (2026-12-23)
-- [ ] Billion Street, later: sounds, screens for trades and auctions (the rules are built and tested; bots always decline)
+- [ ] Billion Street, later: screens for trades and auctions (the rules are built and tested; bots always decline)
 - [x] Automatic test: 621 EditMode tests pass; about 180,000 bot-only games finished with none stuck (2026-12-22). Results:
       the balance sheet's Auto test tab
 - [ ] Owner decides: 2 horses by default in 3-player Vietnamese games (4 horses favour one seat, 41% to 25%); a Last Card round
@@ -95,13 +95,13 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [ ] Balance sheet tabs for the three games
 - [x] Five in a Row and Short Fuse played online (2026-12-23, see section 5)
 - [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
-- [ ] Sounds for all three
+- [x] Sounds for all three (2026-12-25)
 - [ ] Names, and for Short Fuse patents, checked by a lawyer before the launch
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
 - [~] Settings screen: voice volume, Reduce motion, Interface size, vibration and Forget me work and are saved (2026-12-23).
-      The version number shows. Sound and music sliders are hidden until there are sounds
+      The version number shows. Sound and music sliders work (2026-12-25)
 - [ ] Stats panel: frame rate, ping, data per second, memory, voice quality
 
 ## 4. Voice (built; phone tests at the first deploy)

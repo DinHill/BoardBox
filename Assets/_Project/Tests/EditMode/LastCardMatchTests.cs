@@ -52,6 +52,7 @@ namespace BaseGame.Tests
             Run(match, seconds - 1f);
             Assert.AreEqual(0, match.Game.State.Turn);
             Assert.Less(match.TimeLeft, 0.15f);
+            Assert.AreEqual(1f, match.SecondsLeft, 0.2f);
             Run(match, 1.5f);
             Assert.AreEqual(1, match.Game.State.Turn);
             Assert.AreEqual(4, match.Game.State.Hands[0].Count);
@@ -65,6 +66,7 @@ namespace BaseGame.Tests
             Run(match, 200f);
             Assert.AreEqual(0, match.Game.State.Turn);
             Assert.AreEqual(1f, match.TimeLeft);
+            Assert.AreEqual(-1f, match.SecondsLeft);
         }
 
         [Test]

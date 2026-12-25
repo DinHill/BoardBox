@@ -22,7 +22,7 @@ In development, version 0.0.1. Online play is ready for its first test over the 
 
 | Part | State |
 |---|---|
-| All six games against bots | Working, with animations and turn timers. No sounds yet |
+| All six games against bots | Working, with animations, turn timers, sounds and quiet music |
 | All six games with friends | Working through the room server, from 2 people, with bots in the empty seats. Tried between two browsers on one PC, not yet by real players over the internet |
 | Billion Street trades and auctions | The rules are built and tested; the screens are not |
 | Rooms, text chat, quick chat, emotes | Working on one PC |
@@ -138,4 +138,5 @@ A push to any other branch does nothing. The secrets it needs are listed in
 
 - Avatars and emotes: [Noto Emoji](https://github.com/googlefonts/noto-emoji). Icons: [Phosphor](https://phosphoricons.com/). Fonts:
   Baloo 2 and Nunito, under the SIL Open Font License. Each license file sits next to its files in `Assets/_Project/UI/`.
+- Sounds and music: our own, made by [tools/audio/make_sounds.py](tools/audio/make_sounds.py). No recordings or samples.
 - The `.claude/` tooling is MIT © 2026 Donchitos; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

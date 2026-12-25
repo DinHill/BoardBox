@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BaseGame.Core;
 using BaseGame.Gameplay;
 using BaseGame.Gameplay.Draft;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace BaseGame.UI
         private readonly List<PlayerPlate> plates = new List<PlayerPlate>();
         private PlayerPlate[] places;
         private OnlineTable tableToJoin;
+        private readonly LastSeconds lastSeconds = new LastSeconds();
         private int lastDecider = -1;
 
         protected GameScreen(UIService ui, VisualElement root) : base(ui, root) { }
@@ -146,10 +148,14 @@ namespace BaseGame.UI
 
         /// <summary>Shows who is talking and whose time is running. A phone buzzes when your turn starts.</summary>
         /// <param name="timeLeft">From 1 to 0. No timer shows for player -1.</param>
-        protected void ShowLive(int decider, float timeLeft)
+        /// <param name="secondsLeft">Your last seconds tick. -1 without a timer.</param>
+        protected void ShowLive(int decider, float timeLeft, float secondsLeft = -1f)
         {
-            if (decider != lastDecider && decider == You)
+            bool isYours = decider >= 0 && decider == You;
+            CountDown(isYours ? secondsLeft : -1f);
+            if (decider != lastDecider && isYours)
             {
+                Sound(SoundId.YourTurn);
                 if (Ui.Settings.Vibration) Ui.Page.Vibrate(TurnBuzz);
                 // Somebody who is reading or writing cannot see the table.
                 if (Ui.IsChatOverTable) Ui.Toast(UiText.YourTurn);
@@ -160,6 +166,23 @@ namespace BaseGame.UI
                 DraftPlayer player = Online == null ? players[i] : Ui.Room.ById(players[i].Id);
                 plates[i].SetLive(player != null && player.IsSpeaking && !player.IsMutedForMe, i == decider ? timeLeft : -1f);
             }
+        }
+
+        /// <summary>Ticks in the last seconds. Call every frame, with -1 while there is nothing to hurry for.</summary>
+        protected void CountDown(float secondsLeft)
+        {
+            if (lastSeconds.Tick(secondsLeft)) Sound(SoundId.Warning);
+        }
+
+        /// <summary>Says with a sound what happened at the table.</summary>
+        /// <param name="seat">Whose move it was: the others are a little quieter than you. -1 for the table itself.</param>
+        protected void Sound(SoundId id, int seat = -1, float delay = 0f) =>
+            Ui.Sounds.Play(id, seat < 0 || seat == You ? 1f : Ui.Sounds.OthersVolume, delay);
+
+        /// <summary>It is your turn once more, for example after a bonus roll: the same chime as when it came to you.</summary>
+        protected void ChimeAgain(int seat)
+        {
+            if (seat >= 0 && seat == You && lastDecider == You) Sound(SoundId.YourTurn);
         }
 
         /// <summary>
@@ -173,8 +196,9 @@ namespace BaseGame.UI
         }
 
         /// <summary>You tapped too early: the line that says whose turn it is jumps, instead of a message that repeats it.</summary>
-        protected static void Nudge(Label status)
+        protected void Nudge(Label status)
         {
+            Sound(SoundId.Refused);
             status.AddToClassList("nudge");
             status.schedule.Execute(() => status.RemoveFromClassList("nudge")).StartingIn(NudgeMs);
         }

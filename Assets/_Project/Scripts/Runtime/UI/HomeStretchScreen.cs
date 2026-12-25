@@ -120,7 +120,7 @@ namespace BaseGame.UI
             match.Tick(deltaTime);
             // The next player only lights up when the last move has been shown.
             if (timeline.IsBusy || Ui.Current != ScreenId.HomeStretch) return;
-            ShowLive(match.Decider, match.TimeLeft);
+            ShowLive(match.Decider, match.TimeLeft, match.SecondsLeft);
             if (Ui.IsBusy) return;
             if (GameInput.RollPressed) Roll();
             for (int i = 0; i < Game.Config.Horses; i++)
@@ -206,22 +206,28 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case HomeStretchEventKind.Rolled:
+                    timeline.Then(() => Sound(SoundId.Die, seat));
                     timeline.Add(RollTime, amount => die.ShowRoll(amount, happened.To));
                     if (UiMotion.Reduced) timeline.Wait(StillDie);
                     break;
                 case HomeStretchEventKind.Moved:
                     if (happened.From == HomeStretchBoard.Stable)
+                    {
                         timeline.Add(LeaveTime, amount => board.ShowMove(colour, horse, HomeStretchBoard.Stable, happened.To, amount));
+                        timeline.Then(() => Sound(SoundId.Step, seat));
+                    }
                     for (int step = Mathf.Max(0, happened.From); step < happened.To && happened.From != HomeStretchBoard.Stable; step++)
                     {
                         int from = step;
                         timeline.Add(HopTime, amount => board.ShowMove(colour, horse, from, from + 1, amount));
+                        timeline.Then(() => Sound(SoundId.Step, seat));
                     }
                     timeline.Then(() => board.SetStep(colour, horse, happened.To));
                     break;
                 case HomeStretchEventKind.Captured:
                     timeline.Then(() =>
                     {
+                        Sound(SoundId.Capture);
                         Plates[seat].Say(UiText.Captured);
                         Plates[seat].Shake();
                         Pop(colour, horse, happened.From, 1.5f, UiPalette.Seat(colour));
@@ -233,16 +239,26 @@ namespace BaseGame.UI
                 case HomeStretchEventKind.ReachedHome:
                     timeline.Then(() =>
                     {
+                        Sound(SoundId.Home);
                         Plates[seat].Say(UiText.Home);
                         Pop(colour, horse, HomeStretchBoard.Home, 2.6f, UiPalette.Gold);
                     });
                     timeline.Add(HomeTime, _ => { });
                     break;
                 case HomeStretchEventKind.NoMove:
-                    timeline.Then(() => Plates[seat].Say(UiText.NoMove));
+                    timeline.Then(() =>
+                    {
+                        // Early on this happens on most rolls, so only your own is heard.
+                        if (seat == You) Sound(SoundId.Refused, seat);
+                        Plates[seat].Say(UiText.NoMove);
+                    });
                     break;
                 case HomeStretchEventKind.RollAgain:
-                    timeline.Then(() => Plates[seat].Say(UiText.RollAgain));
+                    timeline.Then(() =>
+                    {
+                        Plates[seat].Say(UiText.RollAgain);
+                        ChimeAgain(seat);
+                    });
                     break;
                 case HomeStretchEventKind.TooManyBonus:
                     timeline.Then(() => Plates[seat].Say(UiText.ThreeInARow));

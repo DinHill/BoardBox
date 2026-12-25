@@ -120,7 +120,7 @@ namespace BaseGame.UI
             match.Tick(deltaTime);
             // The next player only lights up when the last mark has been drawn.
             if (timeline.IsBusy) return;
-            ShowLive(State.Step == FiveInARowStep.Play ? match.Decider : -1, match.TimeLeft);
+            ShowLive(State.Step == FiveInARowStep.Play ? match.Decider : -1, match.TimeLeft, match.SecondsLeft);
             if (Ui.IsBusy || !IsYourTurn) return;
             Vector2Int step = GameInput.StepPressed;
             if (step != Vector2Int.zero) board.StepChoice(step);
@@ -186,23 +186,31 @@ namespace BaseGame.UI
             {
                 case FiveInARowEventKind.Placed:
                     int mark = Game.MarkOf(seat);
+                    timeline.Then(() => Sound(SoundId.Mark, seat));
                     timeline.Add(MarkTime, amount => board.ShowMark(happened.Square, mark, amount));
                     break;
                 case FiveInARowEventKind.Won:
                     int from = State.LineFrom;
                     int to = State.LineTo;
+                    timeline.Then(() => Sound(SoundId.Line));
                     timeline.Add(LineTime, amount => board.ShowLine(from, to, amount));
                     timeline.Then(() =>
                     {
+                        Sound(SoundId.Home);
                         Plates[seat].Say(UiText.FiveShout);
                         Vector2 middle = (board.PointOf(from) + board.PointOf(to)) * 0.5f;
                         effects.Pop(effects.WorldToLocal(board.LocalToWorld(middle)), layout.Board.width * 0.22f, UiPalette.Gold, ColourOf(seat));
                     });
                     break;
                 case FiveInARowEventKind.Drawn:
-                    timeline.Then(() => Ui.Toast(UiText.RowDrawWhy));
+                    timeline.Then(() =>
+                    {
+                        Sound(SoundId.Refused);
+                        Ui.Toast(UiText.RowDrawWhy);
+                    });
                     break;
                 case FiveInARowEventKind.NextGame:
+                    timeline.Then(() => Sound(SoundId.CardDraw));
                     timeline.Add(SheetTime, amount => board.ShowNextSheet(amount, NewSheet));
                     break;
             }

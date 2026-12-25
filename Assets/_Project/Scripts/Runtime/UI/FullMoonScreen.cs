@@ -17,6 +17,9 @@ namespace BaseGame.UI
         private const int LogLines = 9;
         private const int HurrySeconds = 5;
         private const float OverPause = 3.5f;
+
+        // The morning is heard first, and then who is gone.
+        private const float OutPause = 0.6f;
         private const float LargestCard = 240f;
         private const float SmallestCard = 70f;
 
@@ -148,6 +151,8 @@ namespace BaseGame.UI
             sky.Tick(deltaTime);
             ShowLive(MoonGame.None, 0f);
             ShowTime();
+            // Not at night: people in the same room would hear who has something to do then.
+            CountDown(View.IsAlive && View.Phase is MoonPhase.Vote or MoonPhase.Talk ? game.TimeLeft : -1f);
             if (overTimer > 0f && (overTimer -= deltaTime) <= 0f)
             {
                 ShowResults();
@@ -305,6 +310,9 @@ namespace BaseGame.UI
             shownTime = -1;
             aimed = MoonGame.None;
             sky.Show(view.Phase);
+            if (view.Phase == MoonPhase.Night) Sound(SoundId.Night);
+            else if (view.Phase == MoonPhase.Morning) Sound(SoundId.Day);
+            else if (view.Phase == MoonPhase.Vote) Sound(SoundId.Vote);
             if (view.Phase == MoonPhase.Talk)
             {
                 ClearLog();
@@ -320,6 +328,7 @@ namespace BaseGame.UI
             }
             if (view.Phase is not (MoonPhase.Morning or MoonPhase.Verdict) || view.@out < 0) return;
             PlayerPlate plate = Plates[view.@out];
+            Sound(SoundId.Capture, delay: OutPause);
             plate.Shake();
             effects.Pop(effects.CentreOf(plate.Portrait), layout.Avatar, UiPalette.Danger, UiPalette.Gold);
             if (view.@out == view.you && Ui.Settings.Vibration) Ui.Page.Vibrate(200);
@@ -399,6 +408,7 @@ namespace BaseGame.UI
                 Refresh();
             }
             string target = said.About >= 0 ? NameOf(said.About) : string.Empty;
+            if (said.Seat != View.you) Sound(SoundId.Chat, said.Seat);
             Plates[said.Seat].Say(UiText.SaidShort(said.Line, target));
             AddLine(NameOf(said.Seat) + ": " + UiText.SaidLong(said.Line, target));
         }

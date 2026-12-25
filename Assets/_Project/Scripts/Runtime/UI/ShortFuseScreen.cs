@@ -240,7 +240,7 @@ namespace BaseGame.UI
             if (match.IsOver || stageEnds != null) return;
             bool isWindow = State.Step == ShortFuseStep.Window;
             // In the No Way window the time belongs to everyone, so it only shows on the rope.
-            ShowLive(match.Decider, isWindow ? 1f : match.TimeLeft);
+            ShowLive(IsShowing ? -1 : match.Decider, isWindow ? 1f : match.TimeLeft, isWindow ? -1f : match.SecondsLeft);
             if (match.HasLimit && !IsShowing) rope.Burn(match.TimeLeft, isWindow, deltaTime);
             else rope.Rest();
             if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
@@ -304,6 +304,7 @@ namespace BaseGame.UI
         private void Deal()
         {
             needsDeal = false;
+            Sound(SoundId.Shuffle);
             int players = Players.Count;
             var deckSpot = new CardSpot(CentreOf(deckCard), deckCard.Height);
             hand.ComeFrom(handPlace.WorldToLocal(deckCard.worldBound.center), deckCard.Height, DealStart, DealStep * players);
@@ -465,6 +466,7 @@ namespace BaseGame.UI
         private void Refuse(int index, FuseCard card)
         {
             hand.Refuse(index);
+            Sound(SoundId.Refused);
             if (card == FuseCard.WaterBucket) Ui.Toast(UiText.BucketWaits);
             else if (card == FuseCard.NoWay) Ui.Toast(UiText.NoWayWaits);
             else if (!IsYourTurn) TellNotNow();
@@ -639,6 +641,7 @@ namespace BaseGame.UI
                     Discard(seat, card, from, 0f, State.IsCancelled ? UiText.NoWayShout : UiText.YesWayShout);
                     break;
                 case ShortFuseEventKind.Cancelled:
+                    Sound(SoundId.Refused);
                     Plates[seat].Say(UiText.Stopped);
                     Plates[seat].Shake();
                     break;
@@ -648,14 +651,18 @@ namespace BaseGame.UI
                 case ShortFuseEventKind.Drew:
                     // What you saw is not on top any more.
                     if (seat == You) isPeeking = false;
+                    Sound(SoundId.CardDraw, seat);
                     ShowArrival(seat, new CardSpot(CentreOf(deckCard), deckCard.Height), null);
                     break;
                 case ShortFuseEventKind.Took:
+                    // Also when it was yours.
+                    Sound(SoundId.CardDraw, happened.Target == You ? You : seat);
                     ShowTaken(seat, happened.Target, card);
                     break;
                 case ShortFuseEventKind.Gift:
                     AfterStage(() =>
                     {
+                        Sound(SoundId.Home, seat);
                         Ui.Toast(UiText.GhostGift(NameOf(seat), seat == You));
                         ShowArrival(seat, PileSpot(0f), card);
                     });
@@ -667,8 +674,9 @@ namespace BaseGame.UI
                     Plates[seat].Say(UiText.Hidden);
                     flights.Fly(PlateSpot(seat), new CardSpot(CentreOf(deckCard), deckCard.Height), null, false, 0f, null);
                     break;
-                case ShortFuseEventKind.TurnStarted when State.TurnsLeft > 1:
-                    Plates[seat].Say(UiText.Turns(State.TurnsLeft));
+                case ShortFuseEventKind.TurnStarted:
+                    ChimeAgain(seat);
+                    if (State.TurnsLeft > 1) Plates[seat].Say(UiText.Turns(State.TurnsLeft));
                     break;
             }
         }
@@ -700,7 +708,9 @@ namespace BaseGame.UI
             flights.Fly(seat == You ? yours : PlateSpot(seat), PileSpot(after), card, seat != You, delay, () =>
             {
                 Lay(card, before, after);
+                Sound(SoundId.CardPlay, seat);
                 if (word == null) return;
+                Sound(SoundId.SpecialCard, seat);
                 effects.Pop(CentreOf(pileTop), layout.PileCard * 0.85f, FuseCardView.ColourOf(card), UiPalette.Gold);
                 shout.Show(word, FuseCardView.ColourOf(card));
             });
@@ -721,6 +731,7 @@ namespace BaseGame.UI
         {
             if (card == FuseCard.Shake)
             {
+                Sound(SoundId.Shuffle);
                 deckShake = UiMotion.Reduced ? 0f : DeckShakeSeconds;
                 effects.Pop(CentreOf(deckCard), layout.PileCard * 0.8f, UiPalette.Seat(5), UiPalette.Cream);
             }
@@ -768,6 +779,7 @@ namespace BaseGame.UI
             // The match does not run during the suspense, so only what follows counts.
             match.Hold(AfterSuspense);
             Unselect();
+            Sound(SoundId.Fuse);
             Plates[seat].Say(UiText.UhOh);
             var middle = new CardSpot(layout.Direction.center, stage.Height);
             flights.Fly(new CardSpot(CentreOf(deckCard), deckCard.Height), middle, FuseCard.Firecracker, true, 0f, () =>
@@ -783,6 +795,7 @@ namespace BaseGame.UI
         private void EndFirecracker(int seat, bool isSaved, CardSpot bucket)
         {
             stage.style.display = DisplayStyle.None;
+            Sound(isSaved ? SoundId.Splash : SoundId.Boom);
             Vector2 middle = layout.Direction.center;
             if (isSaved)
             {
@@ -863,6 +876,8 @@ namespace BaseGame.UI
             // A raised card belongs to what you could do a moment ago.
             bool isWindow = State.Step == ShortFuseStep.Window;
             if ((isWindow && !wasWindow) || (IsGiving && !wasGiving)) Unselect();
+            // Three seconds to stop a card: worth a sound of its own.
+            if (isWindow && !wasWindow && CanSayNoWay) Sound(SoundId.Warning);
             wasWindow = isWindow;
             wasGiving = IsGiving;
             if (Hand.Count != shownCards) pointed = -1;

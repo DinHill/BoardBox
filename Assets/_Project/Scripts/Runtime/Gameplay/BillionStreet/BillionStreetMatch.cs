@@ -49,6 +49,10 @@ namespace BaseGame.Gameplay
             }
         }
 
+        /// <summary>The turn timer and the time reserve together.</summary>
+        public override float SecondsLeft => Game.State.Step == StreetStep.Auction ? Mathf.Max(0f, AuctionTime - Thought)
+            : Limit > 0f && UsesReserve ? base.SecondsLeft + Mathf.Max(0f, reserves[Decider]) : base.SecondsLeft;
+
         /// <summary>True when the turn timer is over and the player's reserve is running.</summary>
         public bool IsOnReserve => Limit > 0f && Spent >= Limit && UsesReserve && reserves[Decider] > 0f;
 

@@ -94,6 +94,7 @@ namespace BaseGame.UI
         private int shownRevision;
         private string shownSetup;
         private bool hadFriends;
+        private bool hasSeenRoom;
         private SidePanel sideContent;
         private SettingsPanel settingsPanel;
         private TouchFields touchFields;
@@ -142,6 +143,9 @@ namespace BaseGame.UI
 
         /// <summary>The choices of the Settings panel, remembered on this device.</summary>
         public DeviceSettings Settings { get; private set; }
+
+        /// <summary>Every sound and the music. Screens say what happened here.</summary>
+        public AudioService Sounds { get; private set; }
 
         /// <summary>The web page around the game.</summary>
         public IBrowserPage Page { get; private set; }
@@ -202,9 +206,10 @@ namespace BaseGame.UI
 #else
             Page = new NoPage();
 #endif
+            Sounds = services.Get<AudioService>();
             var store = new PrefsStore();
             Profile = new PlayerProfile(store);
-            Settings = new DeviceSettings(store, Page.ReducesMotion);
+            Settings = new DeviceSettings(store, Page.ReducesMotion, Application.isMobilePlatform);
 
             if (online == null || !online.IsOnline)
             {
@@ -248,6 +253,7 @@ namespace BaseGame.UI
             if (IsSideOpen) sideContent.Tick();
             voiceButton.EnableInClassList("voice-button--speaking", Room.You != null && Room.You.IsSpeaking);
             bubbles.Tick(delta);
+            Sounds.IsDucked = Voice.State == VoiceState.On && IsAnyoneSpeaking();
             ShareRoom();
             KeepInStep();
             current.Tick(delta);
@@ -266,6 +272,7 @@ namespace BaseGame.UI
             current = screens[id];
             current.Root.style.display = DisplayStyle.Flex;
             topBar.style.display = current.HasTopBar ? DisplayStyle.Flex : DisplayStyle.None;
+            Sounds.PlayMusic(IsInGame ? MusicId.Game : MusicId.Room);
             if (!current.HasTopBar)
             {
                 SetSideOpen(false);
@@ -423,6 +430,9 @@ namespace BaseGame.UI
             table = null;
             resultsScreen.Fill(lines, title);
             Show(ScreenId.Results);
+            // Whoever only watched hears the winner's tune.
+            bool hasLost = lines.Exists(line => line.Player.IsYou && line.Place > 1);
+            Sounds.Play(hasLost ? SoundId.Lose : SoundId.Win);
         }
 
         public void ChangeGame()
@@ -708,7 +718,13 @@ namespace BaseGame.UI
                 // Enter places the mark. It presses a button only for somebody who went there with Tab.
                 if (IsAtBoard && !app.ClassListContains("kbd")) press.StopImmediatePropagation();
             }, TrickleDown.TrickleDown);
-            app.RegisterCallback<PointerDownEvent>(_ => app.RemoveFromClassList("kbd"), TrickleDown.TrickleDown);
+            app.RegisterCallback<PointerDownEvent>(_ =>
+            {
+                app.RemoveFromClassList("kbd");
+                Sounds.Unlock();
+            }, TrickleDown.TrickleDown);
+            app.RegisterCallback<KeyDownEvent>(_ => Sounds.Unlock(), TrickleDown.TrickleDown);
+            app.RegisterCallback<ClickEvent>(click => { if (IsButton(click.target as VisualElement)) Sounds.Play(SoundId.Tap); }, TrickleDown.TrickleDown);
             stage.RegisterCallback<GeometryChangedEvent>(_ => current?.OnLayoutChanged());
 
             Room.OnChanged += RefreshBar;
@@ -741,6 +757,18 @@ namespace BaseGame.UI
             string invitedTo = Page.RoomInAddress;
             Show(IsNewHere ? ScreenId.Name : ScreenId.Home);
             if (invitedTo != null) JoinRoom(invitedTo);
+        }
+
+        private static bool IsButton(VisualElement tapped) =>
+            tapped != null && (tapped is Button or SwitchToggle || tapped.GetFirstAncestorOfType<Button>() != null || tapped.GetFirstAncestorOfType<SwitchToggle>() != null);
+
+        private bool IsAnyoneSpeaking()
+        {
+            foreach (DraftPlayer player in Room.Players)
+            {
+                if (player.IsSpeaking && !player.IsMutedForMe) return true;
+            }
+            return false;
         }
 
         private void OnDestroy()
@@ -786,7 +814,7 @@ namespace BaseGame.UI
             onlineVillage = null;
             table = null;
             shownSetup = null;
-            hadFriends = false;
+            hadFriends = hasSeenRoom = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
             link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining);
@@ -794,12 +822,24 @@ namespace BaseGame.UI
 
         private void SyncPeople()
         {
+            int before = CountPeople();
             Room.Sync(link.People, link.YourId, link.IsLocked);
+            int now = CountPeople();
+            // Everyone who was here before you is no news.
+            if (hasSeenRoom && now != before) Sounds.Play(now > before ? SoundId.Joined : SoundId.Left);
+            hasSeenRoom = link.IsSettled;
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
             sideContent.RefreshEmpty();
             bool hasFriends = HasFriends();
             if (hasFriends && !hadFriends) OfferToPlayTogether();
             hadFriends = hasFriends;
+        }
+
+        private int CountPeople()
+        {
+            int count = 0;
+            foreach (DraftPlayer player in Room.Players) count += player.IsBot ? 0 : 1;
+            return count;
         }
 
         // The first friend comes while you play against bots, on this device only.
@@ -1026,6 +1066,7 @@ namespace BaseGame.UI
             string emote = message.Kind == RoomMessageKind.Quick ? UiText.EmoteOf(message.Quick) : null;
             if (emote != null) current.ShowEmote(message.SenderId, emote);
             sideContent.RefreshEmpty();
+            if (message.Kind != RoomMessageKind.System && message.SenderId != link.YourId) Sounds.Play(SoundId.Chat);
             if (IsReadingChat || message.Kind == RoomMessageKind.System) return;
             // Under 13, hidden lines stay hidden. Before the age question, the chat asks it.
             if (message.Kind != RoomMessageKind.Hidden || AgeAnswer.Current == AgeGroup.NotAsked) ShowBubble(message, emote);

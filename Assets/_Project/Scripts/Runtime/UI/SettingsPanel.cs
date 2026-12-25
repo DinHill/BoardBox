@@ -1,3 +1,4 @@
+using System;
 using BaseGame.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,7 +7,7 @@ namespace BaseGame.UI
 {
     /// <summary>
     /// Settings over the current screen. Every choice works at once and is remembered on this device
-    /// (<see cref="DeviceSettings"/>). The sound and music sliders stay hidden until the game has sounds.
+    /// (<see cref="DeviceSettings"/>).
     /// </summary>
     public sealed class SettingsPanel
     {
@@ -20,11 +21,12 @@ namespace BaseGame.UI
         private readonly UIService ui;
         private readonly VisualElement veil;
         private readonly SegmentedChoice size;
-        private readonly Slider voice;
+        private readonly VolumeSlider sound;
+        private readonly VolumeSlider music;
+        private readonly VolumeSlider voice;
         private readonly SwitchToggle hold;
         private readonly SwitchToggle motion;
         private readonly SwitchToggle vibration;
-        private readonly IVisualElementScheduledItem saveVoice;
 
         public SettingsPanel(UIService ui, VisualElement veil, VisualElement content)
         {
@@ -43,14 +45,14 @@ namespace BaseGame.UI
                 ui.SetInterfaceSize(Sizes[index]);
             };
 
-            voice = veil.Q<Slider>("voice-volume");
-            saveVoice = veil.schedule.Execute(() => ui.Settings.VoiceVolume = voice.value / 100f);
-            saveVoice.Pause();
-            voice.RegisterValueChangedCallback(change =>
+            sound = new VolumeSlider(veil.Q<Slider>("sound"), ui.Sounds.SetSoundVolume, volume =>
             {
-                ui.SetVoiceVolume(change.newValue / 100f);
-                saveVoice.ExecuteLater(SaveDelayMs);
+                ui.Settings.SoundVolume = volume;
+                // So you hear how loud it is now.
+                ui.Sounds.Play(SoundId.CardPlay);
             });
+            music = new VolumeSlider(veil.Q<Slider>("music"), ui.Sounds.SetMusicVolume, volume => ui.Settings.MusicVolume = volume);
+            voice = new VolumeSlider(veil.Q<Slider>("voice-volume"), ui.SetVoiceVolume, volume => ui.Settings.VoiceVolume = volume);
 
             hold = veil.Q<SwitchToggle>("hold");
             hold.OnChanged += on =>
@@ -82,9 +84,9 @@ namespace BaseGame.UI
             DeviceSettings saved = ui.Settings;
             size.Select(saved.InterfaceSize);
             ui.SetInterfaceSize(Sizes[saved.InterfaceSize]);
-            saveVoice.Pause();
-            voice.SetValueWithoutNotify(saved.VoiceVolume * 100f);
-            ui.SetVoiceVolume(saved.VoiceVolume);
+            sound.Load(saved.SoundVolume);
+            music.Load(saved.MusicVolume);
+            voice.Load(saved.VoiceVolume);
             hold.SetWithoutNotify(saved.HoldToTalk);
             ui.SetHoldToTalk(saved.HoldToTalk);
             motion.SetWithoutNotify(saved.ReduceMotion);
@@ -102,6 +104,34 @@ namespace BaseGame.UI
         {
             IsOpen = false;
             veil.RemoveFromClassList(OpenClass);
+        }
+
+        /// <summary>A slider from 0 to 100 that works at once, and is saved when it rests.</summary>
+        private sealed class VolumeSlider
+        {
+            private readonly Slider slider;
+            private readonly Action<float> apply;
+            private readonly IVisualElementScheduledItem save;
+
+            public VolumeSlider(Slider slider, Action<float> apply, Action<float> save)
+            {
+                this.slider = slider;
+                this.apply = apply;
+                this.save = slider.schedule.Execute(() => save(slider.value / 100f));
+                this.save.Pause();
+                slider.RegisterValueChangedCallback(change =>
+                {
+                    apply(change.newValue / 100f);
+                    this.save.ExecuteLater(SaveDelayMs);
+                });
+            }
+
+            public void Load(float volume)
+            {
+                save.Pause();
+                slider.SetValueWithoutNotify(volume * 100f);
+                apply(volume);
+            }
         }
     }
 }

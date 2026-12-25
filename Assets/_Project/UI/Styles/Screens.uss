@@ -222,8 +222,6 @@
 .app .room__waiting { flex-shrink: 0; margin-top: 10px; -unity-text-align: middle-center; white-space: normal; }
 .room__start { margin: 10px 0 0 0; }
 .option { min-height: 56px; padding: 4px 10px 4px 4px; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: var(--cream-shade); }
-/* Sound and music come with the sounds. */
-.option--later { display: none; }
 .option--stacked { min-height: 0; padding: 8px 10px 12px 4px; }
 .option__label { flex-shrink: 1; }
 .option__why { margin: 0 12px 4px 0; white-space: normal; }
