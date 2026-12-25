@@ -80,7 +80,7 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 - Friends say when they are ready. The host sees who everybody waits for and can start without them
 - The host can make somebody else host. When the host does not react, **Host away?** asks them, and without an answer in 15 seconds the
   one who asked becomes the host
-- Invite shows a QR code to scan with a phone, in browsers that have no share menu
+- On a computer, Invite copies the link and shows a QR code to scan with a phone. Phones still open their own share menu
 - Not tested yet: real phones, Safari, Firefox and the real Cloudflare voice service
 
 # Template history (BaseGameUnity)
