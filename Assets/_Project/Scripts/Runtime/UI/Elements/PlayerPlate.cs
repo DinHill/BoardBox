@@ -21,6 +21,8 @@ namespace BaseGame.UI
         private readonly VisualElement words = new VisualElement { pickingMode = PickingMode.Ignore };
         private readonly Label playerName = new Label();
         private readonly Label count = new Label();
+        private readonly Label countdown = new Label { pickingMode = PickingMode.Ignore };
+        private int shownSecond = -1;
         private readonly Label second = new Label { pickingMode = PickingMode.Ignore };
         private readonly Label say = new Label { pickingMode = PickingMode.Ignore };
         private readonly IVisualElementScheduledItem hideSay;
@@ -66,6 +68,9 @@ namespace BaseGame.UI
                 Add(fan);
             }
             Add(avatar);
+            countdown.AddToClassList("plate__clock");
+            avatar.Add(countdown);
+            SetCountdown(0);
             Add(words);
             second.AddToClassList("plate__second");
             second.style.display = DisplayStyle.None;
@@ -86,6 +91,7 @@ namespace BaseGame.UI
         /// <param name="colour">The seat colour of the ring, 0 to 7.</param>
         public void Show(DraftPlayer player, int colour)
         {
+            SetCountdown(0);
             avatar.Avatar = player.Avatar;
             avatar.Seat = colour;
             shownName = player.IsYou ? UiText.You : player.Name;
@@ -189,21 +195,30 @@ namespace BaseGame.UI
         }
 
         /// <param name="timer">The time left from 1 to 0, or -1 when it is not this player's turn.</param>
-        public void SetLive(bool speaking, float timer)
+        public void SetLive(bool speaking, float timer, int seconds = 0)
         {
             avatar.Speaking = speaking;
             avatar.Timer = timer;
             EnableInClassList("plate--turn", timer >= 0f);
+            SetCountdown(seconds);
+        }
+
+        private void SetCountdown(int seconds)
+        {
+            if (shownSecond == seconds) return;
+            shownSecond = seconds;
+            countdown.style.display = seconds > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (seconds > 0) countdown.text = seconds.ToString();
         }
 
         /// <summary>Makes the whole plate a button that says <paramref name="text"/>. Null makes it a plain plate again.</summary>
         public void SetTap(string text, Action tapped)
         {
             onTap = tapped;
+            pickingMode = tapped != null ? PickingMode.Position : PickingMode.Ignore;
             if (tapText == text) return;
             tapText = text;
             playerName.text = text ?? shownName;
-            pickingMode = text != null ? PickingMode.Position : PickingMode.Ignore;
             EnableInClassList("plate--tap", text != null);
         }
     }

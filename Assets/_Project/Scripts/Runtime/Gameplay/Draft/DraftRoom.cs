@@ -62,6 +62,9 @@ namespace BaseGame.Gameplay.Draft
         public const string WinBySide = "Win: a whole side";
         public const string WinByGroups = "Win: 3 groups";
         public const string WinByResorts = "Win: 4 resorts";
+        public const string Trading = "Trading (Classic)";
+        public const string Auctions = "Auctions";
+        public const string Buyouts = "Buyouts";
         public const string WinsNeeded = "Games to win";
         public const string BotLevel = "Bots";
         public const string BlockedEnds = "Blocked at both ends";
@@ -146,7 +149,10 @@ namespace BaseGame.Gameplay.Draft
                 SpeedOption(),
                 new DraftOption { Label = RoomOptions.WinBySide, IsOn = true },
                 new DraftOption { Label = RoomOptions.WinByGroups, IsOn = true },
-                new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true }
+                new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true },
+                new DraftOption { Label = RoomOptions.Trading },
+                new DraftOption { Label = RoomOptions.Auctions },
+                new DraftOption { Label = RoomOptions.Buyouts, IsOn = true }
             };
             options[BoardGame.FiveInARow] = new List<DraftOption>
             {
@@ -248,6 +254,13 @@ namespace BaseGame.Gameplay.Draft
             if (You == null || setup == null || !Enum.IsDefined(typeof(BoardGame), setup.game)) return;
             Game = (BoardGame)setup.game;
             List<DraftOption> picked = options[Game];
+            if (Game == BoardGame.BillionStreet && setup.options.Length == 5)
+            {
+                // Before the extra switches, Classic implied trading.
+                picked[5].IsOn = setup.options[0] == 1;
+                picked[6].IsOn = false;
+                picked[7].IsOn = true;
+            }
             for (int i = 0; i < picked.Count && i < setup.options.Length; i++)
             {
                 if (picked[i].Choices == null) picked[i].IsOn = setup.options[i] != 0;
@@ -285,6 +298,8 @@ namespace BaseGame.Gameplay.Draft
             Revision++;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
             if (option.Label == RoomOptions.RuleSet) KeepRaceShort();
+            if (Game == BoardGame.BillionStreet && option.Label == RoomOptions.Match)
+                SetSwitch(options[Game].Find(item => item.Label == RoomOptions.Trading), index == 1);
         }
 
         // A full Vietnamese game with four players takes over 90 minutes, whichever of the two came first. The host can set it back.

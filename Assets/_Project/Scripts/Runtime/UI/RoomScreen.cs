@@ -218,7 +218,7 @@ namespace BaseGame.UI
             foreach ((DraftOption option, SwitchToggle toggle) in switches)
             {
                 toggle.SetWithoutNotify(option.IsOn);
-                toggle.SetEnabled(isHost);
+                toggle.SetEnabled(isHost && CanChange(option));
             }
             if (shownGame != room.Game)
             {
@@ -262,6 +262,11 @@ namespace BaseGame.UI
                         room.SetChoice(current, index);
                         // One choice can change another.
                         foreach ((DraftOption other, SegmentedChoice pills) in choices) pills.Select(other.Selected);
+                        foreach ((DraftOption other, SwitchToggle toggle) in switches)
+                        {
+                            toggle.SetWithoutNotify(other.IsOn);
+                            toggle.SetEnabled(room.You.IsHost && CanChange(other));
+                        }
                         Explain();
                     };
                     choice.SetEnabled(room.You.IsHost);
@@ -274,13 +279,16 @@ namespace BaseGame.UI
                     var toggle = new SwitchToggle();
                     toggle.SetWithoutNotify(option.IsOn);
                     toggle.OnChanged += on => room.SetSwitch(current, on);
-                    toggle.SetEnabled(room.You.IsHost);
+                    toggle.SetEnabled(room.You.IsHost && CanChange(option));
                     switches.Add((option, toggle));
                     row.Add(toggle);
                 }
                 options.Add(row);
             }
         }
+
+        private bool CanChange(DraftOption option) =>
+            option.Label != RoomOptions.Trading || Ui.Room.Choice(RoomOptions.Match) == 1;
 
         // One line under every setting. It follows the choice.
         private void Explain()

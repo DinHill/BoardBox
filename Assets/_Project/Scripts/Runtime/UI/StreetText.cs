@@ -114,6 +114,10 @@ namespace BaseGame.UI
             string coins = Coins(happened.Amount);
             return happened.Kind switch
             {
+                StreetEventKind.TradeOffered => name + " offered a trade to " + Mid(happened.Other, nameOf),
+                StreetEventKind.Traded => "Trade complete",
+                StreetEventKind.TradeDeclined => name + " declined the trade",
+                StreetEventKind.AuctionEnded => happened.Seat < 0 ? "No bids for " + tile : name + " won " + tile + " for " + coins,
                 StreetEventKind.Rolled => name + " rolled " + (happened.Amount + happened.Other),
                 StreetEventKind.Drew => name + " drew a card",
                 StreetEventKind.ThreeDoubles => "Three doubles in a row!",

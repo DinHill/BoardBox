@@ -164,10 +164,13 @@ namespace BaseGame.UI
                 if (Ui.IsTableCovered) Ui.Toast(UiText.YourTurn);
             }
             lastDecider = decider;
+            int countdown = isYours && secondsLeft > 0f && secondsLeft <= LastSeconds.From
+                ? Mathf.CeilToInt(secondsLeft) : 0;
             for (int i = 0; i < players.Count; i++)
             {
                 DraftPlayer player = Online == null ? players[i] : Ui.Room.ById(players[i].Id);
-                plates[i].SetLive(player != null && player.IsSpeaking && !player.IsMutedForMe, i == decider ? timeLeft : -1f);
+                plates[i].SetLive(player != null && player.IsSpeaking && !player.IsMutedForMe,
+                    i == decider ? timeLeft : -1f, i == decider ? countdown : 0);
             }
         }
 

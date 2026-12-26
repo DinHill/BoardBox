@@ -14,7 +14,7 @@ namespace BaseGame.UI
     /// about buying and building. <see cref="BillionStreetMatch"/> runs the game, <see cref="BoardLayout"/>
     /// decides where everything goes.
     /// </summary>
-    public sealed class BillionStreetScreen : GameScreen
+    public sealed partial class BillionStreetScreen : GameScreen
     {
         private const float RollTime = 0.9f;
         private const float HopTime = 0.12f;
@@ -92,8 +92,7 @@ namespace BaseGame.UI
                 die.pickingMode = PickingMode.Position;
                 die.RegisterCallback<ClickEvent>(_ => Roll());
             }
-            roll.clicked += Roll;
-            extra.clicked += () => onExtra?.Invoke();
+            BindMarketButtons();
             board.OnTileTapped += TapTile;
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
         }
@@ -156,7 +155,15 @@ namespace BaseGame.UI
             match.Tick(deltaTime);
             // The next player only lights up when the last move has been shown.
             if (timeline.IsBusy || Ui.Current != ScreenId.BillionStreet) return;
-            ShowLive(match.Decider, match.TimeLeft, match.SecondsLeft);
+            bool auction = State.Step == StreetStep.Auction;
+            ShowLive(auction ? -1 : match.Decider, match.TimeLeft, match.SecondsLeft);
+            if (auction) UpdateAuctionClock();
+            if (State.Step == StreetStep.Trade && IsYours && isAsking && Ui.Prompt.IsOpen && match.SecondsLeft >= 0f)
+            {
+                int seconds = Mathf.CeilToInt(match.SecondsLeft);
+                if (seconds != tradeSecond) Ui.Prompt.SetPrimary("Accept · " + seconds + "s");
+                tradeSecond = seconds;
+            }
             bool isOnReserve = match.Decider == You && match.IsOnReserve;
             if (isOnReserve && !wasOnReserve) Ui.Toast(StreetText.SpareTime);
             wasOnReserve = isOnReserve;
@@ -165,6 +172,12 @@ namespace BaseGame.UI
 
         private void ReadKeys()
         {
+            if (State.Step == StreetStep.Auction)
+            {
+                if (GameInput.ConfirmPressed && bidAmount > 0) Submit(StreetAction.Bid, bidAmount);
+                else if (GameInput.ExtraPressed) onExtra?.Invoke();
+                return;
+            }
             if (GameInput.ExtraPressed && onExtra != null)
             {
                 onExtra();
@@ -188,6 +201,7 @@ namespace BaseGame.UI
         {
             Vector2 size = SizeOf(area);
             if (size == Vector2.zero || match == null) return;
+            FitMarket();
             bool compact = Ui.Fit.IsCompact;
             layout.Compute(size, compact, compact ? 48f : 64f);
             Place(board, layout.Board);
@@ -220,6 +234,7 @@ namespace BaseGame.UI
         private void Roll()
         {
             if (match == null || match.IsOver) return;
+            if (State.Step == StreetStep.Auction) return;
             if (match.Decider != You) Nudge(status);
             else if (timeline.IsBusy) return;
             else if (IsPicking) Ui.Toast(StreetText.PickTile);
@@ -363,6 +378,7 @@ namespace BaseGame.UI
                 return;
             }
             if (isAsking) Ui.Prompt.Hide();
+            market = null;
             isAsking = isTravelling = false;
             ShowNothingToDo();
             foreach (StreetEvent happened in Game.Events) AddMotion(happened);
@@ -377,6 +393,16 @@ namespace BaseGame.UI
             string text = StreetText.Line(happened, Game.Config, NameOf);
             switch (happened.Kind)
             {
+                case StreetEventKind.TradeOffered:
+                case StreetEventKind.Traded:
+                case StreetEventKind.TradeDeclined:
+                case StreetEventKind.AuctionEnded:
+                    timeline.Then(() =>
+                    {
+                        line.text = text;
+                        Sound(happened.Kind == StreetEventKind.TradeDeclined ? SoundId.Refused : SoundId.SpecialCard);
+                    });
+                    break;
                 case StreetEventKind.Rolled:
                     timeline.Then(() =>
                     {
@@ -561,6 +587,9 @@ namespace BaseGame.UI
 
         private void ShowNothingToDo()
         {
+            bidAmount = 0;
+            roll.text = "Roll";
+            foreach (PlayerPlate plate in Plates) plate.SetTap(null, null);
             roll.EnableInClassList("btn--off", true);
             foreach (DieView die in dies) die.IsWaiting = false;
             SetExtra(null, null);
@@ -596,6 +625,16 @@ namespace BaseGame.UI
                 status.text = string.Empty;
                 return;
             }
+            if (State.Step == StreetStep.Auction)
+            {
+                ShowAuction();
+                return;
+            }
+            if (State.Step == StreetStep.Trade && !IsYours)
+            {
+                status.text = "Offer to " + Players[State.Trade.To].Name;
+                return;
+            }
             if (!IsYours)
             {
                 status.text = match.Decider == You ? string.Empty : UiText.TurnOf(Players[match.Decider].Name);
@@ -609,6 +648,7 @@ namespace BaseGame.UI
             switch (State.Step)
             {
                 case StreetStep.Roll: ShowRoll(); break;
+                case StreetStep.Trade: AnswerTrade(); break;
                 case StreetStep.Buy:
                     status.text = UiText.YourTurn;
                     AskToBuy();
@@ -643,6 +683,7 @@ namespace BaseGame.UI
             // The last card has been read by now, and it lies on the dice.
             ShowCard(false);
             status.text = State.IsOnIsland[You] ? StreetText.Island : UiText.YourTurn;
+            ShowTradePartners();
             if (State.IsOnIsland[You]) line.text = StreetText.IslandTry(State.IslandRolls[You] + 1, Game.Config.IslandTurns);
             if (Game.IsLegal(new BillionStreetMove(You, StreetAction.UseFerry))) SetExtra(StreetText.UseFerry, () => Submit(StreetAction.UseFerry));
             else if (Game.IsLegal(new BillionStreetMove(You, StreetAction.PayIsland))) SetExtra(StreetText.Pay(Game.Config.IslandFee), () => Submit(StreetAction.PayIsland));

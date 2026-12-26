@@ -1,6 +1,6 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Branch `version/0.0.1`. Design: the design doc v1.12, tabs
+Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.15, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
@@ -68,9 +68,10 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [x] Billion Street: the 32-tile board, buying, building, buyouts, corners, 15 Chance cards, raising money, instant wins and
       caps, Quick and Classic, bots, turn timer with reserve (2026-12-22). Tests: `BillionStreetRulesTests`,
       `BillionStreetMatchTests`. Screenshots: `production/qa/evidence/billion-street-*.png`
-- [ ] Home Stretch, later: roll history (sounds done 2026-12-25)
+- [x] Home Stretch shows the last ten rolls per player on tap and previews a legal horse path on hover (2026-12-26)
 - [x] Billion Street: flying coins and counting money (2026-12-23)
-- [ ] Billion Street, later: screens for trades and auctions (the rules are built and tested; bots always decline)
+- [x] Billion Street has Classic trade offers and responses, auctions, and room switches for trades, auctions and buyouts (2026-12-26)
+      See the [balance recommendations](qa/balance-review-polishing-2026-12-26.md) for pending owner decisions.
 - [x] Automatic test: 621 EditMode tests pass; about 180,000 bot-only games finished with none stuck (2026-12-22). Results:
       the balance sheet's Auto test tab
 - [ ] Owner decides: 2 horses by default in 3-player Vietnamese games (4 horses favour one seat, 41% to 25%); a Last Card round
@@ -94,7 +95,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [ ] Owner decides: when time runs out in Five in a Row, place the square the player was pointing at instead of a bot's move
 - [ ] Owner plays the three new games
 - [ ] Full Moon with 5 to 8 real people, with voice
-- [ ] Balance sheet tabs for the three games
+- [x] Balance sheet tabs for Five in a Row, Short Fuse and Full Moon (confirmed 2026-12-26)
 - [x] Five in a Row and Short Fuse played online (2026-12-23, see section 5)
 - [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
 - [x] Sounds for all three (2026-12-25)

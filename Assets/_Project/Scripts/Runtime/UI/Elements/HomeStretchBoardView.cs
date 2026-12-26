@@ -30,6 +30,7 @@ namespace BaseGame.UI
         private readonly int[,] shown = new int[HomeStretchBoard.Colours, MaxHorses];
         private readonly List<(int Number, int Step)> targets = new List<(int, int)>();
         private int choiceColour;
+        private int preview = -1;
         private int yourColour;
         private int horsesEach = MaxHorses;
         private int turns;
@@ -62,6 +63,8 @@ namespace BaseGame.UI
                     int tappedColour = colour, tappedNumber = number;
                     var horse = new Horse(colour);
                     horse.RegisterCallback<ClickEvent>(_ => OnHorseTapped?.Invoke(tappedColour, tappedNumber));
+                    horse.RegisterCallback<PointerEnterEvent>(_ => { if (tappedColour == choiceColour) Preview(tappedNumber); });
+                    horse.RegisterCallback<PointerLeaveEvent>(_ => Preview(-1));
                     horses[colour, number] = horse;
                     Add(horse);
                 }
@@ -135,6 +138,7 @@ namespace BaseGame.UI
                 for (int number = 0; number < MaxHorses; number++) horses[other, number].IsLit = false;
             }
             choiceColour = colour;
+            Preview(-1);
             targets.Clear();
             for (int i = 0; numbers != null && i < numbers.Count; i++)
             {
@@ -143,6 +147,13 @@ namespace BaseGame.UI
                 targets.Add((numbers[i], targetOf(numbers[i])));
             }
             PlaceGhosts();
+        }
+
+        public void Preview(int horse)
+        {
+            if (preview == horse) return;
+            preview = horse;
+            MarkDirtyRepaint();
         }
 
         private void PlaceGhosts()
@@ -275,10 +286,23 @@ namespace BaseGame.UI
                 DrawHome(painter, colour, paint);
             }
             DrawMedal(painter);
-            if (!hasStars) return;
-            for (int index = 0; index < HomeStretchBoard.TrackLength; index++)
+            for (int index = 0; hasStars && index < HomeStretchBoard.TrackLength; index++)
             {
                 if (HomeStretchBoard.IsStar(index)) Paint.Star(painter, Middle(HomeStretchBoard.TrackCell(index)), cell * 0.34f, UiPalette.Gold);
+            }
+            foreach (var target in targets)
+            {
+                if (target.Number != preview) continue;
+                int from = shown[choiceColour, preview];
+                for (int step = from + 1; step < target.Step; step++)
+                {
+                    Vector2 point = PointOf(choiceColour, preview, step);
+                    Paint.Disc(painter, point, cell * 0.17f, UiPalette.WoodDark);
+                    Paint.Disc(painter, point, cell * 0.11f, UiPalette.Gold);
+                }
+                Vector2 end = PointOf(choiceColour, preview, target.Step);
+                Paint.Ring(painter, end, cell * 0.47f, cell * 0.12f, UiPalette.WoodDark);
+                Paint.Ring(painter, end, cell * 0.47f, cell * 0.07f, UiPalette.Gold);
             }
         }
 

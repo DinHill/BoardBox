@@ -26,6 +26,29 @@ namespace BaseGame.Tests
             return match;
         }
 
+        [Test]
+        public void Rolls_ShowTheLastTenPerSeatInOrder()
+        {
+            var match = Start(new[] { false, false });
+            var expected = new[] { new System.Collections.Generic.Queue<int>(), new System.Collections.Generic.Queue<int>() };
+            for (int i = 0; i < 100 && !match.IsOver; i++)
+            {
+                Assert.IsTrue(match.Submit(HomeStretchBot.Choose(match.Game, match.Decider)));
+                foreach (var item in match.Game.Events)
+                {
+                    if (item.Kind != HomeStretchEventKind.Rolled) continue;
+                    var rolls = expected[item.Seat];
+                    rolls.Enqueue(item.To);
+                    if (rolls.Count > 10) rolls.Dequeue();
+                }
+            }
+            for (int seat = 0; seat < 2; seat++)
+            {
+                Assert.AreEqual(10, expected[seat].Count);
+                CollectionAssert.AreEqual(expected[seat], match.Rolls(seat));
+            }
+        }
+
         private static void Run(BoardMatch match, float seconds)
         {
             for (float time = 0f; time < seconds; time += Frame) match.Tick(Frame);
