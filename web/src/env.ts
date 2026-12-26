@@ -4,6 +4,9 @@ import type { RoomList } from "./list.ts";
 
 /** Settings and secrets. See wrangler.jsonc. */
 export interface Env {
+  ASSETS: Fetcher;
+  /** Only the loopback development server binds this HTML. */
+  LOCAL_VOICE_TEST?: string;
   ROOMS: DurableObjectNamespace<RoomServer>;
   BUDGET: DurableObjectNamespace<VoiceBudget>;
   LIST: DurableObjectNamespace<RoomList>;

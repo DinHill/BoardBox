@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -9,8 +10,8 @@ namespace BaseGame.EditorTools
     /// The web build, the only build players get (Board Box runs in phone and desktop browsers):
     /// Tools > BaseGame > Build Web, or headless with
     /// <c>-executeMethod BaseGame.EditorTools.WebBuild.BuildFromCommandLine</c>. Applies the web player settings
-    /// (gzip with a decompression fallback, so any static host or a local test server can serve it until the
-    /// hosting is chosen; data caching on), switches the active platform to Web and builds every enabled scene in
+    /// (content hashes and native Brotli decoding through the Board Box Worker),
+    /// switches the active platform to Web and builds every enabled scene in
     /// the build list to <c>Builds/Web</c>.
     /// </summary>
     public static class WebBuild
@@ -46,12 +47,13 @@ namespace BaseGame.EditorTools
             PlayerSettings.WebGL.template = Template;
             // The page has its own loading screen, so nothing dark shows between it and the game.
             PlayerSettings.SplashScreen.show = false;
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
-            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.linkerTarget = WebGLLinkerTarget.Wasm;
-            PlayerSettings.WebGL.nameFilesAsHashes = false;
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
             PlayerSettings.WebGL.showDiagnostics = false;
             // The room host runs the match in its tab: keep ticking while the tab is visible but unfocused.
             // Browsers still throttle hidden tabs, which turn timers and host migration must cover.

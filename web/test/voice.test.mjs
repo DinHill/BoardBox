@@ -7,9 +7,9 @@ import { startServer } from "../tools/server.mjs";
 let server;
 let browser;
 before(async () => {
-  server = await startServer({ forceLocal: true, persist: false });
+  server = await startServer({ forceLocal: true, persist: false, voiceTest: true });
   browser = await chromium.launch({
-    channel: "chrome",
+    channel: process.env.VOICE_BROWSER || "chrome",
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=user-gesture-required"],
   });
 });
@@ -41,8 +41,11 @@ const hears = (page, count) => page.waitForFunction((n) => document.querySelecto
 async function soundIn(page, ms = 1500) {
   const read = () =>
     page.evaluate(async () => {
-      const stats = [...(await window.room.voice.pc.getStats()).values()];
-      return Object.fromEntries(stats.filter((s) => s.type === "inbound-rtp").map((s) => [s.mid, { energy: s.totalAudioEnergy ?? 0, packets: s.packetsReceived }]));
+      const { pc, players } = window.room.voice;
+      const active = new Set([...players.values()].map((player) => player.srcObject.getAudioTracks()[0].id));
+      const mids = new Set(pc.getTransceivers().filter((t) => active.has(t.receiver.track.id)).map((t) => t.mid));
+      const stats = [...(await pc.getStats()).values()];
+      return Object.fromEntries(stats.filter((s) => s.type === "inbound-rtp" && mids.has(s.mid)).map((s) => [s.mid, { energy: s.totalAudioEnergy ?? 0, packets: s.packetsReceived }]));
     });
   const first = await read();
   await page.waitForTimeout(ms);
@@ -53,8 +56,8 @@ async function soundIn(page, ms = 1500) {
   }));
 }
 
-// Every test has its own room, so they run side by side. Not all at once: that is too many tabs for the sound to keep up.
-describe("voice", { concurrency: 3 }, () => {
+// Real-time audio is sensitive to CPU contention. Set VOICE_CONCURRENCY=3 for the stress run.
+describe("voice", { concurrency: Number(process.env.VOICE_CONCURRENCY || 1) }, () => {
   test("three people hear each other; mute, leave and reconnect work", async () => {
     const pages = await Promise.all(["An", "Binh", "Chi"].map((name) => enter("VOICE1", name)));
     await Promise.all(pages.map(join));
@@ -88,6 +91,8 @@ describe("voice", { concurrency: 3 }, () => {
     await an.evaluate(() => window.room.voice.setHoldToTalk(true, true));
     await binh.waitForTimeout(500);
     assert.ok((await soundIn(binh)).every((voice) => voice.energy > 1e-4), "held: heard");
+    // A focus change releases V by design. Test reconnect with an open microphone.
+    await an.evaluate(() => window.room.voice.setHoldToTalk(false, false));
 
     await chi.click("#leave");
     await Promise.all([hears(an, 1), hears(binh, 1), hears(chi, 0), voiceIs(chi, "off")]);
@@ -99,10 +104,15 @@ describe("voice", { concurrency: 3 }, () => {
     await voiceIs(an, "joining");
     await voiceIs(an, "on");
     await Promise.all(pages.map((page) => hears(page, 2)));
-    await an.waitForTimeout(500);
-    const again = (await soundIn(binh)).filter((voice) => voice.packets > 0);
+    // A track may exist before the first audio packet. Require fresh sound from both current tracks.
+    const deadline = Date.now() + 10_000;
+    let again;
+    do {
+      again = await soundIn(binh);
+      if (again.length === 2 && again.every((v) => v.packets > 0 && v.energy > 1e-4)) break;
+    } while (Date.now() < deadline);
     assert.equal(again.length, 2);
-    for (const voice of again) assert.ok(voice.energy > 1e-4, "after reconnect: " + JSON.stringify(voice));
+    for (const voice of again) assert.ok(voice.packets > 0 && voice.energy > 1e-4, "after reconnect: " + JSON.stringify(voice));
     await Promise.all(pages.map((page) => page.context().close()));
   });
 
@@ -186,9 +196,10 @@ describe("voice", { concurrency: 3 }, () => {
   });
 
   test("by night nobody can see that a wolf starts to talk, and in the morning everyone can", async () => {
-    const night = await startServer({ forceLocal: true, persist: false, vars: { MOON_SPEED: "3" } });
+    const night = await startServer({ forceLocal: true, persist: false, voiceTest: true, vars: { MOON_SPEED: "2" } });
+    const pages = [];
     try {
-      const pages = await Promise.all(["An", "Binh", "Chi", "Dung", "Em", "Giang"].map((name) => enter("VOICE9", name, undefined, night)));
+      pages.push(...await Promise.all(["An", "Binh", "Chi", "Dung", "Em", "Giang"].map((name) => enter("VOICE9", name, undefined, night))));
       await Promise.all(pages.map(async (page) => {
         await page.evaluate(() => {
           window.got = [];
@@ -213,23 +224,29 @@ describe("voice", { concurrency: 3 }, () => {
       const wolf = isWolf.indexOf(true);
       const partner = isWolf.lastIndexOf(true);
       const name = await pages[wolf].inputValue("#name");
+      await Promise.all(pages.map((page, i) => hears(page, isWolf[i] ? 1 : 0)));
       await pages[wolf].evaluate(() => window.room.voice.setMuted(false));
-      const row = (page, text) => page.waitForFunction(([n, t]) => [...document.querySelectorAll("li")].some((li) => li.textContent.startsWith(n) && li.textContent.endsWith(t)), [name, text], { timeout: 15_000 });
-      await row(pages[partner], ", in voice");
-      await pages[partner].waitForSelector("li.speaking", { timeout: 5000 });
+      // Inspect ordered events across the whole night. A DOM snapshot can miss the speaking ring
+      // or accidentally read the next phase while moving between six tabs.
+      await Promise.all(pages.map((page) => page.waitForFunction(() => window.got.some((e) => e.t === "moon" && e.moon.phase === "morning"), null, { timeout: 25_000 })));
       for (const [index, page] of pages.entries()) {
-        if (isWolf[index]) continue;
-        assert.deepEqual(await page.evaluate(() => window.got.filter((event) => event.t === "person" || (event.t === "speaking" && event.on))), []);
-        assert.equal(await page.evaluate(() => window.got.findLast((event) => event.t === "moon")?.moon.phase ?? "night"), "night");
+        const events = await page.evaluate(() => window.got.slice(0, window.got.findIndex((e) => e.t === "moon" && e.moon.phase === "morning")));
+        if (!isWolf[index]) assert.deepEqual(events.filter((e) => e.t === "person" || (e.t === "speaking" && e.on)), []);
+        if (index === partner) {
+          const changed = events.find((e) => e.t === "person" && e.person.name === name && e.person.voice && !e.person.muted);
+          assert.ok(changed, "the other wolf saw the unmute during the night");
+          assert.ok(events.some((e) => e.t === "speaking" && e.on && e.id === changed.person.id), "the other wolf saw the ring during the night");
+        }
       }
-      await Promise.all(pages.map((page) => row(page, ", in voice")));
+      await Promise.all(pages.map((page) => page.waitForFunction((n) => [...document.querySelectorAll("li")].some((li) => li.textContent.startsWith(n) && li.textContent.endsWith(", in voice")), name)));
     } finally {
+      await Promise.all(pages.map((page) => page.context().close()));
       await night.close();
     }
   });
 
   test("the ninth talker is told voice is full, and others can take a free place", async () => {
-    const pages = await Promise.all(Array.from({ length: 9 }, (_, i) => enter("VOICE4", "P" + i)));
+    const pages = await Promise.all(Array.from({ length: 9 }, (_, i) => enter("VOICE8", "P" + i)));
     for (const page of pages.slice(0, 8)) await page.click("#join");
     await Promise.all(pages.slice(0, 8).map((page) => voiceIs(page, "on")));
     await Promise.all(pages.slice(0, 8).map((page) => hears(page, 7)));

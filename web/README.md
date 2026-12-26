@@ -20,7 +20,8 @@ npm start
 ```
 
 - **The game:** http://127.0.0.1:8787, after **Tools > BaseGame > Build Web** in Unity.
-- **Voice test page:** http://127.0.0.1:8787/voice-test.html. Open it in two tabs with the same room code. Use headphones.
+- **Local voice test page:** http://127.0.0.1:8787/voice-test.html. Open it in two tabs with the same room code. Use headphones.
+  Only the loopback development server loads `tools/voice-test.html`. It assumes adult testers and stays outside the deployed assets.
 - **Unity's Play mode:** tick **Online In Editor** on `Assets/_Project/ScriptableObjects/OnlineConfig`. Chat then uses this
   server. Voice only works in a browser.
 
@@ -54,6 +55,12 @@ It needs these secrets, under **Settings > Secrets and variables > Actions** in 
 | `REALTIME_APP_ID`, `REALTIME_APP_SECRET` | Optional, for voice: the SFU app from above. Without them everything but voice works |
 
 Cloudflare's own GitHub connection cannot build a Unity game. Keep it disconnected, or both will write to the same Worker.
+
+Rebuild with **Tools > BaseGame > Build Web** after switching from the old gzip format. Unity writes hashed Brotli files.
+The Worker serves them with native browser decoding, the correct MIME types and an immutable cache for hashed files.
+The game page is revalidated so it can select a new build. Staging rejects a first load of 20,000,000 bytes or more.
+Run `npm run check-site -- https://address` after staging the same build with `node tools/copy-game.mjs`.
+It compares decoded files, checks headers, room links, public policies and the absence of the test harness, then tests chat.
 
 `GUESTS` in `wrangler.jsonc` is `on`: anyone with the address can open a room, without an account (owner, 2026-12-23). When it is `off`, only
 players with a Unity sign-in for the project in `UNITY_PROJECT_ID` get in, and the game does not send one yet.
@@ -99,7 +106,9 @@ stand still. Whoever comes back gets the seed and all moves again. The game is d
 ## Tests
 
 `npm test` runs the room rules, ready, host and idle players, Full Moon, sign-in and filter, then real voice between Chrome tabs with Chrome's pretend microphone, and
-measures the sound that arrives. It needs Chrome installed. `npm run check` checks types.
+measures the sound that arrives. `npm run check` checks types. Chrome is the default. On Windows with Edge installed, run
+`$env:VOICE_BROWSER='msedge'` in PowerShell before `npm test -- --test-concurrency=1`. Set `VOICE_CONCURRENCY=3` to stress
+the voice tests side by side. The default runs them individually to reduce interference with timing and audio measurements.
 
 The stand-in is not Cloudflare: its limits, reconnects and strict networks still need a test with a real account, and on phones.
 

@@ -72,6 +72,7 @@
       this.socket = socket;
       this.watch(socket);
       socket.onopen = () => {
+        if (socket !== this.socket) return socket.close(BYE);
         // A guest who refreshes the page comes back as the same person.
         this.send({ t: "hello", ...this.hello, ...recall(this.memory) });
         this.pinger = setInterval(() => this.ping(), PING_MS);
@@ -304,6 +305,9 @@
       clearTimeout(this.limit);
       clearTimeout(this.lostTimer);
       this.attempt++;
+      // A slow offer on the discarded connection must not block the new call.
+      this.work = Promise.resolve();
+      this.speaking = false;
       const pc = this.pc;
       this.pc = null;
       this.sender = null;
@@ -360,7 +364,14 @@
     }
 
     async sendTrack() {
-      await this.sender?.sender.replaceTrack(this.currentTrack()).catch(() => {});
+      const sender = this.sender;
+      if (!sender) return;
+      try {
+        await sender.sender.replaceTrack(this.currentTrack());
+      } catch {
+        // Staying "on" with a dead sender leaves everyone else hearing silence.
+        if (sender === this.sender && this.wanted) this.again(this.attempt);
+      }
     }
 
     /** Refused or unplugged: stay in voice and keep listening. */

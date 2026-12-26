@@ -3,9 +3,12 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { brotliDecompressSync } from "node:zlib";
+import { checkBuild } from "./build-budget.mjs";
 
 const WAIT_MS = 10_000;
-const build = fileURLToPath(new URL("../../Builds/Web/", import.meta.url));
+// Compare the exact staged files sent to Wrangler, including the final loader name.
+const build = fileURLToPath(new URL("../public/play/", import.meta.url));
 const site = process.argv[2]?.replace(/\/+$/, "");
 if (!site || !URL.canParse(site)) {
   console.error("Which site? node tools/check-site.mjs https://address");
@@ -26,7 +29,8 @@ function need(isTrue, problem) {
   if (!isTrue) throw new Error(problem);
 }
 
-const open = (path) => fetch(site + path, { redirect: "manual", signal: AbortSignal.timeout(6 * WAIT_MS) });
+// Use the browser's ordering so a proxy silently recompressing Brotli as gzip fails this check.
+const open = (path) => fetch(site + path, { headers: { "Accept-Encoding": "gzip, deflate, br" }, redirect: "manual", signal: AbortSignal.timeout(6 * WAIT_MS) });
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** One person in a room. Resolves once the room has let them in. */
@@ -63,6 +67,14 @@ await check("pages carry the security headers", async () => {
   need(headers.get("permissions-policy")?.includes("microphone=(self)"), "no microphone rule");
 });
 
+await check("download below 20 MB", async () => " (" + checkBuild(build) + " bytes)");
+await check("legal pages and local-only test harness", async () => {
+  for (const path of ["/privacy", "/terms"]) need((await open(path)).status === 200, path);
+  for (const path of ["/voice-test", "/voice-test.html", "/voice-test/"]) {
+    if (path === "/voice-test.html" && new URL(site).hostname === "127.0.0.1") continue;
+    need((await open(path)).status === 404, path + " must be unavailable");
+  }
+});
 const files = readdirSync(build, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
 for (const file of files) {
   const path = (file.parentPath + "/" + file.name).replaceAll("\\", "/").slice(build.replaceAll("\\", "/").length).replace(/^\//, "");
@@ -71,8 +83,14 @@ for (const file of files) {
     const answer = await open("/play/" + (path === "index.html" ? "" : path));
     need(answer.status === 200, "status " + answer.status);
     const bytes = Buffer.from(await answer.arrayBuffer());
-    need(hash(bytes) === hash(readFileSync(build + path)), "not the file that was built");
-    return ` (${(bytes.length / 1048576).toFixed(1)} MB in ${((Date.now() - started) / 1000).toFixed(1)} s)`;
+    const original = readFileSync(build + path);
+    const compressed = path.endsWith(".br");
+    if (compressed) need(answer.headers.get("content-encoding")?.toLowerCase() === "br", "missing Brotli encoding");
+    if (path.endsWith(".wasm.br")) need(answer.headers.get("content-type")?.startsWith("application/wasm"), "wrong Wasm type");
+    if (/^Build\/[a-f0-9]{32,64}\./i.test(path)) need(answer.headers.get("cache-control")?.includes("immutable"), "missing immutable cache");
+    // fetch has already decoded Content-Encoding.
+    need(hash(bytes) === hash(compressed ? brotliDecompressSync(original) : original), "not the file that was built");
+    return ` (${(original.length / 1e6).toFixed(2)} MB on disk in ${((Date.now() - started) / 1000).toFixed(1)} s)`;
   });
 }
 

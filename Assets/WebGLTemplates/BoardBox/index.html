@@ -21,7 +21,8 @@
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center;
         background: radial-gradient(circle at 50% 30%, #7A4A63 0%, #4A2B50 45%, #2B1A33 100%); transition: opacity 300ms;
       }
-      #loading.done { opacity: 0; pointer-events: none; }
+      #loading.done { opacity: 0; pointer-events: none; visibility: hidden; }
+      #loading a { color: #fff4e2; padding: 10px; text-underline-offset: .18em; }
       #logo { width: 112px; height: 112px; animation: float 2.4s ease-in-out infinite; }
       h1 { margin: 16px 0 28px; font-size: 44px; font-weight: 900; }
       #track { width: min(320px, 76vw); height: 18px; padding: 4px; border-radius: 13px; background: #1D1024; }
@@ -43,6 +44,7 @@
       <div id="track" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
       <p id="message" role="status">Setting up the table</p>
       <button id="again" type="button">Try again</button>
+      <nav><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/terms" target="_blank" rel="noopener">Terms</a></nav>
     </div>
     <noscript>{{{ PRODUCT_NAME }}} needs JavaScript.</noscript>
     <script>

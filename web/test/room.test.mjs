@@ -219,7 +219,6 @@ test("other websites and plain requests are refused", async () => {
   const url = `${server.url}/api/room/${newRoom()}`;
   assert.equal((await fetch(url)).status, 426);
   assert.equal((await fetch(server.url + "/api/other")).status, 404);
-  assert.equal((await fetch(server.url + "/voice-test.html")).status, 200);
 });
 
 test("voice stops taking people when the month's data runs out, and chat goes on", async () => {

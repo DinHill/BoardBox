@@ -3,7 +3,11 @@
   "name": "boardbox",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "public", "run_worker_first": ["/", "/r/*", "/api/*"] },
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/r/*", "/api/*", "/play/Build/*"]
+  },
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "RoomServer" },

@@ -23,8 +23,8 @@ and voice are built (sections 2, 4 and 6), and all three games play against bots
       production environments; Authentication and Multiplayer Services with Relay on
 - [x] `BaseGame.Rules` assembly (no engine references) and its test reference (2026-12-22)
 - [ ] Localization package
-- [ ] `WebBuild` to the self-hosting settings: Brotli, hashed file names, no decompression fallback, data caching,
-      multithreading off, debug symbols external, Wasm 2023, memory growth geometric, IL2CPP size, stripping High
+- [~] `WebBuild` uses Brotli, hashed names, native decompression, data caching and IL2CPP size (2026-12-26).
+      Verify a fresh Unity build, threading, external symbols, Wasm target, memory growth and stripping.
 - [x] Custom page template (`Assets/WebGLTemplates/BoardBox`): full window, logo, progress bar, error message with Try again,
       at most 2 dots a pixel on phones. `/r/CODE` redirects to `/play/?room=CODE`, so saved names stay under one address (2026-12-23)
 - [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
@@ -51,7 +51,7 @@ and voice are built (sections 2, 4 and 6), and all three games play against bots
       Screenshots: `production/qa/evidence/polish-*.png`
 - [x] How to play on Home, in the room and behind a ? at the table, and one line under every house rule. Tests: `GuideTests`.
       Screenshots: `production/qa/evidence/guide-*.png` (2026-12-25)
-- [ ] Privacy and Terms pages (their links are gone from Home until then)
+- [x] Privacy and Terms pages linked from the loading screen and web Settings (2026-12-26)
 - [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
 
 ## 2b. The three games against bots, before the rooms (owner, 2026-12-22)
@@ -108,7 +108,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 
 ## 4. Voice (built; phone tests at the first deploy)
 - [ ] Owner: free Cloudflare account; check whether Realtime asks for a card
-- [~] Test page (`web/public/voice-test.html`) and room server (`web/`), one Durable Object per room. Works on this PC
+- [~] Local-only test page (`web/tools/voice-test.html`) and room server (`web/`), one Durable Object per room. Works on this PC
       with a local stand-in for Cloudflare Realtime; not yet run against the real service (needs the account)
 - [ ] Try it on iPhone Safari (iOS 26 and 27), Android Chrome, desktop Chrome, Firefox and Safari, over HTTPS: join,
       mute, speaker vs earpiece, echo, phone locked and back, an incoming call, 8 people
@@ -148,7 +148,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 
 ## 7. Website and deploy
 - [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
-      (2026-12-23). Missing: a landing page at `/`, and the Worker serving `/play/Build/*` `.br` files untouched with immutable cache headers
+      (2026-12-23). The Worker serves hashed Brotli files with immutable caching (2026-12-26). A separate landing page remains open.
 - [~] GitHub Actions (owner, 2026-12-23: no uploads by hand): `.github/workflows/build-and-deploy.yml` runs the tests, the web build and the
       deploy, on a push to `main` only, to the one Worker `boardbox` (owner, 2026-12-23). First full run passed (tests, web build, preview deploy and site check, 2026-12-23).
       Not yet: `main` to the live site
@@ -158,7 +158,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
 - [x] Guests may enter rooms on the deployed site, without an account (owner, 2026-12-23)
 - [x] First deploy to the free Cloudflare address (preview site), by the pipeline, which also runs the site check (2026-12-23)
-- [ ] Privacy and terms pages before the address is shared widely
+- [~] Privacy and Terms written. Review the wording and verify the production links after deployment.
 - [ ] After the first deploy: microphone over HTTPS and a room link, on a real phone
 
 ## 8. Close 0.0.1 (done when)
@@ -168,7 +168,8 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Refresh returns to the seat; a second tab takes the seat over
 - [x] Host leaves an online game and the room carries on
 - [ ] Under-13 answer hides the text box and voice button
-- [ ] First download and iPhone memory measured and within budget
+- [~] Cold load in Edge was 17.27 MB with the existing game repacked as Brotli (2026-12-26).
+      Confirm the fresh Unity build on the live site and measure iPhone memory.
 - [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;
       CHANGELOG, README
 - [x] First merge of `version/0.0.1` into `main`, before the online rooms (owner, 2026-12-23)

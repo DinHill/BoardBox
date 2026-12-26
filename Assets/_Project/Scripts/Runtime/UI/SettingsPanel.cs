@@ -74,6 +74,12 @@ namespace BaseGame.UI
             veil.Q("vibration-row").style.display = Application.isMobilePlatform ? DisplayStyle.Flex : DisplayStyle.None;
             veil.Q<Button>("forget").clicked += () => ui.Dialog.Show(UiText.ForgetTitle, UiText.ForgetText, "Forget me", ui.Forget, "Cancel", danger: true);
             veil.Q<Label>("version").text = "Version " + Application.version;
+            if (Application.platform == RuntimePlatform.WebGLPlayer && Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out Uri site))
+            {
+                veil.Q<Button>("privacy").clicked += () => Application.OpenURL(new Uri(site, "/privacy").AbsoluteUri);
+                veil.Q<Button>("terms").clicked += () => Application.OpenURL(new Uri(site, "/terms").AbsoluteUri);
+            }
+            else veil.Q("policies").style.display = DisplayStyle.None;
         }
 
         public bool IsOpen { get; private set; }

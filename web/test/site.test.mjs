@@ -8,6 +8,24 @@ after(() => server.close());
 
 const open = (path) => fetch(server.url + path, { redirect: "manual" });
 
+test("the production configuration never serves the local voice harness", async () => {
+  for (const path of ["/voice-test", "/voice-test.html", "/voice-test/"]) {
+    assert.equal((await open(path)).status, 404, path);
+  }
+});
+
+test("privacy and terms open directly and link back to play", async () => {
+  for (const path of ["/privacy", "/terms"]) {
+    const answer = await open(path);
+    assert.equal(answer.status, 200);
+    assert.match(answer.headers.get("content-type"), /text\/html/);
+    const html = await answer.text();
+    assert.match(html, /href="\/play\/"/);
+    assert.ok(html.includes(path === "/privacy" ? 'href="/terms"' : 'href="/privacy"'));
+  }
+  assert.equal((await open("/legal.css")).status, 200);
+});
+
 test("the front page opens the game", async () => {
   const answer = await open("/");
   assert.equal(answer.status, 302);
