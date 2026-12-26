@@ -92,10 +92,12 @@ namespace BaseGame.UI
             avatar.Seat = 0;
         }
 
-        private void AskCode()
+        private void AskCode() => AskCode(string.Empty);
+
+        public void AskCode(string previous)
         {
-            code.Clear(true);
-            Ui.Dialog.Show("Join with code", "Type the 6 letters your friend sent you.", "Join",
+            code.SetCode(previous, true);
+            Ui.Dialog.Show("Join with code", previous.Length == 0 ? "Type the 6 characters your friend sent you." : UiText.Ended(RoomEnd.NoRoom), "Join",
                 () => Ui.JoinRoom(code.Code), "Cancel", content: code, canConfirm: () => RoomCode.IsComplete(code.Code));
             code.OnChanged -= OnCodeChanged;
             code.OnChanged += OnCodeChanged;

@@ -37,10 +37,12 @@ namespace BaseGame.UI
 
         public string Code { get; private set; } = string.Empty;
 
-        public void Clear(bool focus)
+        public void Clear(bool focus) => SetCode(string.Empty, focus);
+
+        public void SetCode(string value, bool focus)
         {
-            field.SetValueWithoutNotify(string.Empty);
-            Apply(string.Empty);
+            field.SetValueWithoutNotify(value);
+            Apply(value);
             if (focus) field.schedule.Execute(() => field.Focus());
         }
 

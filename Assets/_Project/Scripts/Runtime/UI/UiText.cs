@@ -28,6 +28,8 @@ namespace BaseGame.UI
         public const string TapToHear = "Tap anywhere to hear voice";
         public const string ChatReconnecting = "Chat is reconnecting...";
         public const string LostConnection = "Connection lost. Trying again...";
+        public const string ServiceUnavailable = "We can't reach the room service. Check your connection or try again in a minute.";
+        public const string HoldVoice = "You're in voice. Hold V to talk.";
         public const string Connected = "Connected again";
         public const string GameEnded = "The game ended while you were away";
         public const string ChatAsleep = "The village sleeps: no chat until morning";
@@ -173,7 +175,7 @@ namespace BaseGame.UI
         public const string LeaveBots = "This game against the bots ends.";
         public const string LeaveEmpty = "Nobody else is here. The room code works for 10 more minutes.";
         public const string ForgetTitle = "Forget me?";
-        public const string ForgetText = "This clears your name, avatar and settings from this device.";
+        public const string ForgetText = "This clears your name, avatar, age answer and settings, and forgets the rooms in this tab.";
         public const string Forgotten = "Forgotten. You start fresh next time.";
 
         public static readonly string[] QuickPhrases =
@@ -427,8 +429,9 @@ namespace BaseGame.UI
             RoomEnd.OpenedElsewhere => "You opened this room in another tab or window.",
             RoomEnd.Kicked => "The host removed you. You can come back in 10 minutes.",
             RoomEnd.Full => "This room is full.",
+            RoomEnd.CodeTaken => "Couldn't reserve a new room code. Please create a room again.",
             RoomEnd.Locked => "The host locked this room.",
-            RoomEnd.NoRoom => "Check the letters, or ask your friend for a new link. A room closes 10 minutes after everybody has left.",
+            RoomEnd.NoRoom => "No room with that code. Check the letters or ask for a new link. Empty rooms close after 10 minutes.",
             RoomEnd.SignIn => "Your sign-in did not work. Refresh the page and try again.",
             _ => "Something went wrong with the connection. Join again with the room code."
         };

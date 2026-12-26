@@ -45,17 +45,56 @@
       this.memory = "boardbox.room." + code;
       this.hello = hello;
       this.tries = 0;
+      // Only the same site, server, room and guest profile can exchange a seat.
+      // Keep secrets out of permanent storage. A reload can still use its tab's copy.
+      this.credentials = hello.join === false ? {} : recall(this.memory);
+      if (!hello.token && typeof BroadcastChannel === "function") {
+        try {
+          const key = JSON.stringify([this.url, hello.name, hello.avatar, !!hello.grownUp]);
+          this.tabs = new BroadcastChannel("boardbox.seat." + key);
+          this.tabs.onmessage = ({ data }) => {
+            if (!this.tabs) return;
+            if (data.ask && this.credentials.secret) {
+              this.tabs.postMessage({ reply: data.ask, seat: this.credentials });
+            } else if (data.reply && data.reply === this.asking) {
+              this.credentials = data.seat;
+              this.begin();
+            }
+          };
+          if (!this.credentials.secret && hello.join !== false) {
+            this.asking = crypto.randomUUID();
+            this.tabs.postMessage({ ask: this.asking });
+            this.waiting = setTimeout(() => this.begin(), 200);
+            return;
+          }
+        } catch { /* A restricted browser can still use session storage. */ }
+      }
+      this.begin();
+    }
+
+    begin() {
+      clearTimeout(this.waiting);
+      this.asking = null;
       this.connect("connecting");
     }
 
     /** Leaves the room for good. */
     close() {
+      this.stopSharing();
       clearTimeout(this.retry);
       this.voice.leave();
       const socket = this.socket;
       this.drop();
       if (socket) socket.close(BYE);
       this.hello = null;
+    }
+
+    stopSharing() {
+      clearTimeout(this.waiting);
+      this.asking = null;
+      this.tabs?.close();
+      this.tabs = null;
+      this.credentials = {};
     }
 
     send(message) {
@@ -74,7 +113,7 @@
       socket.onopen = () => {
         if (socket !== this.socket) return socket.close(BYE);
         // A guest who refreshes the page comes back as the same person.
-        this.send({ t: "hello", ...this.hello, ...recall(this.memory) });
+        this.send({ t: "hello", ...this.hello, ...this.credentials });
         this.pinger = setInterval(() => this.ping(), PING_MS);
       };
       socket.onmessage = (event) => {
@@ -90,7 +129,9 @@
     receive(message) {
       if (message.t === "welcome") {
         this.tries = 0;
-        remember(this.memory, { id: message.id, secret: message.secret });
+        this.hello.join = true;
+        this.credentials = { id: message.id, secret: message.secret };
+        remember(this.memory, this.credentials);
         this.onEvent({ t: "status", state: "open", reason: 0 });
         this.onEvent(message);
         if (document.hidden) this.send({ t: "awake", on: false });
@@ -122,6 +163,7 @@
       this.drop();
       this.voice.pause();
       if (code > BYE && code < 5000) {
+        this.stopSharing();
         this.voice.leave();
         this.hello = null;
         this.onEvent({ t: "status", state: "closed", reason: code });
@@ -140,7 +182,7 @@
 
     /** The network is back or the tab is in front again: check now instead of waiting. */
     wake() {
-      if (!this.hello) return;
+      if (!this.hello || this.asking) return;
       if (this.socket) return this.ping();
       clearTimeout(this.retry);
       this.connect("reconnecting");
@@ -194,17 +236,25 @@
 
     async setMuted(muted) {
       this.muted = muted;
+      if (muted) this.talkHeld = false;
       if (!this.wanted) return;
       this.report();
       await this.useMic();
       this.tellMuted();
     }
 
-    /** Push to talk: the microphone is open, but only sound made while the key is held is sent. */
+    get silent() {
+      return this.holdToTalk ? !this.talkHeld : this.muted;
+    }
+
+    /** Holding V temporarily overrides mute. Release and window blur restore it. */
     setHoldToTalk(on, held) {
+      const wasSilent = this.silent;
       this.holdToTalk = on;
-      this.talkHeld = held;
+      this.talkHeld = on && held;
       this.gate();
+      if (!this.wanted || wasSilent === this.silent) return;
+      this.useMic().then(() => this.tellMuted());
     }
 
     /** 0 is silent for this listener only, 1 is as sent. iPhones only support those two. */
@@ -270,7 +320,7 @@
         await pc.setLocalDescription(await pc.createOffer());
         await iceGathered(pc);
         if (pc !== this.pc) return;
-        this.room.send({ t: "voice-publish", attempt, sdp: pc.localDescription.sdp, mid: this.sender.mid, muted: this.muted });
+        this.room.send({ t: "voice-publish", attempt, sdp: pc.localDescription.sdp, mid: this.sender.mid, muted: this.silent });
       } else if (message.t === "voice-published") {
         await this.pc.setRemoteDescription({ type: "answer", sdp: smallOpus(message.sdp) });
       } else if (message.t === "voice-offer") {
@@ -335,13 +385,13 @@
     }
 
     tellMuted() {
-      if (this.state === "on") this.room.send({ t: "mute", on: this.muted });
+      if (this.state === "on") this.room.send({ t: "mute", on: this.silent });
     }
 
     // ---- The microphone. Open only while it is on, so the browser's recording mark tells the truth. ----
 
     async useMic() {
-      if (this.muted) {
+      if (this.silent) {
         this.closeMic();
       } else if (!this.mic) {
         try {
@@ -349,7 +399,7 @@
           if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
           const stream = await navigator.mediaDevices.getUserMedia({ audio });
           // The player may have muted or left while the browser was asking.
-          if (this.muted || !this.wanted || this.mic) return stream.getTracks().forEach((track) => track.stop());
+          if (this.silent || !this.wanted || this.mic) return stream.getTracks().forEach((track) => track.stop());
           this.mic = stream.getAudioTracks()[0];
           this.mic.onended = () => this.micLost();
           this.gate();
@@ -377,6 +427,7 @@
     /** Refused or unplugged: stay in voice and keep listening. */
     micLost() {
       this.muted = true;
+      this.talkHeld = false;
       this.closeMic();
       this.sendTrack();
       this.report();
@@ -416,7 +467,7 @@
     }
 
     gate() {
-      if (this.mic) this.mic.enabled = !this.holdToTalk || this.talkHeld;
+      if (this.mic) this.mic.enabled = !this.silent;
     }
 
     listen(stream) {

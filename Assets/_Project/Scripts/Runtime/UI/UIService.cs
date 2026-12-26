@@ -116,6 +116,10 @@ namespace BaseGame.UI
         private bool isMicBlocked;
         private float voiceVolume = 1f;
         private bool holdToTalk;
+        private int codeRetries;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private float reloadAt = float.PositiveInfinity;
+#endif
         private bool isRoomWaiting;
         private UiScreen current;
         private Vector2 lastView;
@@ -268,6 +272,21 @@ namespace BaseGame.UI
             Page.Tick();
             touchFields?.Tick(delta);
             link.Tick(delta);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (Time.realtimeSinceStartup >= reloadAt && current.HasTopBar && !Dialog.IsOpen)
+            {
+                reloadAt = float.PositiveInfinity;
+                var actions = new VisualElement();
+                actions.Add(ActionButton("Retry", "btn--secondary", () =>
+                {
+                    WebTransport.BoardBoxRetry();
+                    reloadAt = Time.realtimeSinceStartup + 10f;
+                }));
+                actions.Add(ActionButton("Leave", "btn--danger", () => Show(ScreenId.Home)));
+                Dialog.Show("Still reconnecting", UiText.ServiceUnavailable,
+                    "Reload", WebTransport.BoardBoxReload, "Keep waiting", content: actions);
+            }
+#endif
             Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
             if (GameInput.ChatPressed && !IsBusy && current.HasTopBar) ToggleChat();
             if (IsSideOpen) sideContent.Tick();
@@ -598,7 +617,7 @@ namespace BaseGame.UI
         /// <summary>The voice button: joins first, then mutes and unmutes. Joining asks for the microphone, on phones too.</summary>
         public void ToggleVoice()
         {
-            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(false));
+            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(Application.isMobilePlatform));
             else if (Voice.State == VoiceState.Joining) Voice.Leave();
             else Voice.SetMuted(!Voice.IsMuted);
         }
@@ -656,7 +675,7 @@ namespace BaseGame.UI
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
         }
 
-        public void SetHoldToTalk(bool on) => holdToTalk = on;
+        public void SetHoldToTalk(bool on) => holdToTalk = on && !Application.isMobilePlatform;
 
         public void SetInterfaceSize(float size) => interfaceSize = size;
 
@@ -670,6 +689,9 @@ namespace BaseGame.UI
         {
             settingsPanel.Hide();
             Profile.Forget();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebTransport.BoardBoxForgetRooms();
+#endif
             Settings.Forget();
             settingsPanel.Load();
             nameScreen.Randomize();
@@ -883,6 +905,7 @@ namespace BaseGame.UI
 
         private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false)
         {
+            codeRetries = isJoining ? 0 : 3;
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
             ClearUnread();
@@ -1039,8 +1062,19 @@ namespace BaseGame.UI
 
         private void EndRoom(RoomEnd reason)
         {
+            if (reason == RoomEnd.CodeTaken && codeRetries > 0)
+            {
+                codeRetries--;
+                Room.ReplaceCode(NewCode());
+                Page.ShowRoom(Room.Code);
+                link.Open(Room.Code, Profile.Name, Profile.Avatar, AgeAnswer.Current == AgeGroup.GrownUp);
+                return;
+            }
+            string code = Room.Code;
             Show(ScreenId.Home);
-            if (reason == RoomEnd.NoRoom) Dialog.Show(UiText.NoRoomTitle, UiText.Ended(reason), UiText.CreateRoom, () => CreateRoom(), "Close");
+            if (reason == RoomEnd.NoRoom) ((HomeScreen)current).AskCode(code);
+            else if (reason == RoomEnd.OpenedElsewhere || reason == RoomEnd.Error)
+                Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), reason == RoomEnd.OpenedElsewhere ? "Play here" : "Retry", () => JoinRoom(code), "Close");
             else Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
         }
 
@@ -1090,10 +1124,18 @@ namespace BaseGame.UI
 
         // Something the player has to know for as long as it lasts.
         private string LastingHint => Voice.NeedsTap ? UiText.TapToHear
-            : link.Status == RoomStatus.Reconnecting && current.HasTopBar && HasFriends() ? UiText.LostConnection : null;
+            : link.Status == RoomStatus.Reconnecting && current.HasTopBar ? UiText.LostConnection : null;
 
         private void ShowConnection(RoomStatus status)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (status == RoomStatus.Reconnecting) reloadAt = Time.realtimeSinceStartup + 10f;
+            else
+            {
+                reloadAt = float.PositiveInfinity;
+                if (Dialog.IsShowing(WebTransport.BoardBoxReload)) Dialog.Hide();
+            }
+#endif
             if (LastingHint == UiText.LostConnection) Toast(UiText.LostConnection);
             else if (status == RoomStatus.Open && toast.text == UiText.LostConnection) Toast(UiText.Connected);
         }
@@ -1135,7 +1177,7 @@ namespace BaseGame.UI
             if (!Voice.IsMuted) isMicBlocked = false;
             if (isOn && lastVoice != VoiceState.On)
             {
-                Toast(isMicBlocked ? UiText.Problem(VoiceProblem.NoMicrophone) : Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
+                Toast(isMicBlocked ? UiText.Problem(VoiceProblem.NoMicrophone) : holdToTalk ? UiText.HoldVoice : Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
             }
             else if (isOn && Voice.IsMuted != lastMuted) Toast(Voice.IsMuted ? UiText.VoiceMuted : UiText.VoiceUnmuted);
             else if (Voice.State == VoiceState.Off && lastVoice == VoiceState.On) Toast(UiText.VoiceLeft);
@@ -1165,7 +1207,7 @@ namespace BaseGame.UI
             voiceIcon.EnableInClassList("icon-microphone", inVoice && !Voice.IsMuted);
             voiceIcon.EnableInClassList("icon-microphone-slash", inVoice && Voice.IsMuted);
             voiceButton.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
-            voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
+            voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : holdToTalk ? "Hold V" : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
             hangUp.EnableInClassList("hang-up--on", inVoice);
             app.EnableInClassList("app--in-voice", inVoice);
             int talking = 0;

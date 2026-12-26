@@ -44,6 +44,7 @@ namespace BaseGame.UI
         }
 
         public bool IsOpen { get; private set; }
+        public bool IsShowing(Action action) => IsOpen && onPrimary == action;
 
         /// <summary>True when the player may close it without choosing.</summary>
         public bool CanDismiss { get; private set; }

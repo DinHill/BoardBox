@@ -82,7 +82,9 @@
         },
         errorHandler(error) {
           console.error("[BaseGame] " + error);
-          fail("Something went wrong. Load the game again to go on.");
+          fail(/out of memory|memory access out of bounds|cannot enlarge memory/i.test(String(error))
+            ? "Sorry, the game ran out of memory. Close other tabs and reload to rejoin."
+            : "Something went wrong. Load the game again to go on.");
           return true;
         },
       };

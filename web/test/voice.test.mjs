@@ -57,6 +57,29 @@ async function soundIn(page, ms = 1500) {
 }
 
 // Real-time audio is sensitive to CPU contention. Set VOICE_CONCURRENCY=3 for the stress run.
+test("independent tabs transfer one seat, reload it and allow another profile", async () => {
+  const first = await enter("TAB234", "Mai");
+  const context = first.context();
+  const open = async (page, name) => {
+    await page.goto(server.url + "/voice-test.html");
+    await page.evaluate((name) => window.room.open("", "TAB234", { name, avatar: "fox", grownUp: true, join: true }), name);
+    await page.waitForFunction(() => document.getElementById("status").textContent === "open");
+    return page.evaluate(() => window.room.credentials.id);
+  };
+  try {
+    const id = await first.evaluate(() => window.room.credentials.id);
+    const second = await context.newPage();
+    assert.equal(await open(second, "Mai"), id);
+    await first.waitForFunction(() => document.getElementById("status").textContent.includes("4001"));
+    assert.equal(await open(second, "Mai"), id);
+    assert.notEqual(await open(await context.newPage(), "An"), id);
+    assert.equal(await open(first, "Mai"), id);
+    assert.equal(await first.locator("#people li").count(), 2);
+  } finally {
+    await context.close();
+  }
+});
+
 describe("voice", { concurrency: Number(process.env.VOICE_CONCURRENCY || 1) }, () => {
   test("three people hear each other; mute, leave and reconnect work", async () => {
     const pages = await Promise.all(["An", "Binh", "Chi"].map((name) => enter("VOICE1", name)));
@@ -91,6 +114,15 @@ describe("voice", { concurrency: Number(process.env.VOICE_CONCURRENCY || 1) }, (
     await an.evaluate(() => window.room.voice.setHoldToTalk(true, true));
     await binh.waitForTimeout(500);
     assert.ok((await soundIn(binh)).every((voice) => voice.energy > 1e-4), "held: heard");
+    await an.evaluate(async () => {
+      const voice = window.room.voice;
+      await voice.setMuted(true);
+      voice.setHoldToTalk(true, true);
+    });
+    await an.waitForFunction(() => window.room.voice.mic?.enabled);
+    await an.evaluate(() => window.dispatchEvent(new Event("blur")));
+    await an.waitForFunction(() => window.room.voice.muted && !window.room.voice.mic);
+    await an.evaluate(() => window.room.voice.setMuted(false));
     // A focus change releases V by design. Test reconnect with an open microphone.
     await an.evaluate(() => window.room.voice.setHoldToTalk(false, false));
 

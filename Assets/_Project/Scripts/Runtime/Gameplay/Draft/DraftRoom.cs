@@ -104,6 +104,9 @@ namespace BaseGame.Gameplay.Draft
         public event Action<string> OnNotice;
 
         public string Code { get; private set; } = "KTM482";
+
+        // Keep a local practice match and its bots intact if creation needs another code.
+        public void ReplaceCode(string code) => Code = code;
         public BoardGame Game { get; private set; }
         public bool IsLocked { get; private set; }
         public IReadOnlyList<DraftPlayer> Players => players;

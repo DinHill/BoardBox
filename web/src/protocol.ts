@@ -54,6 +54,7 @@ export const CLOSE = {
   badMessage: 4007,
   /** Nobody opened a room with this code, or it closed. */
   noRoom: 4008,
+  codeTaken: 4009,
 } as const;
 
 /** What everyone in a room may know about a person. */

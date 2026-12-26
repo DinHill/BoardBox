@@ -191,6 +191,22 @@ test("an empty room closes, and only somebody who was in it can open it again", 
   }
 });
 
+test("concurrent creators cannot share a code, but a guest can still join", async () => {
+  const code = newRoom();
+  const pair = await Promise.all(["An", "Binh"].map((name) => Player.join(code, name, { join: false })));
+  assert.equal(pair.filter((result) => result === 4009).length, 1);
+  const guest = await Player.join(code, "Mai", { join: true });
+  assert.equal(guest.welcome.people.length, 2);
+});
+
+test("number duplicate names after cleaning, keeping the suffix within the limit", async () => {
+  const code = newRoom();
+  for (const name of ["Mai", "Mai 2", "mai!", "ABCDEFGHIJKLMNOP", "ABCDEFGHIJKLMNOP"]) await Player.join(code, name);
+  const other = await Player.join(code, "An");
+  assert.deepEqual(other.welcome.people.map((p) => p.name).sort(),
+    ["Mai", "Mai 2", "mai 3", "ABCDEFGHIJKLMNOP", "ABCDEFGHIJKLMN 2", "An"].sort());
+});
+
 test("a second tab takes over from the first", async () => {
   const room = newRoom();
   const first = await Player.join(room);

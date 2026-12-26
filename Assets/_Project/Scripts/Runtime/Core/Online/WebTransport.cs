@@ -14,6 +14,9 @@ namespace BaseGame.Core.Online
         [DllImport("__Internal")] private static extern void BoardBoxRoomSend(string json);
         [DllImport("__Internal")] private static extern void BoardBoxRoomClose();
         [DllImport("__Internal")] private static extern string BoardBoxRoomRead();
+        [DllImport("__Internal")] public static extern void BoardBoxReload();
+        [DllImport("__Internal")] public static extern void BoardBoxRetry();
+        [DllImport("__Internal")] public static extern void BoardBoxForgetRooms();
 
         // The page adds the ID and secret itself when it reconnects.
         public void Open(string server, string code, Func<string> hello) => BoardBoxRoomOpen(server, code, hello());

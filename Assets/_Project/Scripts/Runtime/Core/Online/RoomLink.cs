@@ -280,6 +280,7 @@ namespace BaseGame.Core.Online
             4005 => RoomEnd.Locked,
             4006 => RoomEnd.SignIn,
             4008 => RoomEnd.NoRoom,
+            4009 => RoomEnd.CodeTaken,
             _ => RoomEnd.Error
         };
     }

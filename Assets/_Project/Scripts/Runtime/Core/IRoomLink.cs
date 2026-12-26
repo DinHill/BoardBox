@@ -55,7 +55,7 @@ namespace BaseGame.Core
     public enum RoomStatus { Closed, Connecting, Open, Reconnecting }
 
     /// <summary>Why the room ended for you.</summary>
-    public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, NoRoom, Error }
+    public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, NoRoom, Error, CodeTaken }
 
     /// <summary>A line you sent was held back or changed, or an answer to something you asked for.</summary>
     public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate, HostAsked, HostIsHere }

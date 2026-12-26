@@ -166,6 +166,9 @@ export class RoomServer extends DurableObject<Env> {
       if (!back && typeof hello.id === "string" && (await this.isKicked(hello.id))) return socket.close(CLOSE.kicked, "Kicked");
     }
     if (!id) return socket.close(CLOSE.signIn, "Sign in first");
+    // Unity sends false for a fresh creation. Reserve the code before the first
+    // storage await below. A reconnect sends join=true after its first welcome.
+    if (hello.join === false && !hello.id && this.isOpen) return socket.close(CLOSE.codeTaken, "Code taken");
     // A mistyped code must not leave somebody waiting alone. Who was here before may open the room again.
     if (hello.join === true && !hello.id && !this.isOpen) return socket.close(CLOSE.noRoom, "No such room");
 
@@ -200,7 +203,7 @@ export class RoomServer extends DurableObject<Env> {
     const member: Member = {
       id,
       secret: back?.secret ?? this.seats().find((s) => s.id === id)?.secret ?? crypto.randomUUID(),
-      name: tidyName(hello.name),
+      name: uniqueName(hello.name, this.everyone().filter((other) => other.id !== id)),
       avatar: /^[a-z]{1,20}$/.test(hello.avatar) ? hello.avatar : "fox",
       grownUp: hello.grownUp === true,
       joinedAt: back?.joinedAt ?? Date.now(),
@@ -988,6 +991,17 @@ export class RoomServer extends DurableObject<Env> {
 }
 
 const voiceOf = (member: Member) => ({ voice: member.voice?.ready ?? false, muted: member.voice?.muted ?? false });
+
+function uniqueName(name: unknown, others: Member[]): string {
+  const base = tidyName(name);
+  const taken = new Set(others.map((other) => other.name.toLowerCase()));
+  let candidate = base;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n++) {
+    const suffix = " " + n;
+    candidate = [...base].slice(0, LIMITS.nameLength - suffix.length).join("").trimEnd() + suffix;
+  }
+  return candidate;
+}
 
 function tidyName(name: unknown): string {
   const letters = typeof name === "string" ? [...name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} ]/gu, "").replace(/\s+/g, " ").trim()] : [];
