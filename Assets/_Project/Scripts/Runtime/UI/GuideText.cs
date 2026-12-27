@@ -203,7 +203,7 @@ namespace BaseGame.UI
             if (room.IsOn(RoomOptions.BlockedEnds))
                 steps.Add(new GuideStep(GuidePicture.Blocked, "Blocked at both ends", "Exactly five does not win with the other player's marks at both ends."));
             steps.Add(new GuideStep(GuidePicture.Warning, "Watch out for three", "Three in a row with free ends soon becomes five. Block it."));
-            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "On a phone the first tap aims and the second one places. With a mouse, one click is enough. When time runs out, your highlighted square is played if available."));
+            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "Tap to aim, then tap again to play. With a mouse, click once. If time runs out, you play the highlighted square if free."));
             steps.Add(new GuideStep(GuidePicture.Trophy, "The match", (wins == 1 ? "One win decides it." : "The first to win " + wins + " games.") + " With more than two players, the winner stays and the next one plays."));
             return steps;
         }
