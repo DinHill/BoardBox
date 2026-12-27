@@ -30,7 +30,7 @@ namespace BaseGame.Core.Online
     public sealed class RoomList
     {
         private const string Path = "/api/rooms";
-        private const float AskEvery = 10f;
+        private const float AskEvery = 5f;
         private const int Patience = 10;
 
         private readonly string server;
@@ -93,8 +93,8 @@ namespace BaseGame.Core.Online
             List<RoomListing> rooms = Read(answer);
             if (rooms == null)
             {
-                // What was there a moment ago is better than nothing.
-                if (State != RoomListState.Loading) return;
+                if (State == RoomListState.Failed) return;
+                Rooms = Array.Empty<RoomListing>();
                 State = RoomListState.Failed;
             }
             else
@@ -118,7 +118,7 @@ namespace BaseGame.Core.Online
                 var good = new List<RoomListing>();
                 foreach (RoomListing room in rooms)
                 {
-                    if (RoomCode.IsComplete(room.code)) good.Add(room);
+                    if (room != null && RoomCode.IsComplete(room.code)) good.Add(room);
                 }
                 return good;
             }

@@ -116,7 +116,15 @@ namespace BaseGame.Gameplay.Draft
         public bool IsLocked { get; private set; }
         public IReadOnlyList<DraftPlayer> Players => players;
         public DraftPlayer You { get; private set; }
-        public int BotCount => players.FindAll(player => player.IsBot).Count;
+        public int BotCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (DraftPlayer player in players) if (player.IsBot) count++;
+                return count;
+            }
+        }
         public IReadOnlyList<DraftOption> Options => options[Game];
 
         /// <summary>Seats the chosen game can use.</summary>

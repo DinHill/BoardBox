@@ -17,6 +17,7 @@ namespace BaseGame.Core.Online
         private string secret;
         private bool isGrownUp;
         private bool isJoining;
+        private bool fromList;
 
         public RoomLink(IRoomTransport transport, string server)
         {
@@ -51,7 +52,7 @@ namespace BaseGame.Core.Online
         public bool IsListed { get; private set; }
         public bool IsSettled { get; private set; }
 
-        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false)
+        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false, bool fromList = false)
         {
             Close();
             roomCode = code;
@@ -59,6 +60,7 @@ namespace BaseGame.Core.Online
             yourAvatar = avatar;
             this.isGrownUp = isGrownUp;
             this.isJoining = isJoining;
+            this.fromList = fromList;
             secret = string.Empty;
             SetStatus(RoomStatus.Connecting);
             transport.Open(server, roomCode, Hello);
@@ -114,7 +116,7 @@ namespace BaseGame.Core.Online
 
         private string Hello() => JsonUtility.ToJson(new RoomCommand
         {
-            t = "hello", name = yourName, avatar = yourAvatar, grownUp = isGrownUp, id = YourId, secret = secret, join = isJoining
+            t = "hello", name = yourName, avatar = yourAvatar, grownUp = isGrownUp, id = YourId, secret = secret, join = isJoining, fromList = fromList
         });
 
         private void Send(RoomCommand command)
@@ -148,7 +150,7 @@ namespace BaseGame.Core.Online
                     break;
                 case "listed":
                     IsListed = message.on;
-                    Say(IsListed ? "The room is in the room list now: anyone can join" : "The room is not in the room list any more");
+                    Say(IsListed ? "Listing enabled while unlocked with an open seat" : "The room is not in the room list any more");
                     OnPeopleChanged?.Invoke();
                     break;
                 case "chat": ReadChat(message); break;
@@ -200,6 +202,7 @@ namespace BaseGame.Core.Online
 
         private void ReadWelcome(RoomEvent message)
         {
+            fromList = false;
             YourId = message.id;
             secret = message.secret;
             IsLocked = message.locked;
@@ -245,6 +248,7 @@ namespace BaseGame.Core.Online
         private static ChatNotice NoticeOf(string code) => code switch
         {
             "seat-taken" => ChatNotice.SeatTaken,
+            "private-deal" => ChatNotice.PrivateDeal,
             "spectators" => ChatNotice.Spectators,
             "slow" => ChatNotice.TooFast,
             "cut" => ChatNotice.Shortened,
@@ -282,7 +286,9 @@ namespace BaseGame.Core.Online
             4004 => RoomEnd.Full,
             4005 => RoomEnd.Locked,
             4006 => RoomEnd.SignIn,
+            4007 => RoomEnd.BadMessage,
             4008 => RoomEnd.NoRoom,
+            4010 => RoomEnd.StaleListing,
             4009 => RoomEnd.CodeTaken,
             _ => RoomEnd.Error
         };

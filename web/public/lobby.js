@@ -28,11 +28,15 @@ for (const card of document.querySelectorAll("article")) {
 // Warm the immutable game files after paint. Never start Unity or request a microphone here.
 async function warmGame() {
   const network = navigator.connection;
-  if (document.hidden || network?.saveData || /2g/.test(network?.effectiveType)) return;
+  if (document.hidden || network?.saveData || /[23]g/.test(network?.effectiveType)) return;
   const page = await fetch("/play/", { priority: "low" });
   if (!page.ok) return;
   const paths = (await page.text()).matchAll(/"Build\/([a-f0-9]{32,64}\.(?:loader\.js|framework\.js\.br|data\.br|wasm\.br))"/gi);
+  const seen = new Set();
   for (const [, file] of paths) {
+    if (document.hidden || network?.saveData) return;
+    if (seen.has(file)) continue;
+    seen.add(file);
     const hint = document.createElement("link");
     hint.rel = "prefetch";
     hint.href = "/play/Build/" + file;

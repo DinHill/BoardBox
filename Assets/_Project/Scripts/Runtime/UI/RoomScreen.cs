@@ -231,7 +231,9 @@ namespace BaseGame.UI
             listRow.style.display = Ui.HasRoomList ? DisplayStyle.Flex : DisplayStyle.None;
             listToggle.SetWithoutNotify(Ui.Link.IsListed);
             listToggle.SetEnabled(isHost);
-            listWhy.text = UiText.WhoCanJoin(Ui.Link.IsListed);
+            listWhy.text = room.IsLocked ? UiText.HiddenByLock
+                : Ui.Link.IsListed && room.Players.Count >= room.MaxSeats ? UiText.HiddenByCapacity
+                : UiText.WhoCanJoin(Ui.Link.IsListed);
             // The room can change a setting by itself, for example when a fourth player makes a race too long.
             foreach ((DraftOption option, SegmentedChoice pills) in choices)
             {

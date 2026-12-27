@@ -1,6 +1,6 @@
 # P4 local checkpoint · 27 December 2026
 
-Base commit 4143a7b on polishing. Work is uncommitted. Last Card stays at 400 turns by owner decision. Google documents are deferred.
+Base commit 4143a7b on polishing. Completed on polishing in f14ef71. Last Card stays at 400 turns by owner decision. Google documents are deferred.
 
 Seeded simulations finished using Unity Mono with tools/balance/Program.cs and the project rules (1,000 games per case unless indicated). These are bot comparisons, not human win rates.
 

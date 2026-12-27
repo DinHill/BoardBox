@@ -68,6 +68,31 @@ async function started(room, count) {
 }
 
 describe("A game that everybody's device plays", { concurrency: true }, () => {
+  for (const game of [0, 4]) test("only seats receive the deal and moves for game " + game, async () => {
+    const code = "DEALS" + game;
+    const host = await Player.join(code, "Host");
+    const friend = await Player.join(code, "Friend");
+    const watcher = await Player.join(code, "Watching");
+    await readyUp(host, friend);
+    host.send({ t: "table-start", build: "b1", setup: { ...setupFor(host.id, friend.id, BOT), game } });
+    const { table } = await host.until("table");
+    await watcher.until("notice", m => m.code === "private-deal");
+    watcher.table = host.table = table.id;
+    watcher.play(0, "1 2 3");
+    host.play(0, "1 0 1", true);
+    await friend.until("table-play");
+    const late = await Player.join(code, "Late", { id: friend.id, secret: "wrong" });
+    await late.until("notice", m => m.code === "private-deal");
+    const back = await Player.join(code, "Back", { id: friend.id, secret: friend.secret });
+    const restored = (await back.until("table")).table;
+    assert.deepEqual(restored.moves, ["1 0 1"]);
+    assert.equal(restored.seed, table.seed);
+    for (const guest of [watcher, late]) {
+      assert.equal(guest.count("table"), 0);
+      assert.equal(guest.count("table-play"), 0);
+    }
+  });
+
   test("the host's picks reach everyone, also people who come later", async () => {
     const host = await Player.join("TABLE1", "Host");
     const friend = await Player.join("TABLE1", "Friend");

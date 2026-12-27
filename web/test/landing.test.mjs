@@ -13,12 +13,13 @@ test("landing actions work on phone and desktop before Unity loads", async t => 
   page.on("pageerror", error => errors.push(error.message));
   const file = "a".repeat(32) + ".wasm.br";
   await page.route("**/play/**", route => route.fulfill({
-    contentType: "text/html", body: 'codeUrl: "Build/' + file + '"'
+    contentType: "text/html", body: ('codeUrl: "Build/' + file + '" ').repeat(2)
   }));
   for (const width of [320, 360, 540, 768, 1280]) {
     await page.setViewportSize({ width, height: 820 });
     await page.goto(server.url);
     await page.waitForSelector('link[rel="prefetch"]', { state: "attached", timeout: 4000 });
+    assert.equal(await page.locator('link[rel="prefetch"]').count(), 1);
     assert.equal(await page.locator('link[rel="prefetch"]').getAttribute("href"), "/play/Build/" + file);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     if (process.env.LOBBY_PREVIEW) await page.screenshot({ path: "../Temp/board-box-" + width + ".png", fullPage: true });
@@ -36,7 +37,7 @@ test("landing actions work on phone and desktop before Unity loads", async t => 
     await page.locator("#join button").click();
     await page.waitForURL(server.url + "/play/?room=KTM482", { timeout: 4000 });
   }
-  for (const route of ["?create", "?quick", "?create=full-moon"]) {
+  for (const route of ["?browse", "?create", "?quick", "?create=full-moon"]) {
     await page.goto(server.url);
     await page.locator('a[href="/play/' + route + '"]').first().click();
     await page.waitForURL(server.url + "/play/" + route, { timeout: 4000 });

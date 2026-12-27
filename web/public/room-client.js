@@ -139,6 +139,7 @@
       if (message.t === "welcome") {
         this.tries = 0;
         this.hello.join = true;
+        this.hello.fromList = false;
         this.credentials = { id: message.id, secret: message.secret };
         remember(this.memory, this.credentials);
         this.onEvent({ t: "status", state: "open", reason: 0 });

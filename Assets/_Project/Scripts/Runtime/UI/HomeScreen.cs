@@ -18,6 +18,7 @@ namespace BaseGame.UI
         private readonly VisualElement profile;
         private readonly AvatarView avatar;
         private readonly Label playerName;
+        private bool moving;
         private readonly VisualElement lamp;
         private readonly VisualElement light;
         private readonly List<Button> tiles = new List<Button>();
@@ -37,6 +38,7 @@ namespace BaseGame.UI
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
             root.Q<Button>("home-help").clicked += ui.ShowGuide;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
+            root.Q<Button>("browse").clicked += Browse;
             root.Q<Button>("create").clicked += () => ui.CreateRoom();
             foreach (BoardGame game in DraftRoom.Games)
             {
@@ -48,32 +50,53 @@ namespace BaseGame.UI
             root.Q<Button>("join").clicked += AskCode;
         }
 
+        public void Browse()
+        {
+            if (Ui.HasRoomList) browser.Show();
+        }
+
         public override void OnShow()
         {
+            Root.Q<Button>("browse").style.display = Ui.HasRoomList ? DisplayStyle.Flex : DisplayStyle.None;
             ShowProfile();
-            foreach (GameCover cover in covers) cover.Play();
+            SetMotion(!UiMotion.Reduced && !Ui.Dialog.IsOpen);
             // The games come in one after the other.
             for (int i = 0; i < tiles.Count; i++)
             {
                 Button tile = tiles[i];
                 tile.EnableInClassList("game-tile--entering", !UiMotion.Reduced);
+                if (UiMotion.Reduced) continue;
                 tile.schedule.Execute(() => tile.RemoveFromClassList("game-tile--entering")).StartingIn(FirstTileMs + i * NextTileMs);
             }
         }
 
         public override void OnHide()
         {
-            foreach (GameCover cover in covers) cover.Stop();
+            SetMotion(false);
             browser?.Close();
+        }
+
+        private void SetMotion(bool enabled)
+        {
+            moving = enabled;
+            foreach (GameCover cover in covers)
+            {
+                if (enabled) cover.Play();
+                else cover.Stop();
+            }
+            if (!enabled) lamp.style.rotate = light.style.rotate = new Rotate(0f);
         }
 
         // The lamp swings a little, and its light with it.
         public override void Tick(float deltaTime)
         {
-            float swing = UiMotion.Reduced ? 0f : Mathf.Sin(Time.unscaledTime * SwingSpeed) * SwingDegrees;
+            browser?.Tick(deltaTime);
+            bool animate = !UiMotion.Reduced && !Ui.Dialog.IsOpen && Application.isFocused;
+            if (animate != moving) SetMotion(animate);
+            if (!moving) return;
+            float swing = Mathf.Sin(Time.unscaledTime * SwingSpeed) * SwingDegrees;
             lamp.style.rotate = new Rotate(swing);
             light.style.rotate = new Rotate(swing);
-            browser?.Tick(deltaTime);
         }
 
         private void PickGame(BoardGame game)

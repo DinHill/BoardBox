@@ -321,6 +321,9 @@ namespace BaseGame.Tests
             List<RoomListing> rooms = RoomList.Read(answer);
             CollectionAssert.AreEqual(new[] { "KTM482", "ABC234", "ABC235" }, rooms.Select(room => room.code));
             Assert.IsTrue(rooms[0].playing);
+            var (all, extra) = RoomBrowser.Split(rooms, null);
+            CollectionAssert.AreEqual(new[] { "KTM482", "ABC234" }, all.Select(room => room.code));
+            Assert.IsEmpty(extra);
             var (here, others) = RoomBrowser.Split(rooms, BoardGame.HomeStretch);
             CollectionAssert.AreEqual(new[] { "KTM482" }, here.Select(room => room.code));
             CollectionAssert.AreEqual(new[] { "ABC234" }, others.Select(room => room.code), "a game from a newer version is not shown");
@@ -330,6 +333,19 @@ namespace BaseGame.Tests
         [TestCase("")]
         [TestCase("<html>")]
         public void RoomList_NoRealAnswer_IsNoList(string answer) => Assert.IsNull(RoomList.Read(answer));
+
+        [Test]
+        public void Link_SelectionChecksTheListingOnlyUntilWelcome()
+        {
+            link.Open("KTM482", "Guest", "fox", true, isJoining: true, fromList: true);
+            StringAssert.Contains("\"fromList\":true", transport.Hello);
+            Enter();
+            StringAssert.Contains("\"fromList\":false", transport.Hello);
+            var ends = new List<RoomEnd>();
+            link.OnEnded += ends.Add;
+            Arrive("{'t':'status','state':'closed','reason':4010}");
+            CollectionAssert.AreEqual(new[] { RoomEnd.StaleListing }, ends);
+        }
 
         [Test]
         public void Link_NobodyOpenedTheRoom_SaysSo()

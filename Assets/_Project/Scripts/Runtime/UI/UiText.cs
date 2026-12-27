@@ -158,6 +158,15 @@ namespace BaseGame.UI
         public const string InviteTitle = "Play Board Box with me";
         public const string JoinRoom = "Join";
         public const string WatchRoom = "Watch";
+        public const string HiddenByLock = "Hidden while locked. Unlock to let friends join.";
+        public const string HiddenByCapacity = "Hidden while full. Remove a bot or free a seat.";
+        public const string BrowseRooms = "Browse rooms";
+        public const string RefreshRooms = "Refresh";
+        public const string NoListedRooms = "No rooms available. Ask your host to list the room and leave a seat open, or join with a code.";
+        public const string RoomAccess = "Who can join?";
+        public const string RoomPrivacy = "Listing shows your name, avatar and room to strangers. They can join and chat. Private rooms require a code or link.";
+        public const string ListRoom = "List room";
+        public const string PrivateRoom = "Create private room";
         public const string OpenRooms = "Join an open room, or make your own.";
         public const string CreateNewRoom = "Create new room";
         public const string LookingForRooms = "Looking for open rooms...";
@@ -372,7 +381,7 @@ namespace BaseGame.UI
         public static string CardsAbove(int cards) => cards == 0 ? "It is the next card" : Cards(cards) + " on top of it";
 
         public static string RoomLine(BoardGame game, int taken, int seats, bool isPlaying) =>
-            GameName(game) + ", " + taken + " of " + seats + (isPlaying ? ", playing now" : ", waiting");
+            string.Format(isPlaying ? "{0}, {1} of {2}, playing now" : "{0}, {1} of {2}, waiting", GameName(game), taken, seats);
 
         public static string GameLine(BoardGame game) => game switch
         {
@@ -404,6 +413,7 @@ namespace BaseGame.UI
         public static string Notice(ChatNotice notice) => notice switch
         {
             ChatNotice.SeatTaken => "That seat is no longer available. Pick another empty seat.",
+            ChatNotice.PrivateDeal => "This game has private cards. Wait in the room for the next round.",
             ChatNotice.Spectators => "Only ten people can watch. Free a seat or wait for players to get ready.",
             ChatNotice.TooFast => "Slow down a little",
             ChatNotice.Night => "The village sleeps. You can talk in the morning",
@@ -433,6 +443,8 @@ namespace BaseGame.UI
             RoomEnd.Full => "This room is full.",
             RoomEnd.CodeTaken => "Couldn't reserve a new room code. Please create a room again.",
             RoomEnd.Locked => "The host locked this room.",
+            RoomEnd.BadMessage => "The server could not read a game message. Reload the page and try again.",
+            RoomEnd.StaleListing => "That room is no longer available. The list has been refreshed.",
             RoomEnd.NoRoom => "No room with that code. Check the letters or ask for a new link. Empty rooms close after 10 minutes.",
             RoomEnd.SignIn => "Your sign-in did not work. Refresh the page and try again.",
             _ => "Something went wrong with the connection. Join again with the room code."

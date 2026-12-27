@@ -44,6 +44,47 @@ async function listed(seats) {
   return { code, host };
 }
 
+test("a fresh client discovers the published code and joins the host from the list", async () => {
+  const host = await join("ktm482", "Host", { join: false });
+  host.send(setup(2));
+  host.send({ t: "list", on: true });
+  const listing = await until(async () => (await rooms()).find(room => room.code === "KTM482"));
+  const guest = await join(listing.code, "Friend", { join: true, fromList: true });
+  assert.equal(guest.welcome.listed, true);
+  await until(() => host.inbox.some(m => m.t === "person" && m.person.id === guest.welcome.id));
+  await until(async () => !(await find(listing.code)));
+  guest.leave();
+  host.leave();
+});
+
+test("old rows cannot admit a guest after unlisting, filling or locking", async () => {
+  const { code, host } = await listed(2);
+  async function denied(grownUp = true) {
+    const ws = new WebSocket(server.url.replace("http", "ws") + "/api/room/" + code);
+    ws.onopen = () => ws.send(JSON.stringify({ t: "hello", name: "Late", avatar: "fox", grownUp, join: true, fromList: true }));
+    const event = await new Promise((resolve, reject) => {
+      ws.onclose = resolve;
+      ws.onmessage = () => { ws.close(); reject(Error("unexpected admission")); };
+    });
+    assert.equal(event.code, 4010);
+  }
+  await denied(false);
+  host.send({ t: "lock", on: true });
+  await until(async () => !(await find(code)));
+  await denied();
+  host.send({ t: "lock", on: false });
+  await until(() => find(code));
+  host.send({ t: "list", on: false });
+  await until(async () => !(await find(code)));
+  await denied();
+  const guest = await join(code, "Invited", { join: true });
+  host.send({ t: "list", on: true });
+  await until(() => guest.inbox.some(m => m.t === "listed" && m.on));
+  await denied();
+  guest.leave();
+  host.leave();
+});
+
 test("a room is private until its host lists it", async () => {
   const code = newRoom();
   const host = await join(code, "Host");
@@ -89,11 +130,11 @@ test("locked and full rooms are not shown, and come back when there is a place",
 test("the list shows the game, whether it runs, and forgets a room when everybody has left", async () => {
   const { code, host } = await listed(4);
   const guest = await join(code, "Guest", { join: true });
-  host.send(setup(8, 0));
-  await until(async () => { const room = await find(code); return room.game === 0 && room.seats === 8; });
+  host.send(setup(8, 3));
+  await until(async () => { const room = await find(code); return room.game === 3 && room.seats === 8; });
   guest.send({ t: "ready", on: true });
   await until(() => host.inbox.some((message) => message.t === "person" && message.person.ready));
-  host.send({ t: "table-start", build: "b", setup: { game: 0, options: [], seats: [host.welcome.id, guest.welcome.id, "", "", "", "", "", ""] } });
+  host.send({ t: "table-start", build: "b", setup: { game: 3, options: [], seats: [host.welcome.id, guest.welcome.id, "", "", "", "", "", ""] } });
   await until(async () => (await find(code)).playing);
   host.send({ t: "table-stop" });
   await until(async () => !(await find(code)).playing);
@@ -105,6 +146,16 @@ test("the list shows the game, whether it runs, and forgets a room when everybod
   next.send(setup());
   await pause(200);
   assert.equal(await find(code), undefined, "whoever comes next starts with a private room");
+});
+
+test("a listed room with private hands is discoverable again after play", async () => {
+  const { code, host } = await listed(4);
+  host.send({ t: "table-start", build: "b", setup: { game: 0, options: [], seats: [host.welcome.id, "bot:frog:0", "", ""] } });
+  await until(() => host.inbox.some(m => m.t === "table"));
+  await until(async () => !(await find(code)));
+  host.send({ t: "table-stop" });
+  await until(() => find(code));
+  host.leave();
 });
 
 test("a quiet room stays in the list when it is asked", async () => {

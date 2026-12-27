@@ -1,4 +1,4 @@
-:root{font:16px/1.45 system-ui,sans-serif;color:#fff4e2;background:#271835;--gold:#ffbb42;--ink:#352239;--paper:#fff4e2}
+:root{font:100%/1.45 system-ui,sans-serif;color:#fff4e2;background:#271835;--gold:#ffbb42;--ink:#352239;--paper:#fff4e2}
 *{box-sizing:border-box}
 body{margin:auto;max-width:1180px;padding:0 32px}
 header,footer,.brand,.hero,.actions,.heading,#join{display:flex;align-items:center}
@@ -12,7 +12,7 @@ button,.btn{font-weight:800;cursor:pointer}
 button,.btn,#code{padding:11px 18px}
 #join{gap:10px;position:relative}
 label{font-weight:650;font-size:.95rem;margin-right:4px}
-#code{width:141px;background:#170f23;color:white;box-shadow:inset 0 0 0 2px #745781;font-weight:750;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+#code{width:9em;max-width:100%;background:#170f23;color:white;box-shadow:inset 0 0 0 2px #745781;font-weight:750;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 #code::placeholder{color:#b49dbf}
 #error{position:absolute;top:100%;right:0;font-weight:600;color:#ffd17b;font-size:.86rem;padding-top:5px}
 #error:not(:empty){background:#271835}
@@ -54,7 +54,11 @@ footer{gap:18px;color:#dfcde7;font-size:.9rem;margin:40px 0 20px;padding:22px 0;
 footer span{margin-right:auto}
 a:hover,button:hover{filter:brightness(1.12)}
 .btn:active,#join button:active{transform:translateY(3px);box-shadow:none}
-:focus-visible{outline:3px solid #159aba;outline-offset:3px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #281133}
+article :focus-visible,dialog :focus-visible{outline-color:#42145b;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.btn:active,#join button:active{transform:none}}
+header,.heading,#join{flex-wrap:wrap}
+h1,h2,h3,.info,.btn,dialog{overflow-wrap:anywhere;min-width:0}
 @media(max-width:1040px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}.art{right:0;width:44%}.hero{padding:32px 4%}}
 @media(max-width:760px){
 body{padding:0 18px}
@@ -71,7 +75,7 @@ footer{font-size:.82rem}
 }
 @media(max-width:540px){
 #join{width:100%}
-#code{flex:1;min-width:0}
+#code{flex:1 1 8em;min-width:0}
 h1{font-size:clamp(2rem,9vw,2.8rem)}
 .art{width:40%;right:0;top:7%}
 .hero small{font-size:.75rem}

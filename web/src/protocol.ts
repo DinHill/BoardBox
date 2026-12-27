@@ -56,6 +56,7 @@ export const CLOSE = {
   /** Nobody opened a room with this code, or it closed. */
   noRoom: 4008,
   codeTaken: 4009,
+  staleListing: 4010,
 } as const;
 
 /** What everyone in a room may know about a person. */
@@ -107,7 +108,7 @@ export interface TableView {
 
 export type ClientMessage =
   // `join`: the player typed a code or followed a link, so the room must be there already.
-  | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string; join?: boolean }
+  | { t: "hello"; name: string; avatar: string; grownUp?: boolean; token?: string; id?: string; secret?: string; join?: boolean; fromList?: boolean }
   | { t: "age"; grownUp: boolean }
   // `group`: who the sender thinks can read it. A line for the wolves that arrives after the night is not sent.
   | { t: "chat"; text: string; group?: ChatGroup }
@@ -163,7 +164,7 @@ export type ServerMessage =
   | { t: "speaking"; id: string; on: boolean }
   /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps),
    *  "late" (meant for fewer people than would read it now). Or: "asked" (the host was asked), "host-here" (the host answered). */
-  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" | "asked" | "host-here" | "seat-taken" | "spectators" }
+  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" | "asked" | "host-here" | "seat-taken" | "spectators" | "private-deal" }
   /** Full Moon as you may see it. `left`: milliseconds until this part ends. */
   | { t: "moon"; moon: MoonView & { left: number; game: string } }
   /** No game is running here. Someone who still shows one missed its end. */

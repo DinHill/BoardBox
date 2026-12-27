@@ -122,6 +122,8 @@ namespace BaseGame.UI
 #endif
         private bool isRoomWaiting;
         private bool quickAfterProfile;
+        private bool browseAfterProfile;
+        private bool listOnCreate;
         private UiScreen current;
         private Vector2 lastView;
         private Rect lastSafe;
@@ -381,6 +383,13 @@ namespace BaseGame.UI
             EnterOrAsk();
         }
 
+        internal void JoinListedRoom(string code)
+        {
+            if (!HasRoomList || IsNewHere) return;
+            OpenRoom(code, Profile.Name, Profile.Avatar, isJoining: true, fromList: true);
+            Show(ScreenId.Room);
+        }
+
         /// <summary>Remembers the name and avatar, then goes on to the room, or back to the first screen.</summary>
         public void UseProfile(string playerName, string avatar)
         {
@@ -389,6 +398,12 @@ namespace BaseGame.UI
             {
                 quickAfterProfile = false;
                 PlayNow();
+            }
+            else if (browseAfterProfile)
+            {
+                browseAfterProfile = false;
+                Show(ScreenId.Home);
+                ((HomeScreen)current).Browse();
             }
             else if (isRoomWaiting) EnterRoom();
             else Show(ScreenId.Home);
@@ -411,7 +426,21 @@ namespace BaseGame.UI
 
         private void EnterRoom()
         {
+            if (codeToJoin == null && HasRoomList)
+            {
+                isRoomWaiting = false;
+                Show(ScreenId.Home);
+                Dialog.Show(UiText.RoomAccess, UiText.RoomPrivacy, UiText.ListRoom, () => OpenChosenRoom(true),
+                    "Cancel", content: ActionButton(UiText.PrivateRoom, "btn--secondary", () => OpenChosenRoom(false)));
+                return;
+            }
+            OpenChosenRoom(false);
+        }
+
+        private void OpenChosenRoom(bool listed)
+        {
             OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar, codeToJoin != null);
+            listOnCreate = listed;
             if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
         }
@@ -863,6 +892,11 @@ namespace BaseGame.UI
             string invitedTo = Page.RoomInAddress;
             Show(IsNewHere ? ScreenId.Name : ScreenId.Home);
             if (invitedTo != null) JoinRoom(invitedTo);
+            else if (launch == "?browse")
+            {
+                if (IsNewHere) browseAfterProfile = true;
+                else ((HomeScreen)current).Browse();
+            }
             else if (launch == "?quick")
             {
                 if (IsNewHere) quickAfterProfile = true;
@@ -933,8 +967,10 @@ namespace BaseGame.UI
 
         // ---- Details ----
 
-        private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false)
+        private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false, bool fromList = false)
         {
+            listOnCreate = false;
+            shownRevision = -1;
             codeRetries = isJoining ? 0 : 3;
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
@@ -945,7 +981,7 @@ namespace BaseGame.UI
             hadFriends = hasSeenRoom = isAsked = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
-            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining);
+            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining, fromList);
         }
 
         private void SyncPeople()
@@ -1035,6 +1071,11 @@ namespace BaseGame.UI
             if (text == shownSetup) return;
             shownSetup = text;
             link.SendSetup(setup);
+            if (listOnCreate)
+            {
+                link.SetListed(true);
+                listOnCreate = false;
+            }
         }
 
         // ---- A game with friends ----
@@ -1102,7 +1143,12 @@ namespace BaseGame.UI
             }
             string code = Room.Code;
             Show(ScreenId.Home);
-            if (reason == RoomEnd.NoRoom) ((HomeScreen)current).AskCode(code);
+            if (reason == RoomEnd.StaleListing)
+            {
+                ((HomeScreen)current).Browse();
+                Toast(UiText.Ended(reason));
+            }
+            else if (reason == RoomEnd.NoRoom) ((HomeScreen)current).AskCode(code);
             else if (reason == RoomEnd.OpenedElsewhere || reason == RoomEnd.Error)
                 Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), reason == RoomEnd.OpenedElsewhere ? "Play here" : "Retry", () => JoinRoom(code), "Close");
             else Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");

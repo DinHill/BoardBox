@@ -74,7 +74,7 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
       stops at 250 turns instead of 400
 - [ ] Playtest: Classic Billion Street with 4 players knocks somebody out in almost every game, who then waits about 11 rounds
 - [ ] Owner plays the three games in Unity
-- [ ] Balance sheet importer (the numbers are typed into the assets by hand until then)
+- [x] General balance CSV preview and atomic import. See [P5 notes](qa/p5-2026-12-27.md). Game-specific tabs remain manual.
 
 ## 2c. Three new games (owner, 2026-12-23: build all three now)
 Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runtime/Gameplay/`, numbers in `ScriptableObjects/`.
@@ -129,7 +129,9 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Room comfort (owner, 2026-12-24): a bot for idle players, Ready, Make host, Host away? and a QR code in Invite. Numbers: `LIMITS` in
       `web/src/protocol.ts` and `MatchTiming.asset`. Tests: `web/test/comfort.test.mjs`, `RoomComfortTests`. Screenshots:
       `production/qa/evidence/comfort-*.png` (2026-12-25)
-- [ ] Decide: remove the Netcode, Multiplayer Services and Authentication packages, which nothing uses now (smaller download)
+- [x] Removed the unused Netcode, Multiplayer Services, Authentication, Multiplayer Tools and Play Mode dependencies.
+- [x] Room discovery has a creation choice, Browse rooms, manual refresh and server checks when selecting a row.
+- [x] Last Card and Short Fuse exclude spectators from replay. Seated friends still share a deterministic deal.
 - [~] Added seat and spectator errors alongside connection recovery. Reconcile the full error table during the GDD update.
 
 ## 6. Chat and safety
