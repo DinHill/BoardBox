@@ -121,6 +121,7 @@ namespace BaseGame.UI
         private float reloadAt = float.PositiveInfinity;
 #endif
         private bool isRoomWaiting;
+        private bool quickAfterProfile;
         private UiScreen current;
         private Vector2 lastView;
         private Rect lastSafe;
@@ -384,7 +385,12 @@ namespace BaseGame.UI
         public void UseProfile(string playerName, string avatar)
         {
             Profile.Save(playerName, avatar);
-            if (isRoomWaiting) EnterRoom();
+            if (quickAfterProfile)
+            {
+                quickAfterProfile = false;
+                PlayNow();
+            }
+            else if (isRoomWaiting) EnterRoom();
             else Show(ScreenId.Home);
         }
 
@@ -851,9 +857,33 @@ namespace BaseGame.UI
             RefreshAge();
             RefreshProfile();
             // Who is playing comes first, then the games or the room of the friend's link.
+            // Show() rewrites the address. Capture one-shot links before opening the profile.
+            string launch = Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var address)
+                ? address.Query : string.Empty;
             string invitedTo = Page.RoomInAddress;
             Show(IsNewHere ? ScreenId.Name : ScreenId.Home);
             if (invitedTo != null) JoinRoom(invitedTo);
+            else if (launch == "?quick")
+            {
+                if (IsNewHere) quickAfterProfile = true;
+                else PlayNow();
+            }
+            else if (launch == "?create") CreateRoom();
+            else if (GameFromLink(launch) is BoardGame game) CreateRoom(game);
+        }
+
+        public static BoardGame? GameFromLink(string query)
+        {
+            return query switch
+            {
+                "?create=last-card" => BoardGame.LastCard,
+                "?create=home-stretch" => BoardGame.HomeStretch,
+                "?create=billion-street" => BoardGame.BillionStreet,
+                "?create=five-in-a-row" => BoardGame.FiveInARow,
+                "?create=short-fuse" => BoardGame.ShortFuse,
+                "?create=full-moon" => BoardGame.FullMoon,
+                _ => null
+            };
         }
 
         private static bool IsButton(VisualElement tapped) =>

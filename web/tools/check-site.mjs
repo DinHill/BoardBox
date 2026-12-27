@@ -52,8 +52,10 @@ function join(room, name) {
   });
 }
 
-await check("the front page opens the game", async () => {
-  need((await open("/")).headers.get("location") === "/play/", "it goes somewhere else");
+await check("the front page offers play, create and join", async () => {
+  const page = await open("/");
+  const html = await page.text();
+  need(page.status === 200 && html.includes("/play/?quick") && html.includes("/play/?create") && html.includes('id="join"'), "missing landing actions");
 });
 await check("a room link opens its room", async () => {
   need((await open("/r/KTM-482")).headers.get("location") === "/play/?room=KTM482", "it goes somewhere else");

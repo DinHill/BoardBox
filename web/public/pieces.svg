@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="piece0" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-14 60 72)"><rect x="19" y="28" width="70" height="99" rx="10" fill="#4fc6bd"/><rect x="29" y="19" width="70" height="98" rx="10" fill="#fff3d2"/><rect x="36" y="26" width="56" height="84" rx="5" fill="#e84859" stroke-width="2"/><ellipse cx="64" cy="68" rx="20" ry="32" fill="#fff6d9" stroke="none" transform="rotate(26 64 68)"/><path d="M50 53H77L62 85H52L65 61H50Z" fill="#ffbc45" stroke-width="3"/></g></g>
+  </symbol>
+  <symbol id="piece1" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#157d79" d="M32 102Q20 66 58 27L75 23Q102 44 96 106Z"/><path fill="#fff0cf" d="M34 108Q42 90 58 78L56 66 31 82Q15 83 17 66L38 40 37 19 55 31Q83 23 86 65L91 108Z"/><path d="M58 78L46 84M22 64L31 72M52 43L47 47" fill="none"/><rect x="23" y="102" width="77" height="16" rx="5" fill="#ffbd47"/><circle cx="46" cy="50" r="3" fill="#372240"/></g>
+  </symbol>
+  <symbol id="piece2" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#f17869" d="M18 57L50 40 79 57V115H18Z"/><path fill="#64bcd8" d="M51 31L86 20 103 35V115H51Z"/><path fill="#3381a5" d="M86 20L103 35V115H86Z"/><path d="M63 44H73M63 59H73M63 74H73M30 68H39M30 82H39" stroke="#fff4d5"/><path d="M11 115H109"/><circle cx="75" cy="99" r="24" fill="#ffae37"/><circle cx="75" cy="99" r="16" stroke-width="2" fill="#ffdc62"/><path d="M75 89V109M81 93Q69 89 69 96T81 102Q81 108 69 105" stroke-width="3" fill="none"/></g>
+  </symbol>
+  <symbol id="piece3" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(8 60 72)"><rect x="14" y="26" width="92" height="92" rx="9" fill="#fff1d1"/><path stroke="#a37872" stroke-width="2" d="M45 27V117M75 27V117M15 57H105M15 87H105"/><g fill="#ff726e"><circle cx="30" cy="42" r="10"/><circle cx="60" cy="72" r="10"/><circle cx="90" cy="102" r="10"/></g><path stroke-width="7" d="M82 34L98 50M98 34L82 50M22 94L38 110M22 110L38 94"/></g></g>
+  </symbol>
+  <symbol id="piece4" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M68 62C56 23 83 53 82 26" fill="none"/><g transform="rotate(17 58 83)"><rect x="32" y="49" width="53" height="73" rx="9" fill="#ef4b54"/><path d="M33 62H84M33 109H84" stroke="#ffd958" stroke-width="8"/><path d="M59 67L45 88H57L53 103 73 81H62L68 67Z" fill="#fff2b3" stroke-width="2"/></g><path d="M82 12V35M70 24H95M74 16L90 32M90 16L74 32" stroke="#fff9c9" stroke-width="5"/></g>
+  </symbol>
+  <symbol id="piece5" viewBox="0 0 120 144">
+    <circle cx="60" cy="72" r="55" fill="#fff" opacity=".2"/>
+    <ellipse cx="60" cy="117" rx="45" ry="10" fill="#3c2445" opacity=".2"/>
+    <g stroke="#372240" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="57" cy="62" r="43" fill="#fff2b3"/><path fill="#49325f" d="M12 115L23 69 28 94 37 74 41 112Z"/><path fill="#735b9d" d="M37 120Q57 94 52 72L49 39 68 54 91 36 84 70 99 86 77 98 84 120Z"/><path d="M59 82L77 98 84 120H58" stroke="none" fill="#f6d9c0"/><path d="M68 71L76 73M91 84L96 86" fill="none"/></g>
+  </symbol>
+</svg>

@@ -9,6 +9,14 @@ browser ── WebSocket ──> RoomServer (one per room) ── HTTPS, with th
    └────────────────────── voice, encrypted WebRTC ─────────────────────────────────┘
 ```
 
+## Game entry points
+
+The landing page at `/` serves six guides without running Unity. After first paint it hints to the browser
+to prefetch the hashed game files unless data saver or a slow connection is detected.
+The game lives at `/play/`. Direct links use `/r/KTM482`, `/play/?create`, `/play/?create=full-moon`
+or `/play/?quick` for a Last Card practice game. The guest profile comes first on new devices.
+Keep game links in `public/index.html` in sync with `UIService.GameFromLink`.
+
 ## Try it on this PC
 
 No account needed. A small stand-in replaces Cloudflare Realtime, so sound stays on this PC.

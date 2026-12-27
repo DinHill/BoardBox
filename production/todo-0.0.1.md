@@ -3,12 +3,11 @@
 Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.15, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
-Goal: a room on the real website that people on phones and computers can join, chat and talk in, built on the
-final architecture. Voice on phones and host migration are proven or replaced here.
+**Current scope (2026-12-27)**
 
-**Order changed (owner, 2026-12-22):** the game is built in Unity next, phone tests wait for the first deploy. The UI draft, chat
-and voice are built (sections 2, 4 and 6), and all three games play against bots (section 2b). The UI style is Game night. Section 2c
-(three new games) is built too. Next are sections 3, 5 and 7 here.
+Board Box is a free, noncommercial portfolio demo. Focus on bugs, game feel, technical issues and the landing page in section 5.
+Manual testing is complete. Public release preparation is out of scope.
+The separate portfolio website will cover the project showcase and how Board Box was built.
 
 ## 1. Setup
 - [x] Research: networking, hosting, voice, rooms on the web, the three games (2026-12-22)
@@ -19,8 +18,6 @@ and voice are built (sections 2, 4 and 6), and all three games play against bots
 - [x] Chat and voice: our own room server and voice client on Cloudflare, self-hosted LiveKit as the fallback (owner,
       2026-12-22; replaces the LiveKit Cloud and Agora choice). Vivox package and its settings file removed; Unity re-resolves packages on the next Editor focus
 - [x] Design doc v1.0, v1.1, then v1.2 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
-- [ ] Owner: link the project to a Unity Cloud project (Edit > Project Settings > Services); development and
-      production environments; Authentication and Multiplayer Services with Relay on
 - [x] `BaseGame.Rules` assembly (no engine references) and its test reference (2026-12-22)
 - [ ] Localization package
 - [~] `WebBuild` uses Brotli, hashed names, native decompression, data caching and IL2CPP size (2026-12-26).
@@ -34,7 +31,6 @@ and voice are built (sections 2, 4 and 6), and all three games play against bots
 - [x] The interface fits any window (`ScreenFit`): phones both ways up, tablets, laptops, desktops, ultrawide; Interface size
 - [x] Safe area: no button, card or text leaves it or covers another (`UiLayoutTests`; every screen also checked at 18
       window sizes, 2026-12-22)
-- [ ] Safe area on a real phone with a notch (first deploy)
 - [x] Components: buttons, inputs, code input, toggles, sliders, seat plate, toasts, dialogs, side panel, timer ring
 - [x] Table background. The Turn your phone screen is gone: the game now also works upright
 - [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
@@ -99,35 +95,34 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Five in a Row and Short Fuse played online (2026-12-23, see section 5)
 - [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
 - [x] Sounds for all three (2026-12-25)
-- [ ] Names, and for Short Fuse patents, checked by a lawyer before the launch
 
 ## 3. Core services
 - [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
 - [~] Settings screen: voice volume, Reduce motion, Interface size, vibration and Forget me work and are saved (2026-12-23).
       The version number shows. Sound and music sliders work (2026-12-25)
-- [ ] Stats panel: frame rate, ping, data per second, memory, voice quality
+- [x] P2 settings diagnostics show FPS and Unity memory, plus browser room ping, traffic and voice packet loss when available.
 
-## 4. Voice (built; phone tests at the first deploy)
-- [ ] Owner: free Cloudflare account; check whether Realtime asks for a card
-- [~] Local-only test page (`web/tools/voice-test.html`) and room server (`web/`), one Durable Object per room. Works on this PC
-      with a local stand-in for Cloudflare Realtime; not yet run against the real service (needs the account)
-- [ ] Try it on iPhone Safari (iOS 26 and 27), Android Chrome, desktop Chrome, Firefox and Safari, over HTTPS: join,
-      mute, speaker vs earpiece, echo, phone locked and back, an incoming call, 8 people
-- [ ] Decision recorded in `production/qa/`: keep our own voice or switch to self-hosted LiveKit
+## 4. Voice
+- [x] The owner confirmed gameplay, voice and chat with a friend. Manual testing is complete for this demo.
+- [x] Cloudflare Realtime voice with a Durable Object per room and a local test page in `web/tools/voice-test.html`.
 - [x] Unity side: `RoomBridge.jslib`, `IVoiceService`, `IRoomLink` (.NET WebSocket in the Editor), `NullVoice`
-- [~] Room server checks the Unity sign-in (tested with our own keys; the game does not send a token yet, needs the Unity
-      Cloud link), refuses voice and free text under 13, stops new voice joins at 90% of the free 1,000 GB a month
-      (no test for the limit yet); room server tests (`npm test` in `web/`)
+- [x] Guests play without Unity sign-in. The room server uses the age group flag to restrict typed chat and voice.
+      New voice joins stop at 90% of the monthly traffic budget.
 
 ## 5. Rooms
-- [ ] Landing page: Create room, Join with code; name screen with a random nickname and the 24 avatars
+- [x] P3 game landing page at `/` on polishing. Create room, Join with code, Play now, six game cards and
+      guides work before Unity loads. The page links to Privacy and Terms and keeps direct invites intact.
+      The website checks enforce a 100 KB limit. Prefetch follows first paint and respects data saver.
 - [x] All five other games with friends, through our own room server instead of Netcode and Relay (owner, 2026-12-23: "make sure all
       games are playable with my friend too"). Tests: `web/test/table.test.mjs`, `OnlineTableTests` (several devices, slow messages, sleeping
       host, leaving and coming back)
 - [x] First step after loading, once per device: avatar, name and birth year together, then the games or the friend's room (owner, 2026-12-23)
 - [x] Full Moon from 2 people, with bots up to 5 players or more
-- [x] The host's game, settings, bots and seats show for everyone; only the host changes them and starts
-- [ ] Owner plays every game with a friend over the internet, on the live site
+- [x] Hosts control game settings, bots and Start. Players can move to empty seats in the lobby.
+- [x] P2 room checks enforce six-character codes and ten spectators. The lobby shows the waiting order,
+      seats waiting players when space opens and notifies players when they start watching or playing.
+      Browsers can warn before leaving a room after the player interacts with the page.
+- [x] Owner confirmed manual testing complete (2026-12-27), including multiplayer, voice and chat with a friend.
 - [x] Room screen: seats, host start, kick, lock, turn speed, game picker, people who only watch
 - [x] Dropped players: a bot plays after 8 s, refresh back into the seat, newest tab wins, resume after background
 - [x] The host leaves or hides the page: the next player's device looks after bots and timers, and the room has a new host
@@ -135,7 +130,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       `web/src/protocol.ts` and `MatchTiming.asset`. Tests: `web/test/comfort.test.mjs`, `RoomComfortTests`. Screenshots:
       `production/qa/evidence/comfort-*.png` (2026-12-25)
 - [ ] Decide: remove the Netcode, Multiplayer Services and Authentication packages, which nothing uses now (smaller download)
-- [ ] Every message in the Rooms and social error table
+- [~] Added seat and spectator errors alongside connection recovery. Reconcile the full error table during the GDD update.
 
 ## 6. Chat and safety
 - [x] Text chat through the room server, quick chat phrases and emotes, English and Vietnamese profanity lists,
@@ -144,34 +139,23 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Voice controls: Join voice, mute self, per-player volume, mute a player for me, speaking ring, Tap to hear
 - [x] Chat and voice at the table (owner, 2026-12-23): chat closed until opened, speech bubbles, reactions button, voice button with
       words and a leave button, T and Esc. Tests: `TouchAndTalkTests`. Screenshots: `production/qa/evidence/talk-*.png`
-- [ ] Typing with a composing keyboard (Windows' built-in Telex, macOS) does not reach the game's text fields in a web
-      build. UniKey-style typing and paste do. Likely fix: a real HTML text box over the chat field. Check on real phones too
+- [x] Web text fields use native inputs with composition handling in `PageFields.jslib`.
 
-## 7. Website and deploy
-- [~] Cloudflare Worker project: `/` and `/r/CODE` open the game, CSP and Permissions-Policy (`web/public/_headers`) are in
-      (2026-12-23). The Worker serves hashed Brotli files with immutable caching (2026-12-26). A separate landing page remains open.
-- [~] GitHub Actions (owner, 2026-12-23: no uploads by hand): `.github/workflows/build-and-deploy.yml` runs the tests, the web build and the
-      deploy, on a push to `main` only, to the one Worker `boardbox` (owner, 2026-12-23). First full run passed (tests, web build, preview deploy and site check, 2026-12-23).
-      Not yet: `main` to the live site
-- [ ] Owner: delete the old Worker `boardbox-preview` once `boardbox` is online
-- [ ] Owner: disconnect Cloudflare's own GitHub build from the Worker `boardbox`, (secrets are in; list in `web/README.md`)
+## 7. Website
+- [x] Cloudflare Worker serves the lobby at `/` and the game at `/play/`. Direct invites at `/r/CODE` bypass the lobby.
+      CSP and Permissions-Policy are in `web/public/_headers`. Hashed Brotli files use immutable caching.
+- [x] GitHub Actions workflow in `.github/workflows/build-and-deploy.yml`. The preview build, deployment and site check passed on 2026-12-23.
 - [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;
       passes on the local server, and `wrangler deploy --dry-run` packs the site (2026-12-23)
 - [x] Guests may enter rooms on the deployed site, without an account (owner, 2026-12-23)
 - [x] First deploy to the free Cloudflare address (preview site), by the pipeline, which also runs the site check (2026-12-23)
-- [~] Privacy and Terms written. Review the wording and verify the production links after deployment.
-- [ ] After the first deploy: microphone over HTTPS and a room link, on a real phone
+- [x] Updated Privacy and Terms for the free portfolio demo on 2026-12-27, including voice, chat, room visibility, age limits and data retention.
 
-## 8. Close 0.0.1 (done when)
-- [ ] The owner approved the UI draft in Unity
-- [ ] The live address loads on iPhone Safari, Android Chrome and desktop browsers within the loading budget
-- [ ] Two phones and a PC join one room (link and code), chat and talk
-- [x] Refresh returns to the seat; a second tab takes the seat over
-- [x] Host leaves an online game and the room carries on
-- [ ] Under-13 answer hides the text box and voice button
-- [~] Cold load in Edge was 17.27 MB with the existing game repacked as Brotli (2026-12-26).
-      Confirm the fresh Unity build on the live site and measure iPhone memory.
-- [ ] RoomCodeTests, ChatFilterTests, BalanceImportTests pass in CI; screenshots in `production/qa/evidence/`;
-      CHANGELOG, README
-- [x] First merge of `version/0.0.1` into `main`, before the online rooms (owner, 2026-12-23)
-- [ ] Last merge of `version/0.0.1` into `main`, when this list is done
+## Archived release notes
+
+Public release preparation was removed from scope on 2026-12-27. The former launch checklist covered Unity Cloud setup,
+name and patent review, device sign-off, live performance measurements, CI evidence, release notes, the final merge to
+`main` and Cloudflare Worker cleanup. These are no longer milestones for the demo.
+
+The first merge to `main` was on 2026-12-23. Earlier checks confirmed seat recovery, tab takeover and host departure.
+The 2026-12-26 Edge cold load measured 17.27 MB with the existing Brotli build.

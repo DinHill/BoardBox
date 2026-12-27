@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#271835">
+  <title>Board Box · Game night with friends</title>
+  <meta name="description" content="Six free board and card games. Share a room code, talk with friends or play with bots in your browser.">
+  <link rel="icon" href="/box.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/lobby.css">
+  <script defer src="/lobby.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/box.svg" alt="" width="42" height="42">Board Box</a>
+  <form id="join" novalidate>
+    <label for="code">Have a code?</label>
+    <input id="code" placeholder="ABC-234" aria-label="Room code" aria-describedby="error" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required>
+    <button>Join room</button>
+    <span id="error" role="alert"></span>
+  </form>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Game night<span>.</span><br>Anywhere<span>.</span></h1>
+      <p>Bring your friends or play with bots.<br>Six games, built-in chat and optional voice.</p>
+      <div class="actions">
+        <a class="btn" href="/play/?create">＋ Create room</a>
+        <a class="btn light" href="/play/?quick" aria-describedby="quick">▶ Play now</a>
+      </div>
+      <small id="quick">Play now starts Last Card with three bots.</small>
+    </div>
+    <img class="art" src="/table.svg" alt="" width="480" height="300">
+  </section>
+  <div class="heading"><h2>Pick a game</h2><a href="/play/">Open game lobby <span aria-hidden="true">→</span></a></div>
+  <div class="games">
+    <article id="last-card">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece0"/></svg>
+      <div class="info">
+        <h3>Last Card</h3>
+        <small>2–8 players · 5–15 min</small>
+        <p>Match colours and numbers.</p>
+        <a href="/play/?create=last-card" aria-label="Create a Last Card room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Last Card">Guide</button>
+      </div>
+      <dialog aria-labelledby="title0">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title0">Last Card</h2>
+        <small>2–8 players · 5–15 min</small>
+        <ol><li>Play a matching colour, number or symbol. If nothing fits, draw a card.</li><li>Use a wild card to change the colour. Call Last Card when you have one left, before someone catches you.</li><li>Empty your hand first.</li></ol>
+        <a class="btn" href="/play/?create=last-card">Create room</a>
+      </dialog>
+    </article>
+    <article id="home-stretch">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece1"/></svg>
+      <div class="info">
+        <h3>Home Stretch</h3>
+        <small>2–4 players · 15–35 min</small>
+        <p>Race your horses home.</p>
+        <a href="/play/?create=home-stretch" aria-label="Create a Home Stretch room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Home Stretch">Guide</button>
+      </div>
+      <dialog aria-labelledby="title1">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title1">Home Stretch</h2>
+        <small>2–4 players · 15–35 min</small>
+        <ol><li>Roll the die and choose a highlighted horse. The room rules set which rolls let you leave the stable.</li><li>Land on an unprotected opponent to send them back. Tap a player’s name to see their last ten rolls.</li><li>Bring all your horses home first.</li></ol>
+        <a class="btn" href="/play/?create=home-stretch">Create room</a>
+      </dialog>
+    </article>
+    <article id="billion-street">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece2"/></svg>
+      <div class="info">
+        <h3>Billion Street</h3>
+        <small>2–4 players · 20–30 min</small>
+        <p>Buy cities and collect rent.</p>
+        <a href="/play/?create=billion-street" aria-label="Create a Billion Street room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Billion Street">Guide</button>
+      </div>
+      <dialog aria-labelledby="title2">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title2">Billion Street</h2>
+        <small>2–4 players · 20–30 min</small>
+        <ol><li>Roll to move. Buy unowned cities and resorts, then collect rent when others land there.</li><li>Build up your cities. With trading enabled in Classic, tap a name before rolling to make an offer. If auctions are on, bid for passed properties.</li><li>Outlast your rivals, claim a winning set or finish with the most wealth.</li></ol>
+        <a class="btn" href="/play/?create=billion-street">Create room</a>
+      </dialog>
+    </article>
+    <article id="five-in-a-row">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece3"/></svg>
+      <div class="info">
+        <h3>Five in a Row</h3>
+        <small>2–8 players · 5–15 min</small>
+        <p>Line up five marks to win.</p>
+        <a href="/play/?create=five-in-a-row" aria-label="Create a Five in a Row room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Five in a Row">Guide</button>
+      </div>
+      <dialog aria-labelledby="title3">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title3">Five in a Row</h2>
+        <small>2–8 players · 5–15 min</small>
+        <ol><li>Two players take turns placing marks on empty squares. Extra players wait their turn.</li><li>Build a line in any direction. Watch for places where your opponent could complete two lines.</li><li>Make a line of five or more in any direction. With Blocked Ends on, exactly five cannot have opposing marks at both ends.</li></ol>
+        <a class="btn" href="/play/?create=five-in-a-row">Create room</a>
+      </dialog>
+    </article>
+    <article id="short-fuse">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece4"/></svg>
+      <div class="info">
+        <h3>Short Fuse</h3>
+        <small>2–6 players · 5–10 min</small>
+        <p>Dodge the Firecracker.</p>
+        <a href="/play/?create=short-fuse" aria-label="Create a Short Fuse room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Short Fuse">Guide</button>
+      </div>
+      <dialog aria-labelledby="title4">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title4">Short Fuse</h2>
+        <small>2–6 players · 5–10 min</small>
+        <ol><li>Play action cards to change your odds before you draw.</li><li>A Water Bucket automatically puts out a Firecracker. Hide the Firecracker back in the deck. Without a bucket, you’re out.</li><li>Be the last player left.</li></ol>
+        <a class="btn" href="/play/?create=short-fuse">Create room</a>
+      </dialog>
+    </article>
+    <article id="full-moon">
+      <svg viewBox="0 0 120 144" aria-hidden="true"><use href="/pieces.svg#piece5"/></svg>
+      <div class="info">
+        <h3>Full Moon</h3>
+        <small>5–8 players · 5–10 min</small>
+        <p>Find the wolves among you.</p>
+        <a href="/play/?create=full-moon" aria-label="Create a Full Moon room">Create room</a>
+        <button type="button" aria-haspopup="dialog" aria-label="How to play Full Moon">Guide</button>
+      </div>
+      <dialog aria-labelledby="title5">
+        <form method="dialog"><button aria-label="Close guide">×</button></form>
+        <h2 id="title5">Full Moon</h2>
+        <small>5–8 players · 5–10 min</small>
+        <ol><li>Read your secret role. At night the wolves choose a target, the Seer investigates and the Guard protects. Bots can fill empty seats.</li><li>In daylight, discuss what happened and vote. A tie leaves everyone in play.</li><li>The village wins by removing every wolf. Wolves win when they equal or outnumber the other players.</li></ol>
+        <a class="btn" href="/play/?create=full-moon">Create room</a>
+      </dialog>
+    </article>
+  </div>
+</main>
+<footer><span>Board Box · Free to play</span><a href="/privacy">Privacy</a><a href="/terms">Terms of play</a></footer>
+</body>
+</html>

@@ -415,6 +415,15 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void LandingPage_OnlyOpensKnownGames()
+        {
+            string[] names = { "last-card", "home-stretch", "billion-street", "five-in-a-row", "short-fuse", "full-moon" };
+            for (int i = 0; i < names.Length; i++) Assert.AreEqual((BoardGame)i, UIService.GameFromLink("?create=" + names[i]));
+            Assert.IsNull(UIService.GameFromLink("?create=99"));
+            Assert.IsNull(UIService.GameFromLink("?room=ABC234"));
+        }
+
+        [Test]
         public void Room_SeatMovesRespectOccupantsAndQueueOrder()
         {
             var room = new DraftRoom();

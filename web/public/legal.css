@@ -14,3 +14,8 @@ a { color: #692c70; text-underline-offset: .2em }
 a:focus-visible { outline: 3px solid #ee9415; outline-offset: 4px }
 small { color: #735864 }
 footer { margin-top: 2rem; border-top: 1px solid #d5bcac; padding-top: 1.25rem }
+
+.topics { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 1rem }
+h2[id] { scroll-margin-top: 1rem }
+ul { padding-inline-start: 1.25rem }
+li + li { margin-top: .6rem }

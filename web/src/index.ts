@@ -18,7 +18,7 @@ export default {
       return new Response(env.LOCAL_VOICE_TEST, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
     // The game always runs under one address, so the browser keeps one set of saved names and settings.
-    if (url.pathname === "/") return goTo(GAME_PATH);
+    if (url.pathname === "/") return env.ASSETS.fetch(request);
     if (url.pathname.startsWith("/r/")) {
       const code = INVITE_PATH.exec(url.pathname)?.[1].replace("-", "").toUpperCase();
       return goTo(code ? `${GAME_PATH}?room=${code}` : GAME_PATH);
