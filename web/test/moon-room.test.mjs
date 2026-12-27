@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { startServer } from "../tools/server.mjs";
+import { SKIP } from "../src/moon.ts";
 
 let server;
 before(async () => (server = await startServer({ forceLocal: true, persist: false, vars: { MOON_SPEED: "20" } })));
@@ -159,21 +160,27 @@ describe("Full Moon in a room", { concurrency: true }, () => {
     const thief = await Player.join("MOON03", "Thief", { id, secret: "guess" });
     assert.notEqual(thief.id, id);
 
-    // The wolves hunt and everybody votes for the first living player, so somebody wins soon.
+    // Coordinate the five test clients so random deals and split votes cannot stall the rematch.
     const all = [players[0], back, ...players.slice(2)];
+    await Promise.all(all.map(player => player.until(message => message.t === "moon")));
+    const wolves = all.filter(player => player.role === "wolf").map(player => player.moon.you);
+    // Six seats have two wolves. If only one is human, the sole bot is the other.
+    if (wolves.length === 1) wolves.push(back.moon.players.findIndex(seat => seat.bot));
+    assert.equal(wolves.length, 2);
+    assert.ok(wolves.every(seat => seat >= 0));
     const over = () => all[0].inbox.some((message) => message.t === "moon" && message.moon.phase === "over");
     for (const end = Date.now() + 25_000; !over() && Date.now() < end; await pause(40)) {
       for (const player of all) {
         const { phase, you, players: seats } = player.moon;
         if (!seats[you].alive) continue;
         if (phase === "talk" && !seats[you].done) player.send({ t: "moon-ready" });
-        const target = seats.findIndex((seat, index) => seat.alive && index !== you && !seat.bot);
+        const target = wolves.find(index => seats[index].alive);
         const prey = seats.findIndex((seat) => seat.alive && !seat.role);
         if (phase === "night" && player.role === "wolf" && seats[you].pick < 0) player.send({ t: "moon-pick", target: prey });
-        if (phase === "vote" && !seats[you].done) player.send({ t: "moon-pick", target });
+        if (phase === "vote" && !seats[you].done) player.send({ t: "moon-pick", target: target === you ? SKIP : target });
       }
     }
-    assert.ok(over());
+    assert.ok(over(), "last phase " + all[0].moon.phase + " on day " + all[0].moon.day);
     assert.ok(all[0].moon.players.every((player) => player.role), "all roles are open at the end");
     // The room is free again: the host can start the next one.
     all[0].inbox.length = 0;
