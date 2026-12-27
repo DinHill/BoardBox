@@ -85,7 +85,8 @@ namespace BaseGame.UI
             timeline.Clear();
             effects.Stop();
             endTimer = 0f;
-            match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed);
+            match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed, soloPractice: Online == null);
+            match.AimedSquare = seat => seat == You && IsYourTurn && !Ui.IsBusy ? board.Aim : -1;
             match.OnMoved += ShowMove;
             Follow(match);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].Show(Players[seat], Players[seat].Seat);

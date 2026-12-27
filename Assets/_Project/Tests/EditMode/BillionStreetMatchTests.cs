@@ -214,7 +214,7 @@ namespace BaseGame.Tests
             room.SetChoice(room.Options[0], 1);
             room.SetSwitch(room.Options[3], false);
             config = BillionStreetMatch.ConfigFor(rules, room);
-            Assert.AreEqual(30, config.RoundCap);
+            Assert.AreEqual(24, config.RoundCap);
             Assert.AreEqual(1500f, config.TimeCap);
             Assert.IsTrue(config.WinBySide);
             Assert.IsFalse(config.WinByGroups);

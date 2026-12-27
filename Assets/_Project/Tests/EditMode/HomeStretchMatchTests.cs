@@ -121,6 +121,21 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Room_ManualHorseChoiceSurvivesAFullTable()
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "Rose", "fox");
+            room.SetGame(BoardGame.HomeStretch);
+            room.SetChoice(room.Options[0], 1);
+            room.AddBot();
+            room.AddBot();
+            Assert.AreEqual(1, room.Choice(RoomOptions.Horses));
+            room.SetChoice(room.Options[2], 0);
+            room.AddBot();
+            Assert.AreEqual(0, room.Choice(RoomOptions.Horses));
+        }
+
+        [Test]
         public void Room_VietnameseFirstAndThenAFourthPlayerTurnsQuickOnToo()
         {
             var rules = ScriptableObject.CreateInstance<HomeStretchRules>();
@@ -129,6 +144,9 @@ namespace BaseGame.Tests
             room.SetGame(BoardGame.HomeStretch);
             room.SetChoice(room.Options[0], 1);
             Assert.AreEqual(4, HomeStretchMatch.ConfigFor(rules, room).Horses);
+            room.AddBot();
+            room.AddBot();
+            Assert.AreEqual(2, HomeStretchMatch.ConfigFor(rules, room).Horses);
             while (room.AddBot()) { }
             Assert.AreEqual(2, HomeStretchMatch.ConfigFor(rules, room).Horses);
             Object.DestroyImmediate(rules);

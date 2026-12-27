@@ -34,7 +34,9 @@ namespace BaseGame.Rules.FullMoon
                 for (int i = game.Said.Count - 1; i >= 0 && game.Roles[seat] != MoonRole.Seer; i--)
                 {
                     MoonSaid said = game.Said[i];
-                    if (said.Seat != seat && said.Line is MoonLine.Seer or MoonLine.Wolf or MoonLine.Clear && legal.Contains(said.Seat)) return said.Seat;
+                    if (said.Seat == seat || !legal.Contains(said.Seat) || said.Line is not (MoonLine.Seer or MoonLine.Wolf or MoonLine.Clear)) continue;
+                    if (game.Players >= 6 && isWolf && said.Line == MoonLine.Clear && random(3) != 0) break;
+                    return said.Seat;
                 }
                 return legal[random(legal.Count)];
             }
@@ -56,7 +58,20 @@ namespace BaseGame.Rules.FullMoon
             }
             // Not my own pack, and nobody the seer has cleared.
             legal.RemoveAll(target => (isWolf && game.Roles[target] == MoonRole.Wolf) || (game.Roles[seat] == MoonRole.Seer && HasFound(game, target)));
-            return legal.Count == 0 || random(SkipsVote) == 0 ? MoonGame.Skip : legal[random(legal.Count)];
+            bool village = game.Players >= 6 && !isWolf;
+            if (village)
+            {
+                // Follow only the most recent living public claim, never the server's private role list.
+                for (int i = game.Said.Count - 1; i >= 0; i--)
+                {
+                    MoonSaid said = game.Said[i];
+                    if (said.Line != MoonLine.Clear || said.Seat == seat || !game.Alive[said.Seat] || !game.Alive[said.About]) continue;
+                    legal.Remove(said.About);
+                    legal.Remove(said.Seat);
+                    break;
+                }
+            }
+            return legal.Count == 0 || (!village && random(SkipsVote) == 0) ? MoonGame.Skip : legal[random(legal.Count)];
         }
 
         private static bool HasFound(MoonGame game, int target)
@@ -79,6 +94,9 @@ namespace BaseGame.Rules.FullMoon
                 {
                     if (game.Roles[target] == MoonRole.Wolf && game.Alive[target]) return new MoonSaid(seat, MoonLine.Wolf, target);
                 }
+                if (game.Players >= 6)
+                    foreach (int target in game.Found)
+                        if (game.Alive[target]) return new MoonSaid(seat, MoonLine.Clear, target);
             }
             if (random(SaysSomething) > 0) return null;
             var others = new List<int>();

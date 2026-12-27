@@ -1022,7 +1022,7 @@ namespace BaseGame.Tests
             var wins = new HashSet<StreetWin>();
             for (ulong seed = 0; seed < 60; seed++)
             {
-                var config = new BillionStreetConfig { RoundCap = isClassic ? 30 : 20, HasTrading = isClassic, HasAuctions = isRandom && isClassic };
+                var config = new BillionStreetConfig { RoundCap = isClassic ? 24 : 20, HasTrading = isClassic, HasAuctions = isRandom && isClassic };
                 game = new BillionStreetGame(config, players, seed);
                 var dice = new Random((int)seed);
                 int moves = 0;

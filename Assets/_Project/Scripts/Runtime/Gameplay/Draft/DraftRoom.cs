@@ -94,6 +94,8 @@ namespace BaseGame.Gameplay.Draft
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
         private int nextId;
+        private bool raceSizePicked;
+        private bool quickByDefault;
 
         private const string BotMark = "bot:";
 
@@ -177,6 +179,10 @@ namespace BaseGame.Gameplay.Draft
         {
             Code = code;
             Game = BoardGame.LastCard;
+            if (quickByDefault && !raceSizePicked)
+                options[BoardGame.HomeStretch].Find(option => option.Label == RoomOptions.Horses).Selected = 0;
+            raceSizePicked = false;
+            quickByDefault = false;
             IsLocked = false;
             players.Clear();
             You = Add(yourName, yourAvatar);
@@ -213,6 +219,7 @@ namespace BaseGame.Gameplay.Draft
         {
             if (player == null || player.IsYou || !players.Remove(player)) return;
             FillVacancies();
+            KeepRaceShort();
             OnNotice?.Invoke(player.Name + (player.IsBot ? " was removed" : " was kicked"));
             Changed();
         }
@@ -310,6 +317,7 @@ namespace BaseGame.Gameplay.Draft
         public void SetChoice(DraftOption option, int index)
         {
             if (option?.Choices == null || index < 0 || index >= option.Choices.Length || option.Selected == index) return;
+            if (option.Label == RoomOptions.Horses) raceSizePicked = true;
             option.Selected = index;
             Revision++;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
@@ -318,11 +326,15 @@ namespace BaseGame.Gameplay.Draft
                 SetSwitch(options[Game].Find(item => item.Label == RoomOptions.Trading), index == 1);
         }
 
-        // A full Vietnamese game with four players takes over 90 minutes, whichever of the two came first. The host can set it back.
+        // Only the host selects defaults. A manual choice survives ready, voice and roster updates.
         private void KeepRaceShort()
         {
-            if (Game != BoardGame.HomeStretch || Choice(RoomOptions.RuleSet) != 1 || players.Count < MaxSeats) return;
-            SetChoice(options[Game].Find(option => option.Label == RoomOptions.Horses), 1);
+            if (Game != BoardGame.HomeStretch || !You.IsHost || raceSizePicked) return;
+            bool quick = Choice(RoomOptions.RuleSet) == 1 && players.FindAll(p => p.Seat >= 0).Count >= 3;
+            if (quick == quickByDefault) return;
+            quickByDefault = quick;
+            options[Game].Find(option => option.Label == RoomOptions.Horses).Selected = quick ? 1 : 0;
+            Revision++;
         }
 
         public void SetSwitch(DraftOption option, bool on)
@@ -387,6 +399,7 @@ namespace BaseGame.Gameplay.Draft
                 player.IsMuted = person.muted;
             }
             GiveBotsTheirOwnAvatar();
+            KeepRaceShort();
             Changed();
         }
 

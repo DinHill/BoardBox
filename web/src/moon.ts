@@ -249,7 +249,11 @@ export function botPick(moon: Moon, seat: number, random: Random): number {
     if (partner !== undefined) return moon.picks[partner]!;
     // The seer is worth killing, and worth protecting.
     const seer = claims.find((said) => (said.line === "seer" || said.line === "wolf" || said.line === "clear") && legal.includes(said.seat));
-    return seer && moon.roles[seat] !== "seer" ? seer.seat : legal[random(legal.length)]!;
+    // A public clearance is a weaker clue than naming a wolf. Sometimes the pack hunts elsewhere.
+    if (seer && moon.roles[seat] !== "seer") {
+      if (moon.roles.length < 6 || moon.roles[seat] !== "wolf" || seer.line !== "clear" || random(3) === 0) return seer.seat;
+    }
+    return legal[random(legal.length)]!;
   }
   const found = moon.roles[seat] === "seer" ? moon.checked.find((target) => moon.roles[target] === "wolf" && legal.includes(target)) : undefined;
   if (found !== undefined) return found;
@@ -260,8 +264,14 @@ export function botPick(moon: Moon, seat: number, random: Random): number {
     if (legal.includes(target)) return target;
   }
   // Not my own pack, and nobody the seer has cleared.
-  const doubtful = legal.filter((target) => !isPack(target) && !(moon.roles[seat] === "seer" && moon.checked.includes(target)));
-  return doubtful.length === 0 || random(4) === 0 ? SKIP : doubtful[random(doubtful.length)]!;
+  const twoWolves = moon.roles.length >= 6;
+  const village = twoWolves && moon.roles[seat] !== "wolf";
+  const clear = village && claims.find(c => c.line === "clear" && moon.alive[c.seat] && moon.alive[c.about]);
+  const doubtful = legal.filter(target => !isPack(target)
+    && !(clear && (clear.seat === target || clear.about === target))
+    && !(moon.roles[seat] === "seer" && moon.checked.includes(target)));
+  // In a two-wolf game a missed vote can hand the pack a majority.
+  return doubtful.length === 0 || (!village && random(4) === 0) ? SKIP : doubtful[random(doubtful.length)]!;
 }
 
 /** What a bot says today, or null. */
@@ -271,6 +281,8 @@ export function botSay(moon: Moon, seat: number, random: Random): Said | null {
   if (moon.roles[seat] === "seer") {
     const wolf = moon.checked.find((target) => moon.roles[target] === "wolf" && moon.alive[target]);
     if (wolf !== undefined) return { seat, line: "wolf", about: wolf };
+    const clear = moon.checked.find(target => moon.alive[target]);
+    if (moon.roles.length >= 6 && clear !== undefined) return { seat, line: "clear", about: clear };
   }
   if (random(3) > 0) return null;
   const safe = others.filter((target) => moon.roles[seat] !== "wolf" || moon.roles[target] !== "wolf");

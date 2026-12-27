@@ -35,7 +35,7 @@ namespace BaseGame.Data
 
         [Header("Presets")]
         [SerializeField, Min(1)] private int quickRounds = 20;
-        [SerializeField, Min(1)] private int classicRounds = 30;
+        [SerializeField, Min(1)] private int classicRounds = 24;
         [SerializeField, Min(1f)] private float classicMinutes = 25f;
         [SerializeField] private bool hasBuyout = true;
 

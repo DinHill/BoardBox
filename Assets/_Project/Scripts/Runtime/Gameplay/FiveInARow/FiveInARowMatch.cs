@@ -28,10 +28,10 @@ namespace BaseGame.Gameplay
         private long thinkingAbout = -1;
         private float paused;
 
-        public FiveInARowMatch(FiveInARowConfig config, IReadOnlyList<bool> isBot, MatchTiming timing, TurnSpeed speed, ulong seed)
+        public FiveInARowMatch(FiveInARowConfig config, IReadOnlyList<bool> isBot, MatchTiming timing, TurnSpeed speed, ulong seed, bool soloPractice = false)
             : base(isBot, timing, speed, seed)
         {
-            Game = new FiveInARowGame(config, isBot.Count, seed);
+            Game = new FiveInARowGame(config, isBot.Count, seed, soloPractice);
             // Its own generator, so the bots never change who starts.
             bot = new FiveInARowBot(config, seed ^ 0x2545F4914F6CDD1DUL);
         }
@@ -101,6 +101,13 @@ namespace BaseGame.Gameplay
             if (bot.Think()) Submit(seat, bot.Square);
         }
 
-        protected override void MoveSafely(int seat) => Submit(seat, bot.Choose(Game.State.Board, Game.State.Turn, FiveInARowLevel.Easy));
+        public System.Func<int, int> AimedSquare { get; set; }
+
+        protected override void MoveSafely(int seat)
+        {
+            int square = AimedSquare?.Invoke(seat) ?? -1;
+            if (square >= 0 && IsLegal(new FiveInARowMove(seat, square))) Submit(seat, square);
+            else Submit(seat, bot.Choose(Game.State.Board, Game.State.Turn, FiveInARowLevel.Easy));
+        }
     }
 }

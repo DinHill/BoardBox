@@ -34,7 +34,7 @@ MonoBehaviour:
   travelFee: 100
   taxRate: 0.1
   quickRounds: 20
-  classicRounds: 30
+  classicRounds: 24
   classicMinutes: 25
   hasBuyout: 1
   botReserve: 300

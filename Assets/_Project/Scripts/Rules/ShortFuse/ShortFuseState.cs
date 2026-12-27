@@ -21,7 +21,7 @@ namespace BaseGame.Rules.ShortFuse
         public int BigTable = 6;
 
         /// <summary>Spare Water Buckets in the deck, by number of players from 2 to 6.</summary>
-        public int[] SpareBuckets = { 2, 2, 2, 1, 3 };
+        public int[] SpareBuckets = { 2, 2, 2, 2, 3 };
         public int PeekCount = 3;
         public int BoxTurns = 2;
 

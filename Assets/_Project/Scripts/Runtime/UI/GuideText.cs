@@ -89,7 +89,7 @@ namespace BaseGame.UI
                 case RoomOptions.JumpIn: return "Play a card that is exactly like the top one, even out of turn.";
                 case RoomOptions.NoChallenge: return "Nobody can call a +4 a bluff.";
                 case RoomOptions.RuleSet: return picked == 0 ? "A 6 lets a horse out. Stars and starts are safe." : "A 1 or a 6 lets a horse out. No passing, and nowhere is safe.";
-                case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race.";
+                case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race. Default for Vietnamese games with three or four players.";
                 case RoomOptions.ExtraAfterCapture: return "Roll again after you send a horse back.";
                 case RoomOptions.ExtraAfterHome: return "Roll again when a horse gets home.";
                 case RoomOptions.AutoMove: return "When only one horse can move, it does so without a tap.";
@@ -197,13 +197,13 @@ namespace BaseGame.UI
             int wins = room.Choice(RoomOptions.WinsNeeded) + 1;
             var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Cross, "Take turns", "Put one mark on any empty square."),
+                new GuideStep(GuidePicture.Cross, "Take turns", "The starting queue is shuffled in group games. The winner stays and the next challenger starts."),
                 new GuideStep(GuidePicture.Five, "Make five", "Across, down or diagonal. Six or more wins too.")
             };
             if (room.IsOn(RoomOptions.BlockedEnds))
                 steps.Add(new GuideStep(GuidePicture.Blocked, "Blocked at both ends", "Exactly five does not win with the other player's marks at both ends."));
             steps.Add(new GuideStep(GuidePicture.Warning, "Watch out for three", "Three in a row with free ends soon becomes five. Block it."));
-            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "On a phone the first tap aims and the second one places. With a mouse, one click is enough."));
+            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "On a phone the first tap aims and the second one places. With a mouse, one click is enough. When time runs out, your highlighted square is played if available."));
             steps.Add(new GuideStep(GuidePicture.Trophy, "The match", (wins == 1 ? "One win decides it." : "The first to win " + wins + " games.") + " With more than two players, the winner stays and the next one plays."));
             return steps;
         }

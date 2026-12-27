@@ -62,15 +62,20 @@ namespace BaseGame.Rules.FiveInARow
         private readonly List<FiveInARowEvent> events = new List<FiveInARowEvent>();
         private readonly List<int> history = new List<int>();
 
-        public FiveInARowGame(FiveInARowConfig config, int players, ulong seed)
+        public FiveInARowGame(FiveInARowConfig config, int players, ulong seed, bool soloPractice = false)
         {
             Config = config;
             Players = players;
             State = new FiveInARowState { Wins = new int[players], Board = new FiveInARowBoard(config.Size, config.IsBlockedRule) };
-            int first = new Pcg32(seed).Next(2);
-            State.Playing[0] = first;
-            State.Playing[1] = 1 - first;
-            for (int seat = 2; seat < players; seat++) State.Queue.Add(seat);
+            var random = new Pcg32(seed);
+            int first = random.Next(2);
+            var order = new int[players];
+            for (int seat = 0; seat < players; seat++) order[seat] = seat;
+            // Never derive this order from connection status. Rejoining clients must replay the same queue.
+            if (players > 2 && !soloPractice) random.Shuffle(order);
+            State.Playing[0] = order[first];
+            State.Playing[1] = order[1 - first];
+            for (int i = 2; i < players; i++) State.Queue.Add(order[i]);
         }
 
         public FiveInARowConfig Config { get; }

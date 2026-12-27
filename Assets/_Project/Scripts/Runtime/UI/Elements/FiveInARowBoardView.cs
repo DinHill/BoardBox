@@ -97,6 +97,7 @@ namespace BaseGame.UI
         public event Action OnZoomed;
 
         /// <summary>The square that waits for a second tap, or -1.</summary>
+        public int Aim => yourMark >= 0 && choice >= 0 && marks[choice] < 0 ? choice : -1;
         public int Choice => IsConfirming && choice >= 0 && marks[choice] < 0 ? choice : -1;
 
         /// <summary>True when the chosen square needs a second tap, Enter or the Place button.</summary>
