@@ -28,6 +28,9 @@
   class Room {
     constructor(onEvent) {
       this.onEvent = onEvent;
+      this.encoder = new TextEncoder();
+      this.bytes = 0;
+      this.sampleAt = performance.now();
       this.socket = null;
       this.voice = new Voice(this);
       addEventListener("online", () => this.wake());
@@ -101,13 +104,17 @@
       // Said again by itself after a reconnect.
       if (message.t === "age" && this.hello) this.hello.grownUp = message.grownUp;
       if (this.socket?.readyState !== WebSocket.OPEN) return false;
-      this.socket.send(JSON.stringify(message));
+      const text = JSON.stringify(message);
+      this.bytes += this.encoder.encode(text).length;
+      this.socket.send(text);
       return true;
     }
 
     connect(state) {
       this.onEvent({ t: "status", state, reason: 0 });
       const socket = new WebSocket(this.url);
+      this.latency = null;
+      this.pingAt = null;
       this.socket = socket;
       this.watch(socket);
       socket.onopen = () => {
@@ -119,7 +126,9 @@
       socket.onmessage = (event) => {
         if (socket !== this.socket) return;
         clearTimeout(this.watchdog);
+        this.bytes += this.encoder.encode(event.data).length;
         if (event.data !== "pong") this.receive(JSON.parse(event.data));
+        else if (this.pingAt != null) this.latency = Math.round(performance.now() - this.pingAt);
       };
       socket.onclose = (event) => {
         if (socket === this.socket) this.lost(event.code);
@@ -143,8 +152,37 @@
       }
     }
 
+    // Read only while Settings is open. Counts room payloads, excluding audio and framing.
+    stats() {
+      if (this.socket?.readyState !== WebSocket.OPEN) return "Room offline";
+      const now = performance.now();
+      const rate = this.bytes / Math.max(1, now - this.sampleAt);
+      this.bytes = 0;
+      this.sampleAt = now;
+      if (this.pingAt == null || now - this.pingAt >= 5000) this.ping();
+      const pc = this.voice.pc;
+      if (pc && !this.readingStats) {
+        this.readingStats = true;
+        pc.getStats().then(report => {
+          let lost = 0, received = 0;
+          report.forEach(stat => {
+            if (stat.type === "inbound-rtp" && stat.kind === "audio") {
+              received += stat.packetsReceived || 0;
+              lost += Math.max(0, stat.packetsLost || 0);
+            }
+          });
+          if (this.voice.pc === pc) this.loss = received ? (100 * lost / (lost + received)).toFixed(1) + "% voice loss" : "Voice idle";
+        }).catch(() => { this.loss = "Voice stats unavailable"; }).finally(() => { this.readingStats = false; });
+      }
+      if (!pc) this.loss = null;
+      const ping = this.latency == null ? "Measuring ping" : this.latency + " ms ping";
+      return ping + "  /  " + rate.toFixed(2) + " KB/s room data  /  " + (this.loss || (pc ? "Voice on" : "Voice off"));
+    }
+
     ping() {
       if (this.socket?.readyState !== WebSocket.OPEN) return;
+      this.pingAt = performance.now();
+      this.bytes += 4;
       this.socket.send("ping");
       this.watch(this.socket);
     }

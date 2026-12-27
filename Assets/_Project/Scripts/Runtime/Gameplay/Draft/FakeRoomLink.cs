@@ -92,6 +92,7 @@ namespace BaseGame.Gameplay.Draft
 
         // Nobody to play with.
         public void SendSetup(RoomSetup setup) { }
+        public void TakeSeat(int seat) => room.MoveTo(seat);
         public void StartTable(RoomSetup setup, string build) { }
         public void StopTable() { }
         public void SendMove(string table, int at, bool isOwn, string move, int late) { }

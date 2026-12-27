@@ -5,7 +5,7 @@ export { RoomServer } from "./room.ts";
 export { VoiceBudget } from "./budget.ts";
 export { RoomList } from "./list.ts";
 
-const ROOM_PATH = /^\/api\/room\/([A-Za-z0-9_-]{4,64})$/;
+const ROOM_PATH = /^\/api\/room\/([A-Za-z0-9]{6})$/;
 const GAME_PATH = "/play/";
 // What a friend gets: /r/KTM482 or /r/KTM-482.
 const INVITE_PATH = /^\/r\/([A-Za-z0-9]{3}-?[A-Za-z0-9]{3})\/?$/;
@@ -31,7 +31,7 @@ export default {
     if (!room) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     if (!isAllowedOrigin(request, url, env)) return new Response("Wrong site", { status: 403 });
-    return env.ROOMS.getByName(room[1]).fetch(request);
+    return env.ROOMS.getByName(room[1].toUpperCase()).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
 

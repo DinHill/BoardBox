@@ -8,7 +8,7 @@ let count = 0;
 before(async () => (server = await startServer({ forceLocal: true, persist: false, vars: { LIST_CHECK_MS: "300" } })));
 after(() => server.close());
 
-const newRoom = () => "LIST" + ++count;
+const newRoom = () => "LIST" + String(++count).padStart(2, "0");
 const setup = (seats = 4, game = 1) => ({ t: "setup", setup: { game, options: [0], seats: Array(seats).fill("") } });
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

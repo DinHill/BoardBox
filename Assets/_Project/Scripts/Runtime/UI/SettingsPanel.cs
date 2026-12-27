@@ -73,7 +73,29 @@ namespace BaseGame.UI
             veil.Q("hold-row").style.display = Application.isMobilePlatform ? DisplayStyle.None : DisplayStyle.Flex;
             veil.Q("vibration-row").style.display = Application.isMobilePlatform ? DisplayStyle.Flex : DisplayStyle.None;
             veil.Q<Button>("forget").clicked += () => ui.Dialog.Show(UiText.ForgetTitle, UiText.ForgetText, "Forget me", ui.Forget, "Cancel", danger: true);
-            veil.Q<Label>("version").text = "Version " + Application.version;
+            var version = veil.Q<Label>("version");
+            version.text = "Version " + Application.version;
+            var stats = new Label();
+            stats.AddToClassList("caption");
+            stats.style.whiteSpace = WhiteSpace.Normal;
+            version.parent.parent.Add(stats);
+            int frame = Time.frameCount;
+            float last = Time.realtimeSinceStartup;
+            stats.schedule.Execute(() =>
+            {
+                float now = Time.realtimeSinceStartup;
+                if (IsOpen && now > last)
+                {
+                    float fps = (Time.frameCount - frame) / (now - last);
+                    long memory = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576;
+                    stats.text = $"{fps:0} FPS  /  {memory} MB allocated by Unity";
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    stats.text += "\n" + BaseGame.Core.Online.WebTransport.BoardBoxStats();
+#endif
+                }
+                frame = Time.frameCount;
+                last = now;
+            }).Every(1000);
             if (Application.platform == RuntimePlatform.WebGLPlayer && Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out Uri site))
             {
                 veil.Q<Button>("privacy").clicked += () => Application.OpenURL(new Uri(site, "/privacy").AbsoluteUri);

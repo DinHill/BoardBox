@@ -7,7 +7,7 @@ let rooms = 0;
 before(async () => (server = await startServer({ forceLocal: true, persist: false })));
 after(() => server.close());
 
-const newRoom = () => "ROOM" + ++rooms;
+const newRoom = () => "ROOM" + String(++rooms).padStart(2, "0");
 
 /** One pretend player: join(), send(), and next(type) waits for a message of that type. */
 class Player {
@@ -270,4 +270,35 @@ test("without guests, only signed-in players of this game come in", async () => 
   } finally {
     await strict.close();
   }
+});
+
+test("only six alphanumeric characters identify a room", async () => {
+  for (const code of ["AB234", "ABC2345", "AB_234", "AB-234"]) {
+    assert.equal((await fetch(server.url + "/api/room/" + code)).status, 404);
+  }
+  const host = await Player.join("MIX123");
+  const guest = await Player.join("mix123", "Friend", { join: true });
+  assert.ok(guest.welcome.people.some(p => p.id === host.id));
+});
+
+test("a seat move is atomic, uses the sender's identity and cannot displace someone", async () => {
+  const room = newRoom();
+  const host = await Player.join(room);
+  const guest = await Player.join(room);
+  host.send({ t: "setup", setup: { game: 1, options: [], seats: [host.id, guest.id, "", ""] } });
+  await guest.next("setup");
+  guest.send({ t: "take-seat", at: 2, id: host.id });
+  for (const p of [host, guest]) assert.deepEqual((await p.next("setup")).setup.seats, [host.id, "", guest.id, ""]);
+  host.send({ t: "take-seat", at: 2 });
+  assert.equal((await host.next("notice")).code, "seat-taken");
+});
+
+test("the spectator limit also applies to small games and seats taken by bots", async () => {
+  const room = newRoom();
+  const host = await Player.join(room);
+  host.send({ t: "setup", setup: { game: 1, options: [], seats: [host.id, "bot:fox:0", "", ""] } });
+  for (let i = 0; i < 12; i++) assert.ok((await Player.join(room)).id);
+  assert.equal(await Player.join(room), 4004);
+  host.send({ t: "setup", setup: { game: 1, options: [], seats: [host.id, "bot:fox:0", "bot:frog:1", ""] } });
+  assert.equal((await host.next("notice")).code, "spectators");
 });

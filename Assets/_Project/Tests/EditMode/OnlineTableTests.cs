@@ -149,6 +149,7 @@ namespace BaseGame.Tests
             public void WantMoonVote() { }
             public void SayInMoon(MoonLine line, int about) { }
             public void SendSetup(RoomSetup setup) { }
+            public void TakeSeat(int seat) { }
             public void StartTable(RoomSetup setup, string build) { }
             public void StopTable() { }
             public void FinishTable(string table, int moves) { }

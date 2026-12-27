@@ -201,9 +201,18 @@ namespace BaseGame.Gameplay.Draft
             return true;
         }
 
+        public bool MoveTo(int seat)
+        {
+            if (You == null || seat < 0 || seat >= MaxSeats || AtSeat(seat) != null) return false;
+            You.Seat = seat;
+            Changed();
+            return true;
+        }
+
         public void Remove(DraftPlayer player)
         {
             if (player == null || player.IsYou || !players.Remove(player)) return;
+            FillVacancies();
             OnNotice?.Invoke(player.Name + (player.IsBot ? " was removed" : " was kicked"));
             Changed();
         }
@@ -222,8 +231,15 @@ namespace BaseGame.Gameplay.Draft
                 else if (player.IsBot) players.RemoveAt(i);
                 else player.Seat = -1;
             }
+            FillVacancies();
             KeepRaceShort();
             Changed();
+        }
+
+        private void FillVacancies()
+        {
+            foreach (var player in players)
+                if (player.Seat < 0) player.Seat = FreeSeat();
         }
 
         /// <summary>What you picked, for everyone else in the room.</summary>

@@ -415,6 +415,26 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Room_SeatMovesRespectOccupantsAndQueueOrder()
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "me", "fox");
+            room.SetGame(BoardGame.HomeStretch);
+            room.AddBot(1);
+            Assert.IsFalse(room.MoveTo(1));
+            Assert.IsFalse(room.MoveTo(4));
+            Assert.IsTrue(room.MoveTo(3));
+            Assert.AreSame(room.You, room.AtSeat(3));
+            var people = new[] { Person("me", true), Person("a"), Person("b"), Person("c"), Person("d") };
+            room.Sync(people, "me", false);
+            room.Remove(room.AtSeat(1));
+            Assert.AreEqual("c", room.AtSeat(1).Id);
+            Assert.AreEqual(-1, room.ById("d").Seat);
+            room.SetGame(BoardGame.LastCard);
+            Assert.GreaterOrEqual(room.ById("d").Seat, 0);
+        }
+
+        [Test]
         public void Room_PeopleWithoutASeatWatchAndSitDownLater()
         {
             var room = new DraftRoom();

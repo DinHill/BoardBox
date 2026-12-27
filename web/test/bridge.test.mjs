@@ -17,3 +17,15 @@ test("Forget me removes room keys even before the first connection", () => {
   context.RoomBridge.BoardBoxForgetRooms();
   assert.deepEqual(keys, ["unrelated"]);
 });
+
+test("the browser leave warning only applies inside a room", () => {
+  const context = { window: new EventTarget(), history: { replaceState() {} }, location: { pathname: "/play/" },
+    UTF8ToString: s => s, LibraryManager: { library: {} }, mergeInto: Object.assign, autoAddDeps() {} };
+  vm.runInNewContext(readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/BrowserPage.jslib", import.meta.url), "utf8"), context);
+  context.BoardBoxPage = context.BrowserPage.$BoardBoxPage;
+  const navigate = () => context.window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  context.BrowserPage.BoardBoxPageShowRoom("KTM482");
+  assert.equal(navigate(), false);
+  context.BrowserPage.BoardBoxPageShowRoom("");
+  assert.equal(navigate(), true);
+});

@@ -58,7 +58,7 @@ namespace BaseGame.Core
     public enum RoomEnd { OpenedElsewhere, Kicked, Full, Locked, SignIn, NoRoom, Error, CodeTaken }
 
     /// <summary>A line you sent was held back or changed, or an answer to something you asked for.</summary>
-    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate, HostAsked, HostIsHere }
+    public enum ChatNotice { TooFast, Shortened, NeedsAge, Night, NeedsPeople, TooLate, HostAsked, HostIsHere, SeatTaken, Spectators }
 
     /// <summary>
     /// The game's one connection to the room server: who is here, chat, and who is speaking.
@@ -159,6 +159,7 @@ namespace BaseGame.Core
 
         /// <summary>Host only: shows everyone what you picked.</summary>
         void SendSetup(RoomSetup setup);
+        void TakeSeat(int seat);
 
         /// <summary>Host only: starts a game for everyone in the room.</summary>
         /// <param name="build">Your version of the game.</param>

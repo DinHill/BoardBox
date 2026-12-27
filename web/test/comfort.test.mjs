@@ -78,7 +78,7 @@ const seatNews = (seat, away) => (message) => message.seat === seat && message.a
 
 describe("Room comfort", { concurrency: true }, () => {
   test("after two turns without a sign of life a bot plays, until the player touches the game", async () => {
-    const [host, friend] = await started("IDLE1");
+    const [host, friend] = await started("IDLE01");
     friend.late(0);
     // The same turn can take a second move, which is no second turn.
     friend.late(1);
@@ -92,7 +92,7 @@ describe("Room comfort", { concurrency: true }, () => {
     // Nobody waits for them: any device may move for that seat at once.
     host.send({ t: "table-play", id: host.table, at: 4, own: false, move: "4 1 3" });
     await host.until("table-play", (message) => message.at === 4);
-    const watcher = await Player.join("IDLE1", "Watcher");
+    const watcher = await Player.join("IDLE01", "Watcher");
     assert.deepEqual((await watcher.until("table")).table.seats.map((seat) => seat.away), [false, true, false]);
     assert.ok(!("late" in watcher.inbox.find((message) => message.t === "table").table.seats[1]));
 
@@ -102,7 +102,7 @@ describe("Room comfort", { concurrency: true }, () => {
   });
 
   test("a move of your own starts the count again, and takes the seat back", async () => {
-    const [host, friend] = await started("IDLE2");
+    const [host, friend] = await started("IDLE02");
     friend.late(0);
     await host.until("table-play");
     host.plays(1);
@@ -124,16 +124,16 @@ describe("Room comfort", { concurrency: true }, () => {
   });
 
   test("one very long wait is enough, and a player who was away is asked again before the next game", async () => {
-    const [host, friend] = await started("IDLE3");
+    const [host, friend] = await started("IDLE03");
     friend.late(0, 180);
     await host.until("table-seat", seatNews(1, true));
     host.send({ t: "table-over", id: host.table, at: 1 });
     await host.sees(friend.id, (person) => person.ready === false);
     // Leaving while a bot plays for you still ends the game once nobody is left.
-    const [first, second] = await started("IDLE4");
+    const [first, second] = await started("IDLE04");
     second.late(0, 180);
     await first.until("table-seat", seatNews(1, true));
-    const watcher = await Player.join("IDLE4", "Watcher");
+    const watcher = await Player.join("IDLE04", "Watcher");
     first.socket.close(4000);
     await watcher.until("table-seat", seatNews(0, true));
     await pause(50);
@@ -168,7 +168,7 @@ describe("Room comfort", { concurrency: true }, () => {
   });
 
   test("the host can hand over, and whoever leaves is not the host when they come back", async () => {
-    const [host, friend, third] = [await Player.join("HOST1", "Host"), await Player.join("HOST1", "Friend"), await Player.join("HOST1", "Third")];
+    const [host, friend, third] = [await Player.join("HOST01", "Host"), await Player.join("HOST01", "Friend"), await Player.join("HOST01", "Third")];
     friend.send({ t: "make-host", id: friend.id });
     host.send({ t: "make-host", id: "nobody" });
     await pause(50);
@@ -180,14 +180,14 @@ describe("Room comfort", { concurrency: true }, () => {
     third.send({ t: "lock", on: true });
     await friend.until("locked");
     third.send({ t: "lock", on: false });
-    const newcomer = await friend.until("locked", (message) => !message.on).then(() => Player.join("HOST1", "New"));
+    const newcomer = await friend.until("locked", (message) => !message.on).then(() => Player.join("HOST01", "New"));
     assert.deepEqual(newcomer.people.map((person) => person.host), [false, false, true, false]);
     third.socket.close(4000);
     await friend.sees(host.id, (person) => person.host);
   });
 
   test("a host who does not answer is replaced, and one who does stays", async () => {
-    const [host, friend] = [await Player.join("HOST2", "Host"), await Player.join("HOST2", "Friend")];
+    const [host, friend] = [await Player.join("HOST02", "Host"), await Player.join("HOST02", "Friend")];
     host.send({ t: "ask-host" });
     friend.send({ t: "ask-host" });
     assert.deepEqual((({ by, ms }) => [by, ms])(await host.until("still-there")), ["Friend", ASK_MS]);
@@ -200,7 +200,7 @@ describe("Room comfort", { concurrency: true }, () => {
     await pause(50);
     assert.equal(host.inbox.filter((message) => message.t === "still-there").length, 1);
 
-    const [silent, other] = [await Player.join("HOST3", "Silent"), await Player.join("HOST3", "Other")];
+    const [silent, other] = [await Player.join("HOST03", "Silent"), await Player.join("HOST03", "Other")];
     other.send({ t: "ask-host" });
     await other.until("notice", (message) => message.code === "asked");
     await other.sees(other.id, (person) => person?.host);
@@ -209,7 +209,7 @@ describe("Room comfort", { concurrency: true }, () => {
 
   test("Full Moon: a bot takes over from somebody who is silent all day, until they come back", async () => {
     const players = [];
-    for (let i = 0; i < 6; i++) players.push(await Player.join("MOONIDLE", "P" + i));
+    for (let i = 0; i < 6; i++) players.push(await Player.join("MIDLE1", "P" + i));
     for (const player of players.slice(1)) {
       player.ready();
       await players[0].sees(player.id, (person) => person?.ready);

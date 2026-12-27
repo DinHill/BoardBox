@@ -403,6 +403,8 @@ namespace BaseGame.UI
 
         public static string Notice(ChatNotice notice) => notice switch
         {
+            ChatNotice.SeatTaken => "That seat is no longer available. Pick another empty seat.",
+            ChatNotice.Spectators => "Only ten people can watch. Free a seat or wait for players to get ready.",
             ChatNotice.TooFast => "Slow down a little",
             ChatNotice.Night => "The village sleeps. You can talk in the morning",
             ChatNotice.TooLate => "The night was over, so that was not sent",

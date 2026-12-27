@@ -6,6 +6,7 @@ import type { MoonLine, MoonView } from "./moon.ts";
 export const LIMITS = {
   /** 8 seats and 10 spectators. */
   people: 18,
+  spectators: 10,
   seats: 8,
   talkers: 8,
   nameLength: 16,
@@ -133,6 +134,7 @@ export type ClientMessage =
   | { t: "voice-leave" }
   // The game's page went to the background, where it stands still, or came back.
   | { t: "awake"; on: boolean }
+  | { t: "take-seat"; at: number }
   // Host only: the game, its settings and the seats, after every change in the room.
   | { t: "setup"; setup: Setup }
   // The games that the players' devices run themselves, in step. Only the host starts and stops one.
@@ -161,7 +163,7 @@ export type ServerMessage =
   | { t: "speaking"; id: string; on: boolean }
   /** A line was not sent as typed: "slow" (held back), "cut" (shortened), "age" (needs the age answer), "night" (the village sleeps),
    *  "late" (meant for fewer people than would read it now). Or: "asked" (the host was asked), "host-here" (the host answered). */
-  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" | "asked" | "host-here" }
+  | { t: "notice"; code: "slow" | "cut" | "age" | "night" | "late" | "moon-people" | "asked" | "host-here" | "seat-taken" | "spectators" }
   /** Full Moon as you may see it. `left`: milliseconds until this part ends. */
   | { t: "moon"; moon: MoonView & { left: number; game: string } }
   /** No game is running here. Someone who still shows one missed its end. */

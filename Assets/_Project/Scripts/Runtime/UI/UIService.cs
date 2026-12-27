@@ -892,7 +892,7 @@ namespace BaseGame.UI
             return made;
         }
 
-        private Button ActionButton(string text, string look, Action action)
+        internal Button ActionButton(string text, string look, Action action)
         {
             var button = new Button(() => { Dialog.Hide(); action(); }) { text = text };
             button.RemoveFromClassList(Button.ussClassName);

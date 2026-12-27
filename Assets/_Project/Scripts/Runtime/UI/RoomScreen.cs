@@ -26,6 +26,8 @@ namespace BaseGame.UI
         private readonly VisualElement[] rows;
         private readonly VisualElement listRow = new VisualElement();
         private readonly SwitchToggle listToggle = new SwitchToggle();
+        private readonly Label watching = new Label();
+        private bool? wasWatching;
         private readonly Label listWhy = new Label();
         private readonly VisualElement guideRow = new VisualElement();
         private readonly Button guideButton = new Button { text = GuideText.Open };
@@ -109,6 +111,7 @@ namespace BaseGame.UI
         public override void OnShow()
         {
             waitedForHost = 0f;
+            wasWatching = null;
             Refresh();
         }
 
@@ -146,7 +149,13 @@ namespace BaseGame.UI
             list.AddToClassList("game-list");
             foreach (BoardGame game in DraftRoom.Games)
             {
-                var button = new Button(() => { Ui.Dialog.Hide(); room.SetGame(game); });
+                var button = new Button(() =>
+                {
+                    Ui.Dialog.Hide();
+                    if (Ui.Link.People.Count > DraftRoom.SeatsFor(game) + 10)
+                        Ui.Toast("Too many people for this game. Only ten can watch.");
+                    else room.SetGame(game);
+                });
                 button.RemoveFromClassList(Button.ussClassName);
                 button.AddToClassList("game-choice");
                 button.EnableInClassList("game-choice--on", game == room.Game);
@@ -177,7 +186,21 @@ namespace BaseGame.UI
             for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i), room.You.IsHost);
             // Seats this game does not use are left out, so an empty seat always means "someone can sit here".
             rows[1].style.display = room.MaxSeats > SeatsInRow ? DisplayStyle.Flex : DisplayStyle.None;
-            count.text = UiText.PlayerCount(room.Players.Count, room.MaxSeats);
+            var queue = new List<string>();
+            foreach (var person in Ui.Link.People)
+            {
+                var player = room.ById(person.id);
+                if (player != null && player.Seat < 0) queue.Add(player.Name);
+            }
+            watching.text = "Watching in order: " + string.Join(", ", queue);
+            watching.style.display = queue.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            int seated = 0;
+            for (int i = 0; i < room.MaxSeats; i++) if (room.AtSeat(i) != null) seated++;
+            count.text = UiText.PlayerCount(seated, room.MaxSeats);
+            bool nowWatching = room.You.Seat < 0;
+            if (Ui.Current == ScreenId.Room && wasWatching != nowWatching && (nowWatching || wasWatching == true))
+                Ui.Toast(nowWatching ? "You're watching. The next free seat goes to the first person waiting." : "A seat opened up. You're playing now.");
+            wasWatching = nowWatching;
 
             Root.Q<Label>("game-name").text = UiText.GameName(room.Game);
             Root.Q<Label>("game-line").text = UiText.GameLine(room.Game).Replace(", ", "\n");
@@ -234,6 +257,9 @@ namespace BaseGame.UI
             choices.Clear();
             switches.Clear();
             lines.Clear();
+            watching.AddToClassList("body-text");
+            watching.style.whiteSpace = WhiteSpace.Normal;
+            options.Add(watching);
             options.Add(guideRow);
             options.Add(listRow);
             foreach (DraftOption option in room.Options)
@@ -300,11 +326,17 @@ namespace BaseGame.UI
         {
             if (seat >= room.MaxSeats) return;
             DraftPlayer player = room.AtSeat(seat);
-            if (player == null || player.IsBot)
+            if (player == null)
+            {
+                if (!room.You.IsHost) Ui.Link.TakeSeat(seat);
+                else Ui.Dialog.Show("Empty seat", "Who should sit here?", "Add bot", () => room.AddBot(seat),
+                    "Cancel", content: Ui.ActionButton("Sit here", "btn--secondary", () => room.MoveTo(seat)));
+                return;
+            }
+            if (player.IsBot)
             {
                 if (!Ui.MayChangeRoom()) return;
-                if (player == null) room.AddBot(seat);
-                else room.Remove(player);
+                room.Remove(player);
             }
             else if (!player.IsYou) Ui.ShowPlayer(player);
         }
@@ -385,8 +417,8 @@ namespace BaseGame.UI
                 Toggle(crown, taken && who.IsHost);
                 Toggle(tick, taken && who.IsReady && !who.IsHost);
                 Toggle(voice, taken && who.InVoice);
-                playerName.text = taken ? who.Name : "Add bot";
-                Toggle(playerName, taken || canChange);
+                playerName.text = taken ? who.Name : canChange ? "Sit or add bot" : "Sit here";
+                Toggle(playerName, true);
                 status.text = !taken ? "Empty seat"
                     : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsHost ? "Host" : who.IsReady ? "Ready" : "Not ready";
                 if (!taken) return;

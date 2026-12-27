@@ -95,7 +95,7 @@ for (const file of files) {
 }
 
 await check("two people meet and chat in a room", async () => {
-  const room = "CHECK" + Math.floor(Math.random() * 1e6);
+  const room = crypto.randomUUID().slice(0, 6).toUpperCase();
   const people = [];
   try {
     for (const name of ["Check One", "Check Two"]) people.push(await join(room, name));

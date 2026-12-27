@@ -45,6 +45,9 @@ var RoomBridge = {
     BoardBox.wanted = { server: UTF8ToString(server), code: UTF8ToString(code), hello: JSON.parse(UTF8ToString(hello)) };
     BoardBox.open();
   },
+  BoardBoxStats: function () {
+    return stringToNewUTF8(BoardBox.room && BoardBox.room.stats ? BoardBox.room.stats() : "Room offline");
+  },
   BoardBoxReload: function () {
     window.location.reload();
   },

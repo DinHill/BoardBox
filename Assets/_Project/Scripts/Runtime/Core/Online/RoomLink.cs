@@ -99,6 +99,7 @@ namespace BaseGame.Core.Online
         public void WantMoonVote() => Send(new RoomCommand { t = "moon-ready" });
         public void SayInMoon(MoonLine line, int about) => Send(new RoomCommand { t = "moon-say", line = MoonNames.Of(line), about = about });
 
+        public void TakeSeat(int seat) => Send(new RoomCommand { t = "take-seat", at = seat });
         public void SendSetup(RoomSetup setup) => Send(new RoomCommand { t = "setup", setup = setup });
         public void StartTable(RoomSetup setup, string build) => Send(new RoomCommand { t = "table-start", setup = setup, build = build });
         public void StopTable() => Send(new RoomCommand { t = "table-stop" });
@@ -243,6 +244,8 @@ namespace BaseGame.Core.Online
 
         private static ChatNotice NoticeOf(string code) => code switch
         {
+            "seat-taken" => ChatNotice.SeatTaken,
+            "spectators" => ChatNotice.Spectators,
             "slow" => ChatNotice.TooFast,
             "cut" => ChatNotice.Shortened,
             "night" => ChatNotice.Night,
