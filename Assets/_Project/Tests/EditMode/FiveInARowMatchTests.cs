@@ -30,10 +30,12 @@ namespace BaseGame.Tests
         public void RunningOutOfTime_PlacesAMarkForYou()
         {
             FiveInARowMatch match = Start(false, false);
+            match.AimedSquare = _ => 42;
             Run(match, 19.5f);
             Assert.AreEqual(0, match.Game.History.Count);
             Run(match, 1f);
             Assert.AreEqual(1, match.Game.History.Count);
+            Assert.AreEqual(42, match.Game.History[0]);
         }
 
         [Test]
@@ -52,13 +54,14 @@ namespace BaseGame.Tests
         public void TheNextGame_StartsByItselfAfterAPause()
         {
             FiveInARowMatch match = Start(false, false, false);
+            int next = match.Game.State.Queue[0];
             for (int i = 0; i < 4; i++) match.Game.State.Board.Set(i, match.Game.State.Turn);
             Assert.IsTrue(match.Submit(match.Decider, 4));
             Run(match, 2.5f);
             Assert.AreEqual(FiveInARowStep.BetweenGames, match.Game.State.Step);
             Run(match, 1f);
             Assert.AreEqual(2, match.Game.State.GameNumber);
-            Assert.AreEqual(2, match.Decider, "The newcomer starts.");
+            Assert.AreEqual(next, match.Decider, "The newcomer starts.");
         }
 
         [Test]

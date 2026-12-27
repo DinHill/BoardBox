@@ -62,6 +62,9 @@ namespace BaseGame.Gameplay.Draft
         public const string WinBySide = "Win: a whole side";
         public const string WinByGroups = "Win: 3 groups";
         public const string WinByResorts = "Win: 4 resorts";
+        public const string Trading = "Trading (Classic)";
+        public const string Auctions = "Auctions";
+        public const string Buyouts = "Buyouts";
         public const string WinsNeeded = "Games to win";
         public const string BotLevel = "Bots";
         public const string BlockedEnds = "Blocked at both ends";
@@ -91,6 +94,8 @@ namespace BaseGame.Gameplay.Draft
         private readonly List<DraftPlayer> players = new List<DraftPlayer>();
         private readonly Dictionary<BoardGame, List<DraftOption>> options = new Dictionary<BoardGame, List<DraftOption>>();
         private int nextId;
+        private bool raceSizePicked;
+        private bool quickByDefault;
 
         private const string BotMark = "bot:";
 
@@ -104,11 +109,22 @@ namespace BaseGame.Gameplay.Draft
         public event Action<string> OnNotice;
 
         public string Code { get; private set; } = "KTM482";
+
+        // Keep a local practice match and its bots intact if creation needs another code.
+        public void ReplaceCode(string code) => Code = code;
         public BoardGame Game { get; private set; }
         public bool IsLocked { get; private set; }
         public IReadOnlyList<DraftPlayer> Players => players;
         public DraftPlayer You { get; private set; }
-        public int BotCount => players.FindAll(player => player.IsBot).Count;
+        public int BotCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (DraftPlayer player in players) if (player.IsBot) count++;
+                return count;
+            }
+        }
         public IReadOnlyList<DraftOption> Options => options[Game];
 
         /// <summary>Seats the chosen game can use.</summary>
@@ -143,7 +159,10 @@ namespace BaseGame.Gameplay.Draft
                 SpeedOption(),
                 new DraftOption { Label = RoomOptions.WinBySide, IsOn = true },
                 new DraftOption { Label = RoomOptions.WinByGroups, IsOn = true },
-                new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true }
+                new DraftOption { Label = RoomOptions.WinByResorts, IsOn = true },
+                new DraftOption { Label = RoomOptions.Trading },
+                new DraftOption { Label = RoomOptions.Auctions },
+                new DraftOption { Label = RoomOptions.Buyouts, IsOn = true }
             };
             options[BoardGame.FiveInARow] = new List<DraftOption>
             {
@@ -168,6 +187,10 @@ namespace BaseGame.Gameplay.Draft
         {
             Code = code;
             Game = BoardGame.LastCard;
+            if (quickByDefault && !raceSizePicked)
+                options[BoardGame.HomeStretch].Find(option => option.Label == RoomOptions.Horses).Selected = 0;
+            raceSizePicked = false;
+            quickByDefault = false;
             IsLocked = false;
             players.Clear();
             You = Add(yourName, yourAvatar);
@@ -192,9 +215,19 @@ namespace BaseGame.Gameplay.Draft
             return true;
         }
 
+        public bool MoveTo(int seat)
+        {
+            if (You == null || seat < 0 || seat >= MaxSeats || AtSeat(seat) != null) return false;
+            You.Seat = seat;
+            Changed();
+            return true;
+        }
+
         public void Remove(DraftPlayer player)
         {
             if (player == null || player.IsYou || !players.Remove(player)) return;
+            FillVacancies();
+            KeepRaceShort();
             OnNotice?.Invoke(player.Name + (player.IsBot ? " was removed" : " was kicked"));
             Changed();
         }
@@ -213,8 +246,15 @@ namespace BaseGame.Gameplay.Draft
                 else if (player.IsBot) players.RemoveAt(i);
                 else player.Seat = -1;
             }
+            FillVacancies();
             KeepRaceShort();
             Changed();
+        }
+
+        private void FillVacancies()
+        {
+            foreach (var player in players)
+                if (player.Seat < 0) player.Seat = FreeSeat();
         }
 
         /// <summary>What you picked, for everyone else in the room.</summary>
@@ -245,6 +285,13 @@ namespace BaseGame.Gameplay.Draft
             if (You == null || setup == null || !Enum.IsDefined(typeof(BoardGame), setup.game)) return;
             Game = (BoardGame)setup.game;
             List<DraftOption> picked = options[Game];
+            if (Game == BoardGame.BillionStreet && setup.options.Length == 5)
+            {
+                // Before the extra switches, Classic implied trading.
+                picked[5].IsOn = setup.options[0] == 1;
+                picked[6].IsOn = false;
+                picked[7].IsOn = true;
+            }
             for (int i = 0; i < picked.Count && i < setup.options.Length; i++)
             {
                 if (picked[i].Choices == null) picked[i].IsOn = setup.options[i] != 0;
@@ -278,17 +325,24 @@ namespace BaseGame.Gameplay.Draft
         public void SetChoice(DraftOption option, int index)
         {
             if (option?.Choices == null || index < 0 || index >= option.Choices.Length || option.Selected == index) return;
+            if (option.Label == RoomOptions.Horses) raceSizePicked = true;
             option.Selected = index;
             Revision++;
             OnNotice?.Invoke("Host set " + option.Label + " to " + option.Choices[index]);
             if (option.Label == RoomOptions.RuleSet) KeepRaceShort();
+            if (Game == BoardGame.BillionStreet && option.Label == RoomOptions.Match)
+                SetSwitch(options[Game].Find(item => item.Label == RoomOptions.Trading), index == 1);
         }
 
-        // A full Vietnamese game with four players takes over 90 minutes, whichever of the two came first. The host can set it back.
+        // Only the host selects defaults. A manual choice survives ready, voice and roster updates.
         private void KeepRaceShort()
         {
-            if (Game != BoardGame.HomeStretch || Choice(RoomOptions.RuleSet) != 1 || players.Count < MaxSeats) return;
-            SetChoice(options[Game].Find(option => option.Label == RoomOptions.Horses), 1);
+            if (Game != BoardGame.HomeStretch || !You.IsHost || raceSizePicked) return;
+            bool quick = Choice(RoomOptions.RuleSet) == 1 && players.FindAll(p => p.Seat >= 0).Count >= 3;
+            if (quick == quickByDefault) return;
+            quickByDefault = quick;
+            options[Game].Find(option => option.Label == RoomOptions.Horses).Selected = quick ? 1 : 0;
+            Revision++;
         }
 
         public void SetSwitch(DraftOption option, bool on)
@@ -353,6 +407,7 @@ namespace BaseGame.Gameplay.Draft
                 player.IsMuted = person.muted;
             }
             GiveBotsTheirOwnAvatar();
+            KeepRaceShort();
             Changed();
         }
 

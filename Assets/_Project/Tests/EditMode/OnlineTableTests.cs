@@ -132,7 +132,7 @@ namespace BaseGame.Tests
             public bool IsLocked => false;
             public bool IsListed => false;
             public bool IsSettled => true;
-            public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false) { }
+            public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false, bool fromList = false) { }
             public void Close() { }
             public void SetGrownUp(bool isGrownUp) { }
             public void SendText(string text, ChatGroup group = ChatGroup.Everyone) { }
@@ -149,6 +149,7 @@ namespace BaseGame.Tests
             public void WantMoonVote() { }
             public void SayInMoon(MoonLine line, int about) { }
             public void SendSetup(RoomSetup setup) { }
+            public void TakeSeat(int seat) { }
             public void StartTable(RoomSetup setup, string build) { }
             public void StopTable() { }
             public void FinishTable(string table, int moves) { }

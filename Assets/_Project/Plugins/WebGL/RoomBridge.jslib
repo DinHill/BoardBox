@@ -5,6 +5,8 @@ var RoomBridge = {
     room: null,
     inbox: [],
     wanted: null,
+    loading: false,
+    retry: null,
 
     // Speaking changes can pile up while the game sleeps, and old ones do not matter.
     add: function (event) {
@@ -14,7 +16,8 @@ var RoomBridge = {
 
     open: function () {
       var wanted = BoardBox.wanted;
-      if (!wanted) return;
+      if (!wanted || BoardBox.loading) return;
+      clearTimeout(BoardBox.retry);
       if (window.BoardBoxRoom) {
         BoardBox.room = BoardBox.room || new window.BoardBoxRoom(BoardBox.add);
         BoardBox.room.open(wanted.server, wanted.code, wanted.hello);
@@ -22,11 +25,17 @@ var RoomBridge = {
       }
       var script = document.createElement("script");
       script.src = new URL("/room-client.js", wanted.server || location.origin).href;
-      script.onload = BoardBox.open;
+      BoardBox.loading = true;
+      script.onload = function () {
+        BoardBox.loading = false;
+        BoardBox.open();
+      };
       script.onerror = function () {
+        BoardBox.loading = false;
         script.remove();
+        if (!BoardBox.wanted) return;
         BoardBox.add({ t: "status", state: "reconnecting", reason: 0 });
-        setTimeout(function () { if (!BoardBox.room) BoardBox.open(); }, 4000);
+        BoardBox.retry = setTimeout(BoardBox.open, 4000);
       };
       document.head.appendChild(script);
     }
@@ -35,6 +44,25 @@ var RoomBridge = {
   BoardBoxRoomOpen: function (server, code, hello) {
     BoardBox.wanted = { server: UTF8ToString(server), code: UTF8ToString(code), hello: JSON.parse(UTF8ToString(hello)) };
     BoardBox.open();
+  },
+  BoardBoxStats: function () {
+    return stringToNewUTF8(BoardBox.room && BoardBox.room.stats ? BoardBox.room.stats() : "Room offline");
+  },
+  BoardBoxReload: function () {
+    window.location.reload();
+  },
+  BoardBoxRetry: function () {
+    if (BoardBox.room) BoardBox.room.wake();
+    else BoardBox.open();
+  },
+  BoardBoxForgetRooms: function () {
+    // Forget also works before room-client.js has loaded on this visit.
+    try {
+      for (var i = sessionStorage.length - 1; i >= 0; --i) {
+        var key = sessionStorage.key(i);
+        if (key && key.indexOf("boardbox.room.") === 0) sessionStorage.removeItem(key);
+      }
+    } catch (_) { /* Storage may be disabled. */ }
   },
   BoardBoxRoomSend: function (json) {
     if (BoardBox.room) BoardBox.room.send(JSON.parse(UTF8ToString(json)));

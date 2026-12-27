@@ -62,7 +62,7 @@ const table = async (room, count) => {
 
 describe("Full Moon in a room", { concurrency: true }, () => {
   test("only the host starts it, and only with 5 players", async () => {
-    const players = await table("MOON1", 2);
+    const players = await table("MOON01", 2);
     players[1].send({ t: "moon-start", bots: 3, talk: 90 });
     players[0].send({ t: "moon-start", bots: 2, talk: 90 });
     await players[0].until((message) => message.t === "notice" && message.code === "moon-people");
@@ -71,7 +71,7 @@ describe("Full Moon in a room", { concurrency: true }, () => {
   });
 
   test("two friends can play it with three bots, to the end", async () => {
-    const players = await table("MOON6", 2);
+    const players = await table("MOON06", 2);
     players[0].send({ t: "moon-start", bots: 3, talk: 60 });
     await Promise.all(players.map((player) => player.phase("roles")));
     assert.deepEqual(players[0].moon.players.map((player) => player.bot), [false, false, true, true, true]);
@@ -80,8 +80,8 @@ describe("Full Moon in a room", { concurrency: true }, () => {
   });
 
   test("night chat stays with the wolves, and secrets stay on the server", async () => {
-    const players = await table("MOON2", 8);
-    const watcher = await Player.join("MOON2", "Watcher");
+    const players = await table("MOON02", 8);
+    const watcher = await Player.join("MOON02", "Watcher");
     players[0].send({ t: "moon-start", bots: 2, talk: 90 });
     await Promise.all([...players, watcher].map((player) => player.phase("night")));
     const wolves = players.filter((player) => player.role === "wolf");
@@ -117,7 +117,7 @@ describe("Full Moon in a room", { concurrency: true }, () => {
   });
 
   test("a line for the wolves that comes too late is not read out to the village", async () => {
-    const players = await table("MOON4", 6);
+    const players = await table("MOON04", 6);
     players[0].send({ t: "moon-start", bots: 0, talk: 120 });
     await Promise.all(players.map((player) => player.phase("talk")));
     const wolf = players.find((player) => player.role === "wolf" && player.moon.players[player.moon.you].alive);
@@ -129,22 +129,22 @@ describe("Full Moon in a room", { concurrency: true }, () => {
   });
 
   test("whoever missed the end of a game is told that it is over", async () => {
-    const players = await table("MOON5", 5);
+    const players = await table("MOON05", 5);
     players[0].send({ t: "moon-start", bots: 0, talk: 60 });
     await players[0].phase("roles");
-    const watcher = await Player.join("MOON5", "Watcher");
+    const watcher = await Player.join("MOON05", "Watcher");
     await watcher.until((message) => message.t === "moon");
     assert.equal(watcher.moon.you, -1);
     assert.equal(watcher.moon.game, players[0].moon.game);
     for (const player of players) player.socket.close(4000);
     await watcher.until((message) => message.t === "moon-off");
-    const back = await Player.join("MOON5", "P1", { id: players[1].id, secret: players[1].secret });
+    const back = await Player.join("MOON05", "P1", { id: players[1].id, secret: players[1].secret });
     await back.until((message) => message.t === "moon-off");
     assert.equal(back.moon, undefined);
   });
 
   test("somebody who was gone for long gets the seat back, and the game reaches its end", async () => {
-    const players = await table("MOON3", 5);
+    const players = await table("MOON03", 5);
     players[0].send({ t: "moon-start", bots: 1, talk: 60 });
     await players[1].phase("roles");
     const { id, secret, moon } = players[1];
@@ -152,11 +152,11 @@ describe("Full Moon in a room", { concurrency: true }, () => {
     // Leaving on purpose skips the wait for a short drop.
     players[1].socket.close(4000);
     await players[2].until((message) => message.t === "moon" && message.moon.players[moon.you].bot);
-    const back = await Player.join("MOON3", "P1", { id, secret });
+    const back = await Player.join("MOON03", "P1", { id, secret });
     assert.equal(back.id, id);
     await back.until((message) => message.t === "moon");
     assert.equal(back.role, role);
-    const thief = await Player.join("MOON3", "Thief", { id, secret: "guess" });
+    const thief = await Player.join("MOON03", "Thief", { id, secret: "guess" });
     assert.notEqual(thief.id, id);
 
     // The wolves hunt and everybody votes for the first living player, so somebody wins soon.

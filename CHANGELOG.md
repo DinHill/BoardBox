@@ -4,6 +4,10 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 
 ## 0.0.1 (in progress, started 2026-12-22; first merged into main 2026-12-23)
 
+- Web builds use hashed Brotli files and a 20 MB initial download limit. The deployment check verifies headers and decoded content.
+- Privacy and Terms are available while loading and in web Settings. The voice test page stays on the local development server.
+- Voice reconnect discards stale work. Browser tests check the active audio tracks and the full night of Full Moon.
+
 - Project setup: web build target and build script, Netcode for GameObjects, Multiplayer Services, Authentication
 - UI draft in Unity, at phone and desktop size: home, name, room, side panel, settings, results and the Last Card table, with
   sample data

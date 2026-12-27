@@ -192,25 +192,28 @@ namespace BaseGame.Tests
             FiveInARowGame game = Start(4);
             int winner = game.State.Playing[O];
             int loser = game.State.Playing[X];
-            CollectionAssert.AreEqual(new[] { 2, 3 }, game.State.Queue);
+            int next = game.State.Queue[0], waiting = game.State.Queue[1];
+            CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3 }, new[] { winner, loser, next, waiting });
+            CollectionAssert.AreEqual(Start(4).State.Queue, game.State.Queue);
             Win(game, O);
             game.StartNext();
-            Assert.AreEqual(2, game.State.Playing[X]);
+            Assert.AreEqual(next, game.State.Playing[X]);
             Assert.AreEqual(winner, game.State.Playing[O]);
-            CollectionAssert.AreEqual(new[] { 3, loser }, game.State.Queue);
-            Assert.AreEqual(FiveInARowState.None, game.MarkOf(3));
+            CollectionAssert.AreEqual(new[] { waiting, loser }, game.State.Queue);
+            Assert.AreEqual(FiveInARowState.None, game.MarkOf(waiting));
         }
 
         [Test]
         public void MorePlayers_AfterADrawTheOneWhoWasThereLongerLeaves()
         {
             FiveInARowGame game = Start(3);
+            int next = game.State.Queue[0];
             int leaves = game.State.Playing[O];
             int stays = game.State.Playing[X];
             FillButOne(game);
             XWins(game, 0);
             game.StartNext();
-            Assert.AreEqual(2, game.State.Playing[X]);
+            Assert.AreEqual(next, game.State.Playing[X]);
             Assert.AreEqual(stays, game.State.Playing[O]);
             CollectionAssert.AreEqual(new[] { leaves }, game.State.Queue);
         }

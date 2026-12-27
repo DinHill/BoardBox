@@ -747,12 +747,14 @@ namespace BaseGame.UI
             draw.text = UiText.Draw(yours ? State.Pending : 0);
             // With nothing to play, drawing is the move to make.
             bool mustDraw = IsYourTurn && !Hand.Exists(Game.Fits);
+            if (mustDraw && State.Pending == 0) turn.text = "Draw a card";
             draw.EnableInClassList("btn--primary", mustDraw);
             draw.EnableInClassList("btn--secondary", !mustDraw);
             draw.EnableInClassList("btn--off", !IsYourTurn);
             // It keeps its place while it is hidden: Draw must not slide under a finger that taps twice.
             bool canCall = Game.IsLegal(new LastCardMove(You, LastCardAction.CallLastCard));
             lastCard.style.visibility = canCall ? Visibility.Visible : Visibility.Hidden;
+            lastCard.EnableInClassList("action-ready", canCall);
             callFirst.style.display = canCall ? DisplayStyle.Flex : DisplayStyle.None;
             bool isPickingSwap = IsPickingSwap;
             for (int i = 0; i < Players.Count; i++)

@@ -34,6 +34,13 @@ var BrowserPage = {
   },
   BoardBoxPageShowRoom: function (code) {
     var room = UTF8ToString(code);
+    // Guard real navigations (Back, reload, closing the tab) without trapping users in history.
+    if (!BoardBoxPage.warn) BoardBoxPage.warn = function (event) {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    if (room) window.addEventListener("beforeunload", BoardBoxPage.warn);
+    else window.removeEventListener("beforeunload", BoardBoxPage.warn);
     history.replaceState(null, "", room ? "?room=" + room : location.pathname);
   },
   BoardBoxPageCopy: function (text) {

@@ -56,7 +56,7 @@ namespace BaseGame.Gameplay.Draft
         public bool IsMuted { get; private set; }
         public bool NeedsTap => false;
 
-        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false)
+        public void Open(string code, string yourName, string avatar, bool isGrownUp, bool isJoining = false, bool fromList = false)
         {
             room.Open(code, yourName, avatar);
             SetStatus(RoomStatus.Open);
@@ -92,6 +92,7 @@ namespace BaseGame.Gameplay.Draft
 
         // Nobody to play with.
         public void SendSetup(RoomSetup setup) { }
+        public void TakeSeat(int seat) => room.MoveTo(seat);
         public void StartTable(RoomSetup setup, string build) { }
         public void StopTable() { }
         public void SendMove(string table, int at, bool isOwn, string move, int late) { }

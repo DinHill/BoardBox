@@ -375,6 +375,45 @@
 
 .plate { align-items: center; }
 .plate--opponent { position: absolute; }
+.plate__clock {
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    width: 28px;
+    height: 28px;
+    background-color: var(--danger);
+    border-width: 2px;
+    border-color: var(--cream);
+    border-radius: 14px;
+    -unity-font-definition: var(--heavy-font);
+    -unity-text-align: middle-center;
+    font-size: 17px;
+    color: var(--cream);
+}
+.phone .plate__clock { width: 22px; height: 22px; font-size: 14px; }
+.table .plate__words { transition: background-color 140ms ease-out, scale 120ms ease-out; }
+.table .plate--tap:hover > .plate__words { scale: 1.04; }
+.table .plate--tap:active > .plate__words { scale: 0.96; }
+.table .action-ready { translate: 0 -3px; }
+.table .action-ready:active { translate: 0 1px; }
+.table .village__time { transition: background-color 160ms ease-out, scale 160ms ease-out; }
+.table .village__time--hurry { scale: 1.06; }
+.reduced .table .plate__words, .reduced .table .village__time, .reduced .table .action-ready { transition-duration: 0s; }
+.phone .table .btn:hover { scale: 1; }
+.phone .table .btn:active { translate: 0 2px; scale: 0.98; }
+.phone .table .plate--tap > .plate__words { min-height: 30px; }
+.phone .table .action-ready { padding-left: 14px; padding-right: 14px; }
+.roll-history {
+    position: absolute;
+    background-color: var(--ink);
+    color: var(--cream);
+    border-width: 2px;
+    border-color: var(--gold);
+    border-radius: 14px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: var(--heavy-font);
+    font-size: 16px;
+}
 .plate__say {
     position: absolute; align-self: center; height: 36px; padding: 0 14px; border-radius: 18px; background-color: var(--cream); color: var(--ink);
     border-width: 2px; border-color: var(--gold); -unity-font-definition: var(--heavy-font); font-size: 18px; -unity-text-align: middle-center; white-space: nowrap;
@@ -527,6 +566,32 @@
 .street__keeps { height: 28px; margin-bottom: 4px; flex-direction: row; justify-content: center; }
 .street__keep { height: 28px; margin: 0 3px; padding: 0 12px; border-radius: 10px; border-width: 2px; border-color: var(--gold); background-color: var(--cream); color: var(--ink); -unity-font-definition: var(--heavy-font); font-size: 16px; -unity-text-align: middle-center; }
 .street__middle { align-items: center; justify-content: center; }
+.market { width: 412px; max-width: 100%; flex-shrink: 1; }
+.market__caption {
+    color: var(--ink);
+    -unity-font-definition: var(--heavy-font);
+    font-size: 19px;
+    margin: 8px 4px 4px 4px;
+    white-space: normal;
+}
+.market__cash { flex-direction: row; align-items: center; }
+.market__slider { flex-grow: 1; height: 44px; min-width: 80px; }
+.market__choice {
+    background-color: var(--cream-shade);
+    color: var(--ink);
+    border-radius: 12px;
+    font-size: 18px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 3px;
+    padding: 0 10px;
+    -unity-font-definition: var(--bold-font);
+    -unity-text-align: middle-left;
+}
+.market__choice:hover { background-color: var(--cream-edge); }
+.market__choice--selected, .market__choice--selected:hover { background-color: var(--gold); }
+.market__choice:active { background-color: var(--gold-light); }
+.phone .market { width: 290px; }
 .street__round { height: 44px; -unity-font-definition: var(--heavy-font); font-size: 32px; color: var(--gold); white-space: nowrap; }
 .phone .street__round { height: 22px; font-size: 16px; }
 .street__dice { flex-direction: row; justify-content: center; margin: 20px 0; }

@@ -95,6 +95,7 @@ namespace BaseGame.UI
         private float drawWait;
         private bool wasGiving;
         private bool wasWindow;
+        private int shownWindow;
 
         public ShortFuseScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -243,6 +244,15 @@ namespace BaseGame.UI
             ShowLive(IsShowing ? -1 : match.Decider, isWindow ? 1f : match.TimeLeft, isWindow ? -1f : match.SecondsLeft);
             if (match.HasLimit && !IsShowing) rope.Burn(match.TimeLeft, isWindow, deltaTime);
             else rope.Rest();
+            if (isWindow && CanSayNoWay)
+            {
+                int remaining = Mathf.CeilToInt(match.SecondsLeft);
+                if (remaining != shownWindow && remaining > 0)
+                {
+                    shownWindow = remaining;
+                    turn.text = UiText.StopIt + " · " + remaining + "s";
+                }
+            }
             if (!Ui.IsBusy && !Ui.Prompt.IsOpen) ReadKeys();
         }
 
@@ -887,7 +897,9 @@ namespace BaseGame.UI
             bool isQuiet = IsShowing || Game.IsOver;
             turn.style.visibility = isQuiet ? Visibility.Hidden : Visibility.Visible;
             turn.text = isQuiet ? string.Empty : TurnText();
-            turn.EnableInClassList("table__turn--yours", IsYourTurn || IsGiving);
+            shownWindow = -1;
+            turn.EnableInClassList("table__turn--yours", IsYourTurn || IsGiving || CanSayNoWay);
+            noWay.EnableInClassList("action-ready", CanSayNoWay);
             deckCount.text = State.Deck.Count.ToString();
             stack.Count = State.Deck.Count;
             firecrackers.text = Mathf.Max(0, Game.Firecrackers).ToString();

@@ -97,6 +97,7 @@ namespace BaseGame.UI
         public event Action OnZoomed;
 
         /// <summary>The square that waits for a second tap, or -1.</summary>
+        public int Aim => yourMark >= 0 && choice >= 0 && marks[choice] < 0 ? choice : -1;
         public int Choice => IsConfirming && choice >= 0 && marks[choice] < 0 ? choice : -1;
 
         /// <summary>True when the chosen square needs a second tap, Enter or the Place button.</summary>
@@ -452,6 +453,8 @@ namespace BaseGame.UI
                     Vector2 centre = CentreOf(choice);
                     Paint.Box(painter, new Rect(centre.x - cell * 0.5f, from, cell, size * cell), guide);
                     Paint.Box(painter, new Rect(from, centre.y - cell * 0.5f, size * cell, cell), guide);
+                    Paint.RoundedLine(painter, new Rect(centre - Vector2.one * cell * 0.48f, Vector2.one * cell * 0.96f),
+                        cell * 0.1f, cell * 0.08f, UiPalette.WoodDark);
                 }
                 DrawMark(painter, CentreOf(choice), cell, yourMark, faint, 1f, choice);
             }

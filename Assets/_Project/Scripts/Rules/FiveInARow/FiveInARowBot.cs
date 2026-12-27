@@ -62,6 +62,9 @@ namespace BaseGame.Rules.FiveInARow
                 Square = Middle();
                 return;
             }
+            // Vary Hard's second X instead of repeating the same central forcing line.
+            // This is a bot opening preference, never a restriction on a player's moves.
+            if (level == FiveInARowLevel.Hard && playing == 0 && board.Count == 2 && SpreadOpening()) return;
             Rank(level == FiveInARowLevel.Easy ? config.EasyBlurPercent : config.BlurPercent);
             if (level == FiveInARowLevel.Easy && random.Next(100) < config.EasyMistakePercent)
             {
@@ -220,6 +223,23 @@ namespace BaseGame.Rules.FiveInARow
         }
 
         // The first mark: one of the nine squares in the middle.
+        private bool SpreadOpening()
+        {
+            int first = 0;
+            while (first < board.Squares && board[first] != mark) first++;
+            if (first == board.Squares) return false;
+            best.Clear();
+            int x = first % board.Size, y = first / board.Size;
+            for (int i = 0; i < board.Squares; i++)
+            {
+                int distance = Math.Max(Math.Abs(i % board.Size - x), Math.Abs(i / board.Size - y));
+                if (distance == 3 && board[i] == FiveInARowBoard.Empty) best.Add(i);
+            }
+            if (best.Count == 0) return false;
+            Square = best[random.Next(best.Count)];
+            return true;
+        }
+
         private int Middle()
         {
             int from = config.Size / 2 - 1;

@@ -76,6 +76,15 @@ export class Table {
     return this.data.seats.flatMap((seat) => (seat.bot || seat.away ? [] : [seat.id]));
   }
 
+  // Last Card and Short Fuse use a shared deal. Only authenticated seats need the seed or replay.
+  get privateDeal(): boolean {
+    return this.data.setup.game === 0 || this.data.setup.game === 4;
+  }
+
+  canReplay(id: string): boolean {
+    return !this.privateDeal || this.seatOf(id) >= 0;
+  }
+
   seatOf(id: string): number {
     return this.data.seats.findIndex((seat) => !seat.bot && seat.id === id);
   }

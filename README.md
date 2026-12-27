@@ -1,7 +1,8 @@
 # Board Box
 
 Classic board and card games to play with friends, in the browser, on a phone or a PC. One player opens a room and shares its
-code or link; everyone in it plays, chats and talks together. No install, no account, and nothing is kept after the session.
+code or link and everyone can play together. No install or account required. The browser remembers your profile and settings.
+Read the [privacy notice](web/public/privacy.html) and [terms of play](web/public/terms.html) for details.
 
 ![Board Box's first screen with its six games](docs/images/home.png)
 
@@ -29,7 +30,7 @@ In development, version 0.0.1. Online play is ready for its first test over the 
 | Group voice | Working on one PC in Chrome. Not tried on phones or on the real Cloudflare service |
 | Phones | Every screen fits, upright too, checked at phone sizes in Chrome. Not tried on a real phone, in Safari or in Firefox |
 | How to play | A one-screen guide for each game, on the first screen, in the room and behind the ? at the table |
-| Privacy and Terms pages | Not written yet |
+| Privacy and Terms pages | Available from the loading screen and Settings in the web build |
 
 What comes next is in the [task list](production/todo-0.0.1.md), and what changed is in the [changelog](CHANGELOG.md).
 
@@ -113,7 +114,7 @@ git clone https://github.com/DinHill/BoardBox.git
 | What | How |
 |---|---|
 | Game rules, bots, matches, layout at many window sizes (1,210 tests) | Unity's **Test Runner**, EditMode |
-| Room server, Full Moon, real voice between browser tabs (77 tests) | `npm test` in `web/`, needs Chrome |
+| Room server, Full Moon, site, packaging and voice (81 tests) | `npm test -- --test-concurrency=1` in `web/`, needs Chrome or [Edge](web/README.md#tests) |
 | Types of the server code | `npm run check` in `web/` |
 | A site after a deploy | `npm run check-site -- https://address` in `web/` |
 

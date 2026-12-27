@@ -9,6 +9,7 @@
             <ui:VisualElement class="row option"><ui:Label text="Interface size" class="body-text option__label" /><bb:SegmentedChoice name="size" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Label text="Reduce motion" class="body-text option__label" /><bb:SwitchToggle name="motion" /></ui:VisualElement>
             <ui:VisualElement name="vibration-row" class="row option"><ui:Label text="Vibration" class="body-text option__label" /><bb:SwitchToggle name="vibration" /></ui:VisualElement>
+            <ui:VisualElement name="policies" class="row option"><ui:Button name="privacy" text="Privacy" class="btn btn--text" /><ui:Button name="terms" text="Terms" class="btn btn--text" /></ui:VisualElement>
             <ui:VisualElement class="row option"><ui:Button name="forget" text="Forget me" class="btn btn--danger" /><ui:VisualElement class="grow" /><ui:Label name="version" class="caption" /></ui:VisualElement>
         </ui:ScrollView>
     </ui:VisualElement>

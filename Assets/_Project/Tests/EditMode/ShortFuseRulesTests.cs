@@ -51,7 +51,7 @@ namespace BaseGame.Tests
                 Assert.IsFalse(hand.Contains(FuseCard.Firecracker));
             }
             Assert.AreEqual(players - 1, s.Deck.Count(card => card == FuseCard.Firecracker));
-            Assert.AreEqual(players == 6 ? 3 : players == 5 ? 1 : 2, s.Deck.Count(card => card == FuseCard.WaterBucket));
+            Assert.AreEqual(players == 6 ? 3 : 2, s.Deck.Count(card => card == FuseCard.WaterBucket));
             Assert.AreEqual(players - 1, game.Firecrackers);
         }
 

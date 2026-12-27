@@ -89,7 +89,7 @@ namespace BaseGame.UI
                 case RoomOptions.JumpIn: return "Play a card that is exactly like the top one, even out of turn.";
                 case RoomOptions.NoChallenge: return "Nobody can call a +4 a bluff.";
                 case RoomOptions.RuleSet: return picked == 0 ? "A 6 lets a horse out. Stars and starts are safe." : "A 1 or a 6 lets a horse out. No passing, and nowhere is safe.";
-                case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race.";
+                case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race. Default for Vietnamese games with three or four players.";
                 case RoomOptions.ExtraAfterCapture: return "Roll again after you send a horse back.";
                 case RoomOptions.ExtraAfterHome: return "Roll again when a horse gets home.";
                 case RoomOptions.AutoMove: return "When only one horse can move, it does so without a tap.";
@@ -99,6 +99,9 @@ namespace BaseGame.UI
                 case RoomOptions.WinBySide: return "Own every city and the resort on one side of the board to win at once.";
                 case RoomOptions.WinByGroups: return "Own every city of any " + numbers.Street(false).GroupsToWin + " colours to win at once.";
                 case RoomOptions.WinByResorts: return "Own all " + numbers.Street(false).ResortRents.Count + " resorts to win at once.";
+                case RoomOptions.Trading: return "Classic only. Tap a name before rolling to propose one trade per turn.";
+                case RoomOptions.Auctions: return "Bid for unbought properties. Each bid restarts the clock.";
+                case RoomOptions.Buyouts: return "After paying rent, you can buy the city unless it has a landmark.";
                 case RoomOptions.WinsNeeded: return picked == 0 ? "One win decides the match." : "The first to win " + (picked + 1) + " games wins the match.";
                 case RoomOptions.BotLevel: return picked == 0 ? "They make mistakes." : picked == 1 ? "They block you, and never miss a win." : "They plan several moves ahead.";
                 case RoomOptions.BlockedEnds: return "Exactly five does not win with the other player's marks at both ends.";
@@ -147,7 +150,7 @@ namespace BaseGame.UI
             string lucky = isVietnamese ? "a 1 or a 6" : "a 6";
             var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Die, "Roll and move", "Tap the die, then tap a horse. Horses that can move are lit."),
+                new GuideStep(GuidePicture.Die, "Roll and move", "Tap the die, then a lit horse. Hover to preview its path. Tap a name for the last ten rolls."),
                 new GuideStep(GuidePicture.Horse, "Leave the stable", "You need " + lucky + " to bring a horse out."),
                 new GuideStep(GuidePicture.DieSix, "Roll again", "After " + lucky + " you roll once more. The " + Nth(limit) + " one in a row is lost."),
                 new GuideStep(GuidePicture.Sent, "Send them back", "Land exactly on another player's horse, and it goes back to its stable.")
@@ -172,17 +175,21 @@ namespace BaseGame.UI
             if (room.IsOn(RoomOptions.WinBySide)) ways.Add("a whole side of the board");
             if (room.IsOn(RoomOptions.WinByGroups)) ways.Add("all cities of " + street.GroupsToWin + " colours");
             if (room.IsOn(RoomOptions.WinByResorts)) ways.Add("all " + street.ResortRents.Count + " resorts");
-            return new List<GuideStep>
+            var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Dice, "Roll and go round", "Doubles roll again. Every time you reach Start, you get " + street.Salary + "."),
-                new GuideStep(GuidePicture.Buy, "Buy", "Stop on a city or resort that nobody owns, and you can buy it."),
+                new GuideStep(GuidePicture.Dice, "Roll and go round", "Doubles roll again. Passing Start pays " + street.Salary + "." +
+                    (street.HasTrading && room.IsOn(RoomOptions.Trading) ? " Tap a name to trade before rolling. Bots decline." : "")),
+                new GuideStep(GuidePicture.Buy, "Buy", "Buy an unowned city or resort when you land on it." +
+                    (room.IsOn(RoomOptions.Auctions) ? " If you pass, the highest bid before time runs out wins." : "")),
                 new GuideStep(GuidePicture.Build, "Build", "Add up to 3 houses to the city you stand on. With 3, come back for a landmark."),
                 new GuideStep(GuidePicture.Coin, "Collect rent", "Whoever stops on your place pays you. More houses, more rent."),
-                new GuideStep(GuidePicture.Swap, "Buy it from them", "After paying rent, you can buy that city for " + street.BuyoutRate + " times its worth. Landmarks stay."),
                 ways.Count > 0
                     ? new GuideStep(GuidePicture.Trophy, "Win at once", "Own " + Either(ways) + ".")
                     : new GuideStep(GuidePicture.Trophy, "The end", "After " + street.RoundCap + " rounds the richest player wins.")
             };
+            if (room.IsOn(RoomOptions.Buyouts))
+                steps.Insert(4, new GuideStep(GuidePicture.Swap, "Buy it from them", "After paying rent, you can buy that city for " + street.BuyoutRate + " times its worth. Landmarks stay."));
+            return steps;
         }
 
         private static List<GuideStep> FiveInARow(DraftRoom room)
@@ -190,13 +197,13 @@ namespace BaseGame.UI
             int wins = room.Choice(RoomOptions.WinsNeeded) + 1;
             var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Cross, "Take turns", "Put one mark on any empty square."),
+                new GuideStep(GuidePicture.Cross, "Take turns", "The starting queue is shuffled in group games. The winner stays and the next challenger starts."),
                 new GuideStep(GuidePicture.Five, "Make five", "Across, down or diagonal. Six or more wins too.")
             };
             if (room.IsOn(RoomOptions.BlockedEnds))
                 steps.Add(new GuideStep(GuidePicture.Blocked, "Blocked at both ends", "Exactly five does not win with the other player's marks at both ends."));
             steps.Add(new GuideStep(GuidePicture.Warning, "Watch out for three", "Three in a row with free ends soon becomes five. Block it."));
-            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "On a phone the first tap aims and the second one places. With a mouse, one click is enough."));
+            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "On a phone the first tap aims and the second one places. With a mouse, one click is enough. When time runs out, your highlighted square is played if available."));
             steps.Add(new GuideStep(GuidePicture.Trophy, "The match", (wins == 1 ? "One win decides it." : "The first to win " + wins + " games.") + " With more than two players, the winner stays and the next one plays."));
             return steps;
         }

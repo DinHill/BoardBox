@@ -9,6 +9,10 @@ namespace BaseGame.Gameplay
     public sealed class HomeStretchMatch : BoardMatch<HomeStretchMove>
     {
         private readonly List<int> choices = new List<int>();
+        private readonly List<int>[] rolls = new List<int>[HomeStretchBoard.Colours];
+
+        // Recorded on Apply so a reconnect rebuilds the same history without replaying animations.
+        public IReadOnlyList<int> Rolls(int seat) => rolls[seat] ??= new List<int>(10);
 
         public HomeStretchMatch(HomeStretchConfig config, IReadOnlyList<bool> isBot, MatchTiming timing, TurnSpeed speed, ulong seed)
             : base(isBot, timing, speed, seed) => Game = new HomeStretchGame(config, isBot.Count, seed);
@@ -42,6 +46,13 @@ namespace BaseGame.Gameplay
         protected override bool Play(HomeStretchMove move)
         {
             if (!Game.Apply(move)) return false;
+            foreach (HomeStretchEvent happened in Game.Events)
+            {
+                if (happened.Kind != HomeStretchEventKind.Rolled) continue;
+                List<int> history = rolls[happened.Seat] ??= new List<int>(10);
+                if (history.Count == 10) history.RemoveAt(0);
+                history.Add(happened.To);
+            }
             AfterMove();
             return true;
         }

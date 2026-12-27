@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Privacy · Board Box</title>
+  <link rel="icon" href="/play/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+  <nav><a href="/play/">Board Box</a><a href="/terms">Terms of play</a></nav>
+  <main>
+    <h1>Privacy</h1>
+    <small>Updated 27 December 2026</small>
+    <p>Board Box is a free portfolio demo by DinHill. You can play as a guest without giving us an email address or payment details. There are no ads or purchases. We don’t sell player information or use it for advertising.</p>
+    <p><strong>Before you join,</strong> choose a nickname that keeps your identity private. Anyone with the link can open the demo. Unlisted rooms can still be joined by people who have the code.</p>
+
+    <div class="topics" role="navigation" aria-label="Privacy topics">
+      <a href="#chat">Text chat</a><a href="#voice">Voice chat</a><a href="#retention">Storage times</a><a href="#clear">Clear your data</a>
+    </div>
+
+    <h2>What your browser remembers</h2>
+    <p>Your browser saves your nickname, avatar, age group, game preferences and which guides you’ve seen so you don’t have to set them up again. It can also cache game files for faster loading.</p>
+    <p>Your birth year is checked on your device. Board Box neither saves the year nor sends it to the server. The server receives a yes or no answer about access to typed chat and voice. Players under 13 and those turning 13 this year can use preset phrases and emotes only. Typed messages are hidden from them, and the game hides voice and the public room browser.</p>
+    <p>Each room gives your tab a temporary player ID and a secret rejoin key. The tab keeps them in session storage so refreshing can restore your seat. Another Board Box tab in the same browser using the same guest profile can request those details to take over the seat.</p>
+
+    <h2>Rooms, invites and gameplay</h2>
+    <p>Players and spectators in your room can see your nickname, avatar, seat, ready status and activity in the game. If the host lists the room, visitors can also see its code, game, host nickname and avatar, seat counts and whether play has started. Unlisting removes it from discovery. People who already have the code can still try to join. Hosts can lock the room.</p>
+    <p>Invite links and QR codes contain the room code. If you share a link through another app, that app and the recipients receive it.</p>
+    <p>To keep games in sync and restore dropped connections, the room server handles player IDs, rejoin keys, room settings, connection status, seats and moves. For board and card games, browsers in the room receive the starting game data and moves needed to replay the match. For Last Card and Short Fuse, only seated players receive this replay. A seated player who inspects it may be able to see another hand.</p>
+    <p>For Full Moon, the server holds roles, choices, votes and preset discussion statements as part of the match. It sends each player the view allowed by the game rules.</p>
+
+    <h2 id="chat">Text chat and reactions</h2>
+    <p>The room server receives typed messages, preset phrases and emotes. It filters typed text, checks message timing to limit spam and sends messages to eligible people in the room. Filters can miss things. The server doesn’t keep an archive of ordinary chat. Each browser can display up to 60 recent chat lines. Other players can copy or screenshot what they see.</p>
+
+    <h2 id="voice">Optional voice chat</h2>
+    <p>Joining voice is optional. Your browser may ask for microphone access when you turn on your mic. Cloudflare Realtime forwards live audio to eligible listeners. The service handles connection details and audio session IDs. The game uses microphone levels to show when you speak and shares voice, mute and speaking indicators with the room as the game allows.</p>
+    <p>Board Box doesn’t record or transcribe calls. Other participants could record what they hear. The server keeps a site-wide monthly estimate of voice traffic based on call duration to manage capacity. This total contains no audio.</p>
+    <p>Mute your microphone or leave voice at any time. With Hold V to talk enabled, pressing V can transmit your voice while muted. Muting another player only changes what you hear. To prevent microphone use, revoke access in your browser’s site settings.</p>
+    <p><strong>Full Moon audiences change during play.</strong> Living players’ daytime messages and voice can reach spectators too. At night, living wolves can talk to each other. Eliminated players and spectators can talk to their own group. When the match ends, the whole room can talk together again.</p>
+
+    <h2 id="retention">How long information stays</h2>
+    <p>The server clears saved match data when it closes the match. It keeps temporary room controls, including player IDs and expiry times for ten-minute kicks. When the room empties, the server clears room data and normally reserves the code for ten minutes before it expires.</p>
+    <p>Cloudflare hosts the site, rooms and voice service. It may process IP addresses, request details and technical logs to deliver and protect the service. Its handling of this information is separate from the game’s room timers. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</p>
+
+    <h2 id="clear">Clear your data or ask for help</h2>
+    <p>Use <strong>Settings → Forget me</strong> to clear your saved profile, preferences, age group and this tab’s room keys. This does not erase other players’ copies or end a match for everyone. On a shared device, close all game tabs and clear the site’s data in your browser.</p>
+    <p>For privacy questions, ask DinHill for a private way to follow up. Post only a general request on the <a href="https://github.com/DinHill/BoardBox/issues">public issue tracker</a>. Never post personal details, children’s information, room codes, keys, recordings or chat transcripts there.</p>
+    <footer><a href="/play/">Back to the game</a><a href="/terms">Terms of play</a></footer>
+  </main>
+</body>
+</html>

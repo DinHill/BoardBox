@@ -12,7 +12,7 @@ namespace BaseGame.UI
         private readonly UIService ui;
         private readonly RoomList list;
         private readonly ScrollView view = new ScrollView();
-        private BoardGame game;
+        private BoardGame? game;
         private bool isOpen;
 
         public RoomBrowser(UIService ui, RoomList list)
@@ -24,13 +24,13 @@ namespace BaseGame.UI
             list.OnChanged += Fill;
         }
 
-        public void Show(BoardGame game)
+        public void Show(BoardGame? game = null)
         {
             this.game = game;
             isOpen = true;
             list.Open();
             Fill();
-            ui.Dialog.Show(UiText.GameName(game), UiText.OpenRooms, UiText.CreateNewRoom, () => ui.CreateRoom(game), "Close", content: view);
+            ui.Dialog.Show(game.HasValue ? UiText.GameName(game.Value) : UiText.BrowseRooms, UiText.OpenRooms, UiText.CreateNewRoom, () => ui.CreateRoom(game), "Close", content: view);
         }
 
         public void Tick(float deltaTime)
@@ -47,7 +47,7 @@ namespace BaseGame.UI
         }
 
         /// <summary>Splits the rooms into the ones that play this game and the others, each in the order they came.</summary>
-        public static (List<RoomListing> Here, List<RoomListing> Others) Split(IReadOnlyList<RoomListing> rooms, BoardGame game)
+        public static (List<RoomListing> Here, List<RoomListing> Others) Split(IReadOnlyList<RoomListing> rooms, BoardGame? game)
         {
             var here = new List<RoomListing>();
             var others = new List<RoomListing>();
@@ -55,7 +55,7 @@ namespace BaseGame.UI
             {
                 // A game that this version does not know yet.
                 if (!Enum.IsDefined(typeof(BoardGame), room.game)) continue;
-                ((BoardGame)room.game == game ? here : others).Add(room);
+                (!game.HasValue || (BoardGame)room.game == game ? here : others).Add(room);
             }
             return (here, others);
         }
@@ -63,13 +63,19 @@ namespace BaseGame.UI
         private void Fill()
         {
             view.Clear();
+            var refresh = new Button(() => { list.Open(); Fill(); }) { text = UiText.RefreshRooms };
+            refresh.RemoveFromClassList(Button.ussClassName);
+            refresh.AddToClassList("btn");
+            refresh.AddToClassList("btn--secondary");
+            refresh.SetEnabled(list.State != RoomListState.Loading);
+            view.Add(refresh);
             if (list.State != RoomListState.Ready)
             {
                 AddLine(list.State == RoomListState.Loading ? UiText.LookingForRooms : UiText.NoRoomList, "body-text");
                 return;
             }
             (List<RoomListing> here, List<RoomListing> others) = Split(list.Rooms, game);
-            if (here.Count == 0) AddLine(UiText.NoOpenRooms, "body-text");
+            if (here.Count == 0) AddLine(game.HasValue ? UiText.NoOpenRooms : UiText.NoListedRooms, "body-text");
             foreach (RoomListing room in here) view.Add(Row(room));
             if (others.Count == 0) return;
             AddLine(UiText.OtherGames, "h3");
@@ -89,7 +95,7 @@ namespace BaseGame.UI
             var row = new Button(() =>
             {
                 ui.Dialog.Hide();
-                ui.JoinRoom(room.code);
+                ui.JoinListedRoom(room.code);
             });
             row.RemoveFromClassList(Button.ussClassName);
             row.AddToClassList("room-list__row");

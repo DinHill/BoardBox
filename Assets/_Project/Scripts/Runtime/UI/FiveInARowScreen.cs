@@ -85,7 +85,8 @@ namespace BaseGame.UI
             timeline.Clear();
             effects.Stop();
             endTimer = 0f;
-            match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed);
+            match = new FiveInARowMatch(FiveInARowMatch.ConfigFor(Ui.FiveInARowRules, room), bots, Ui.Timing, room.Speed, seed, soloPractice: Online == null);
+            match.AimedSquare = seat => seat == You && IsYourTurn && !Ui.IsBusy ? board.Aim : -1;
             match.OnMoved += ShowMove;
             Follow(match);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].Show(Players[seat], Players[seat].Seat);
@@ -229,6 +230,11 @@ namespace BaseGame.UI
             if (match == null) return;
             bool canPlace = IsYourTurn && board.Choice >= 0;
             place.style.visibility = canPlace ? Visibility.Visible : Visibility.Hidden;
+            if (canPlace)
+            {
+                int size = Game.Config.Size;
+                place.text = "Place " + (char)('A' + board.Choice % size) + (board.Choice / size + 1);
+            }
             status.text = canPlace ? UiText.TapAgain : StatusLine();
             status.EnableInClassList("table__turn--yours", IsYourTurn);
         }

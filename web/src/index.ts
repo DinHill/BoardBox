@@ -1,10 +1,11 @@
 import type { Env } from "./env.ts";
+import { serveBuild } from "./build.ts";
 
 export { RoomServer } from "./room.ts";
 export { VoiceBudget } from "./budget.ts";
 export { RoomList } from "./list.ts";
 
-const ROOM_PATH = /^\/api\/room\/([A-Za-z0-9_-]{4,64})$/;
+const ROOM_PATH = /^\/api\/room\/([A-Za-z0-9]{6})$/;
 const GAME_PATH = "/play/";
 // What a friend gets: /r/KTM482 or /r/KTM-482.
 const INVITE_PATH = /^\/r\/([A-Za-z0-9]{3}-?[A-Za-z0-9]{3})\/?$/;
@@ -12,8 +13,12 @@ const INVITE_PATH = /^\/r\/([A-Za-z0-9]{3}-?[A-Za-z0-9]{3})\/?$/;
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/play/Build/")) return serveBuild(request, env.ASSETS);
+    if (url.pathname === "/voice-test.html" && url.hostname === "127.0.0.1" && env.LOCAL_VOICE_TEST) {
+      return new Response(env.LOCAL_VOICE_TEST, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     // The game always runs under one address, so the browser keeps one set of saved names and settings.
-    if (url.pathname === "/") return goTo(GAME_PATH);
+    if (url.pathname === "/") return env.ASSETS.fetch(request);
     if (url.pathname.startsWith("/r/")) {
       const code = INVITE_PATH.exec(url.pathname)?.[1].replace("-", "").toUpperCase();
       return goTo(code ? `${GAME_PATH}?room=${code}` : GAME_PATH);
@@ -26,7 +31,7 @@ export default {
     if (!room) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     if (!isAllowedOrigin(request, url, env)) return new Response("Wrong site", { status: 403 });
-    return env.ROOMS.getByName(room[1]).fetch(request);
+    return env.ROOMS.getByName(room[1].toUpperCase()).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
 

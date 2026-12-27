@@ -116,7 +116,14 @@ namespace BaseGame.UI
         private bool isMicBlocked;
         private float voiceVolume = 1f;
         private bool holdToTalk;
+        private int codeRetries;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private float reloadAt = float.PositiveInfinity;
+#endif
         private bool isRoomWaiting;
+        private bool quickAfterProfile;
+        private bool browseAfterProfile;
+        private bool listOnCreate;
         private UiScreen current;
         private Vector2 lastView;
         private Rect lastSafe;
@@ -268,6 +275,21 @@ namespace BaseGame.UI
             Page.Tick();
             touchFields?.Tick(delta);
             link.Tick(delta);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (Time.realtimeSinceStartup >= reloadAt && current.HasTopBar && !Dialog.IsOpen)
+            {
+                reloadAt = float.PositiveInfinity;
+                var actions = new VisualElement();
+                actions.Add(ActionButton("Retry", "btn--secondary", () =>
+                {
+                    WebTransport.BoardBoxRetry();
+                    reloadAt = Time.realtimeSinceStartup + 10f;
+                }));
+                actions.Add(ActionButton("Leave", "btn--danger", () => Show(ScreenId.Home)));
+                Dialog.Show("Still reconnecting", UiText.ServiceUnavailable,
+                    "Reload", WebTransport.BoardBoxReload, "Keep waiting", content: actions);
+            }
+#endif
             Voice.SetHoldToTalk(holdToTalk, holdToTalk && GameInput.TalkHeld && !IsTyping);
             if (GameInput.ChatPressed && !IsBusy && current.HasTopBar) ToggleChat();
             if (IsSideOpen) sideContent.Tick();
@@ -361,11 +383,29 @@ namespace BaseGame.UI
             EnterOrAsk();
         }
 
+        internal void JoinListedRoom(string code)
+        {
+            if (!HasRoomList || IsNewHere) return;
+            OpenRoom(code, Profile.Name, Profile.Avatar, isJoining: true, fromList: true);
+            Show(ScreenId.Room);
+        }
+
         /// <summary>Remembers the name and avatar, then goes on to the room, or back to the first screen.</summary>
         public void UseProfile(string playerName, string avatar)
         {
             Profile.Save(playerName, avatar);
-            if (isRoomWaiting) EnterRoom();
+            if (quickAfterProfile)
+            {
+                quickAfterProfile = false;
+                PlayNow();
+            }
+            else if (browseAfterProfile)
+            {
+                browseAfterProfile = false;
+                Show(ScreenId.Home);
+                ((HomeScreen)current).Browse();
+            }
+            else if (isRoomWaiting) EnterRoom();
             else Show(ScreenId.Home);
         }
 
@@ -386,7 +426,21 @@ namespace BaseGame.UI
 
         private void EnterRoom()
         {
+            if (codeToJoin == null && HasRoomList)
+            {
+                isRoomWaiting = false;
+                Show(ScreenId.Home);
+                Dialog.Show(UiText.RoomAccess, UiText.RoomPrivacy, UiText.ListRoom, () => OpenChosenRoom(true),
+                    "Cancel", content: ActionButton(UiText.PrivateRoom, "btn--secondary", () => OpenChosenRoom(false)));
+                return;
+            }
+            OpenChosenRoom(false);
+        }
+
+        private void OpenChosenRoom(bool listed)
+        {
             OpenRoom(codeToJoin ?? NewCode(), Profile.Name, Profile.Avatar, codeToJoin != null);
+            listOnCreate = listed;
             if (gameToOpen.HasValue) Room.SetGame(gameToOpen.Value);
             Show(ScreenId.Room);
         }
@@ -598,7 +652,7 @@ namespace BaseGame.UI
         /// <summary>The voice button: joins first, then mutes and unmutes. Joining asks for the microphone, on phones too.</summary>
         public void ToggleVoice()
         {
-            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(false));
+            if (Voice.State == VoiceState.Off) WithAge(() => Voice.Join(Application.isMobilePlatform));
             else if (Voice.State == VoiceState.Joining) Voice.Leave();
             else Voice.SetMuted(!Voice.IsMuted);
         }
@@ -656,7 +710,7 @@ namespace BaseGame.UI
             foreach (DraftPlayer player in Room.Players) ApplyVolume(player);
         }
 
-        public void SetHoldToTalk(bool on) => holdToTalk = on;
+        public void SetHoldToTalk(bool on) => holdToTalk = on && !Application.isMobilePlatform;
 
         public void SetInterfaceSize(float size) => interfaceSize = size;
 
@@ -670,6 +724,9 @@ namespace BaseGame.UI
         {
             settingsPanel.Hide();
             Profile.Forget();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebTransport.BoardBoxForgetRooms();
+#endif
             Settings.Forget();
             settingsPanel.Load();
             nameScreen.Randomize();
@@ -829,9 +886,38 @@ namespace BaseGame.UI
             RefreshAge();
             RefreshProfile();
             // Who is playing comes first, then the games or the room of the friend's link.
+            // Show() rewrites the address. Capture one-shot links before opening the profile.
+            string launch = Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var address)
+                ? address.Query : string.Empty;
             string invitedTo = Page.RoomInAddress;
             Show(IsNewHere ? ScreenId.Name : ScreenId.Home);
             if (invitedTo != null) JoinRoom(invitedTo);
+            else if (launch == "?browse")
+            {
+                if (IsNewHere) browseAfterProfile = true;
+                else ((HomeScreen)current).Browse();
+            }
+            else if (launch == "?quick")
+            {
+                if (IsNewHere) quickAfterProfile = true;
+                else PlayNow();
+            }
+            else if (launch == "?create") CreateRoom();
+            else if (GameFromLink(launch) is BoardGame game) CreateRoom(game);
+        }
+
+        public static BoardGame? GameFromLink(string query)
+        {
+            return query switch
+            {
+                "?create=last-card" => BoardGame.LastCard,
+                "?create=home-stretch" => BoardGame.HomeStretch,
+                "?create=billion-street" => BoardGame.BillionStreet,
+                "?create=five-in-a-row" => BoardGame.FiveInARow,
+                "?create=short-fuse" => BoardGame.ShortFuse,
+                "?create=full-moon" => BoardGame.FullMoon,
+                _ => null
+            };
         }
 
         private static bool IsButton(VisualElement tapped) =>
@@ -870,7 +956,7 @@ namespace BaseGame.UI
             return made;
         }
 
-        private Button ActionButton(string text, string look, Action action)
+        internal Button ActionButton(string text, string look, Action action)
         {
             var button = new Button(() => { Dialog.Hide(); action(); }) { text = text };
             button.RemoveFromClassList(Button.ussClassName);
@@ -881,8 +967,11 @@ namespace BaseGame.UI
 
         // ---- Details ----
 
-        private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false)
+        private void OpenRoom(string code, string playerName, string avatar, bool isJoining = false, bool fromList = false)
         {
+            listOnCreate = false;
+            shownRevision = -1;
+            codeRetries = isJoining ? 0 : 3;
             sideContent.ClearChat();
             sideContent.ShowVoice(false);
             ClearUnread();
@@ -892,7 +981,7 @@ namespace BaseGame.UI
             hadFriends = hasSeenRoom = isAsked = false;
             sideContent.RefreshAudience();
             if (pretend == null) Room.Open(code, playerName, avatar);
-            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining);
+            link.Open(code, playerName, avatar, AgeAnswer.Current == AgeGroup.GrownUp, isJoining, fromList);
         }
 
         private void SyncPeople()
@@ -982,6 +1071,11 @@ namespace BaseGame.UI
             if (text == shownSetup) return;
             shownSetup = text;
             link.SendSetup(setup);
+            if (listOnCreate)
+            {
+                link.SetListed(true);
+                listOnCreate = false;
+            }
         }
 
         // ---- A game with friends ----
@@ -1039,8 +1133,24 @@ namespace BaseGame.UI
 
         private void EndRoom(RoomEnd reason)
         {
+            if (reason == RoomEnd.CodeTaken && codeRetries > 0)
+            {
+                codeRetries--;
+                Room.ReplaceCode(NewCode());
+                Page.ShowRoom(Room.Code);
+                link.Open(Room.Code, Profile.Name, Profile.Avatar, AgeAnswer.Current == AgeGroup.GrownUp);
+                return;
+            }
+            string code = Room.Code;
             Show(ScreenId.Home);
-            if (reason == RoomEnd.NoRoom) Dialog.Show(UiText.NoRoomTitle, UiText.Ended(reason), UiText.CreateRoom, () => CreateRoom(), "Close");
+            if (reason == RoomEnd.StaleListing)
+            {
+                ((HomeScreen)current).Browse();
+                Toast(UiText.Ended(reason));
+            }
+            else if (reason == RoomEnd.NoRoom) ((HomeScreen)current).AskCode(code);
+            else if (reason == RoomEnd.OpenedElsewhere || reason == RoomEnd.Error)
+                Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), reason == RoomEnd.OpenedElsewhere ? "Play here" : "Retry", () => JoinRoom(code), "Close");
             else Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");
         }
 
@@ -1090,10 +1200,18 @@ namespace BaseGame.UI
 
         // Something the player has to know for as long as it lasts.
         private string LastingHint => Voice.NeedsTap ? UiText.TapToHear
-            : link.Status == RoomStatus.Reconnecting && current.HasTopBar && HasFriends() ? UiText.LostConnection : null;
+            : link.Status == RoomStatus.Reconnecting && current.HasTopBar ? UiText.LostConnection : null;
 
         private void ShowConnection(RoomStatus status)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (status == RoomStatus.Reconnecting) reloadAt = Time.realtimeSinceStartup + 10f;
+            else
+            {
+                reloadAt = float.PositiveInfinity;
+                if (Dialog.IsShowing(WebTransport.BoardBoxReload)) Dialog.Hide();
+            }
+#endif
             if (LastingHint == UiText.LostConnection) Toast(UiText.LostConnection);
             else if (status == RoomStatus.Open && toast.text == UiText.LostConnection) Toast(UiText.Connected);
         }
@@ -1135,7 +1253,7 @@ namespace BaseGame.UI
             if (!Voice.IsMuted) isMicBlocked = false;
             if (isOn && lastVoice != VoiceState.On)
             {
-                Toast(isMicBlocked ? UiText.Problem(VoiceProblem.NoMicrophone) : Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
+                Toast(isMicBlocked ? UiText.Problem(VoiceProblem.NoMicrophone) : holdToTalk ? UiText.HoldVoice : Voice.IsMuted ? UiText.VoiceJoinedMuted : UiText.VoiceJoined);
             }
             else if (isOn && Voice.IsMuted != lastMuted) Toast(Voice.IsMuted ? UiText.VoiceMuted : UiText.VoiceUnmuted);
             else if (Voice.State == VoiceState.Off && lastVoice == VoiceState.On) Toast(UiText.VoiceLeft);
@@ -1165,7 +1283,7 @@ namespace BaseGame.UI
             voiceIcon.EnableInClassList("icon-microphone", inVoice && !Voice.IsMuted);
             voiceIcon.EnableInClassList("icon-microphone-slash", inVoice && Voice.IsMuted);
             voiceButton.EnableInClassList("icon-button--gold", inVoice && !Voice.IsMuted);
-            voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
+            voiceLabel.text = Voice.State == VoiceState.Joining ? UiText.Joining : !inVoice ? UiText.JoinVoice : holdToTalk ? "Hold V" : Voice.IsMuted ? UiText.Muted : UiText.MicOn;
             hangUp.EnableInClassList("hang-up--on", inVoice);
             app.EnableInClassList("app--in-voice", inVoice);
             int talking = 0;

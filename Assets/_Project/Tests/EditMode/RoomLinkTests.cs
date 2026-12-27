@@ -321,6 +321,9 @@ namespace BaseGame.Tests
             List<RoomListing> rooms = RoomList.Read(answer);
             CollectionAssert.AreEqual(new[] { "KTM482", "ABC234", "ABC235" }, rooms.Select(room => room.code));
             Assert.IsTrue(rooms[0].playing);
+            var (all, extra) = RoomBrowser.Split(rooms, null);
+            CollectionAssert.AreEqual(new[] { "KTM482", "ABC234" }, all.Select(room => room.code));
+            Assert.IsEmpty(extra);
             var (here, others) = RoomBrowser.Split(rooms, BoardGame.HomeStretch);
             CollectionAssert.AreEqual(new[] { "KTM482" }, here.Select(room => room.code));
             CollectionAssert.AreEqual(new[] { "ABC234" }, others.Select(room => room.code), "a game from a newer version is not shown");
@@ -330,6 +333,19 @@ namespace BaseGame.Tests
         [TestCase("")]
         [TestCase("<html>")]
         public void RoomList_NoRealAnswer_IsNoList(string answer) => Assert.IsNull(RoomList.Read(answer));
+
+        [Test]
+        public void Link_SelectionChecksTheListingOnlyUntilWelcome()
+        {
+            link.Open("KTM482", "Guest", "fox", true, isJoining: true, fromList: true);
+            StringAssert.Contains("\"fromList\":true", transport.Hello);
+            Enter();
+            StringAssert.Contains("\"fromList\":false", transport.Hello);
+            var ends = new List<RoomEnd>();
+            link.OnEnded += ends.Add;
+            Arrive("{'t':'status','state':'closed','reason':4010}");
+            CollectionAssert.AreEqual(new[] { RoomEnd.StaleListing }, ends);
+        }
 
         [Test]
         public void Link_NobodyOpenedTheRoom_SaysSo()
@@ -412,6 +428,35 @@ namespace BaseGame.Tests
             Assert.IsTrue(you.IsHost);
             Assert.IsTrue(room.IsLocked);
             Assert.AreEqual(2, room.Players.Count);
+        }
+
+        [Test]
+        public void LandingPage_OnlyOpensKnownGames()
+        {
+            string[] names = { "last-card", "home-stretch", "billion-street", "five-in-a-row", "short-fuse", "full-moon" };
+            for (int i = 0; i < names.Length; i++) Assert.AreEqual((BoardGame)i, UIService.GameFromLink("?create=" + names[i]));
+            Assert.IsNull(UIService.GameFromLink("?create=99"));
+            Assert.IsNull(UIService.GameFromLink("?room=ABC234"));
+        }
+
+        [Test]
+        public void Room_SeatMovesRespectOccupantsAndQueueOrder()
+        {
+            var room = new DraftRoom();
+            room.Open("KTM482", "me", "fox");
+            room.SetGame(BoardGame.HomeStretch);
+            room.AddBot(1);
+            Assert.IsFalse(room.MoveTo(1));
+            Assert.IsFalse(room.MoveTo(4));
+            Assert.IsTrue(room.MoveTo(3));
+            Assert.AreSame(room.You, room.AtSeat(3));
+            var people = new[] { Person("me", true), Person("a"), Person("b"), Person("c"), Person("d") };
+            room.Sync(people, "me", false);
+            room.Remove(room.AtSeat(1));
+            Assert.AreEqual("c", room.AtSeat(1).Id);
+            Assert.AreEqual(-1, room.ById("d").Seat);
+            room.SetGame(BoardGame.LastCard);
+            Assert.GreaterOrEqual(room.ById("d").Seat, 0);
         }
 
         [Test]

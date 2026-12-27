@@ -66,6 +66,9 @@ namespace BaseGame.Gameplay
             config.WinBySide = room.IsOn(RoomOptions.WinBySide);
             config.WinByGroups = room.IsOn(RoomOptions.WinByGroups);
             config.WinByResorts = room.IsOn(RoomOptions.WinByResorts);
+            config.HasTrading &= room.IsOn(RoomOptions.Trading);
+            config.HasAuctions = room.IsOn(RoomOptions.Auctions);
+            config.HasBuyout &= room.IsOn(RoomOptions.Buyouts);
             return config;
         }
 
@@ -77,13 +80,58 @@ namespace BaseGame.Gameplay
         protected override bool IsClock(BillionStreetMove move) => move.Action is StreetAction.TimeUp or StreetAction.CloseAuction;
         protected override bool IsReaction(BillionStreetMove move) => move.Action is StreetAction.TimeUp or StreetAction.Bid;
 
-        // Nobody can offer a trade yet, so a trade has no numbers.
-        protected override int[] Write(BillionStreetMove move) => new[] { move.Seat, (int)move.Action, move.Value };
+        // A trade can cover the whole 32-tile board. Each 16-bit half fits the
+        // room protocol's nine-digit limit, even for the last tile.
+        private static int Mask(int[] tiles, int first)
+        {
+            int bits = 0;
+            foreach (int tile in tiles)
+                if (tile >= first && tile < first + 16) bits |= 1 << (tile - first);
+            return bits;
+        }
+
+        private static int[] Tiles(int low, int high)
+        {
+            var tiles = new List<int>();
+            for (int tile = 0; tile < 32; tile++)
+                if (((tile < 16 ? low : high) & (1 << (tile % 16))) != 0) tiles.Add(tile);
+            return tiles.ToArray();
+        }
+
+        protected override int[] Write(BillionStreetMove move)
+        {
+            if (move.Action == StreetAction.Bid)
+                return new[] { move.Seat, (int)move.Action, move.Value, Game.State.TurnNumber, Game.CurrentTile };
+            if (move.Action != StreetAction.OfferTrade) return new[] { move.Seat, (int)move.Action, move.Value };
+            StreetTrade t = move.Trade;
+            return new[] { move.Seat, (int)move.Action, t.To, t.GivesCash, t.WantsCash,
+                Mask(t.Gives, 0), Mask(t.Gives, 16), Mask(t.Wants, 0), Mask(t.Wants, 16) };
+        }
 
         protected override bool TryRead(int[] numbers, out BillionStreetMove move)
         {
-            move = numbers.Length == 3 ? new BillionStreetMove(numbers[0], (StreetAction)numbers[1], numbers[2]) : default;
-            return numbers.Length == 3;
+            move = default;
+            if (numbers.Length < 3) return false;
+            var action = (StreetAction)numbers[1];
+            if (action == StreetAction.OfferTrade)
+            {
+                if (numbers.Length != 9) return false;
+                for (int i = 5; i < 9; i++) if ((uint)numbers[i] > ushort.MaxValue) return false;
+                move = new BillionStreetMove(numbers[0], action, trade: new StreetTrade
+                {
+                    To = numbers[2], GivesCash = numbers[3], WantsCash = numbers[4],
+                    Gives = Tiles(numbers[5], numbers[6]), Wants = Tiles(numbers[7], numbers[8])
+                });
+                return true;
+            }
+            // A higher bid may arrive after a competing bid but never in a later auction.
+            if (action == StreetAction.Bid)
+            {
+                if (numbers.Length != 5 || numbers[3] != Game.State.TurnNumber || numbers[4] != Game.CurrentTile) return false;
+            }
+            else if (numbers.Length != 3) return false;
+            move = new BillionStreetMove(numbers[0], action, numbers[2]);
+            return true;
         }
 
         protected override bool Play(BillionStreetMove move)

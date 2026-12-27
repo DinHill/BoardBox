@@ -78,6 +78,21 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Guide_StreetOptionsFitTogetherAndRaceShowsWholeSeconds()
+        {
+            var room = RoomFor(BoardGame.BillionStreet);
+            room.SetChoice(room.Options.First(option => option.Label == RoomOptions.Match), 1);
+            room.SetSwitch(room.Options.First(option => option.Label == RoomOptions.Auctions), true);
+            var steps = GuideText.Steps(room.Game, numbers, room);
+            Assert.LessOrEqual(steps.Count, MostSteps);
+            Assert.IsTrue(steps.All(step => step.Text.Length <= LongestStep));
+            StringAssert.Contains("trade", AllSteps(room));
+            StringAssert.Contains("highest bid", AllSteps(room));
+            Assert.AreEqual(23, numbers.TurnSeconds(BoardGame.HomeStretch, TurnSpeed.Relaxed));
+            Assert.AreEqual(8, numbers.TurnSeconds(BoardGame.HomeStretch, TurnSpeed.Fast));
+        }
+
+        [Test]
         public void Guide_BillionStreet_NamesOnlyTheWaysToWinThatAreOn()
         {
             DraftRoom room = RoomFor(BoardGame.BillionStreet);

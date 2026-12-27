@@ -75,6 +75,65 @@ namespace BaseGame.Tests
             Assert.Less(match.TimeLeft, 0.2f);
         }
 
+        private sealed class Wire : IMatchLine
+        {
+            public int YourSeat => 0;
+            public bool Drives => true;
+            public string Move;
+            public void Send(int at, bool isOwn, string move, int late) => Move = move;
+            public void Finish(int moves) { }
+        }
+
+        [Test]
+        public void Trade_TransfersBothEndsOfTheBoardThroughTheRoomProtocol()
+        {
+            BillionStreetMatch Create()
+            {
+                var match = Start(new[] { false, false }, new BillionStreetConfig { HasTrading = true });
+                match.Game.State.Owner[1] = match.Game.State.Owner[31] = 0;
+                match.Game.State.Owner[DaLat] = 1;
+                return match;
+            }
+            var sender = Create();
+            var wire = new Wire();
+            sender.Connect(wire, new string[0]);
+            Do(sender, 0, StreetAction.OfferTrade, trade: new StreetTrade
+            {
+                To = 1, Gives = new[] { 31, 1 }, Wants = new[] { DaLat }, GivesCash = 12, WantsCash = 9
+            });
+            StringAssert.IsMatch(@"^-?\d{1,18}( -?\d{1,9}){2,25}$", wire.Move);
+            var guest = Create();
+            int cash = guest.Game.State.Cash[0];
+            guest.Connect(wire, new[] { wire.Move });
+            Assert.AreEqual(StreetStep.Trade, guest.Game.State.Step);
+            Do(guest, 1, StreetAction.AcceptTrade);
+            guest.Arrive(wire.Move);
+            guest.Tick(Frame);
+            Assert.AreEqual(1, guest.Game.State.Owner[1]);
+            Assert.AreEqual(1, guest.Game.State.Owner[31]);
+            Assert.AreEqual(0, guest.Game.State.Owner[DaLat]);
+            Assert.AreEqual(cash - 3, guest.Game.State.Cash[0]);
+        }
+
+        [Test]
+        public void Auction_AStaleBidCannotBuyAnotherProperty()
+        {
+            var match = Start(new[] { false, false }, new BillionStreetConfig { HasAuctions = true });
+            var wire = new Wire();
+            match.Game.State.Position[0] = DaLat;
+            match.Game.State.Step = StreetStep.Auction;
+            match.Connect(wire, new string[0]);
+            Do(match, 1, StreetAction.Bid, 50);
+            match.Game.State.Position[0] = 1;
+            match.Arrive(wire.Move);
+            match.Tick(Frame);
+            Assert.AreEqual(0, match.Game.State.HighBid);
+            match.Game.State.Position[0] = DaLat;
+            match.Arrive(wire.Move);
+            match.Tick(Frame);
+            Assert.AreEqual(50, match.Game.State.HighBid);
+        }
+
         [Test]
         public void Trade_HasItsOwnTimerAndTheTurnGoesOnWhereItWas()
         {
@@ -151,13 +210,20 @@ namespace BaseGame.Tests
             Assert.AreEqual(20, config.RoundCap);
             Assert.AreEqual(0f, config.TimeCap);
             Assert.IsTrue(config.WinBySide && config.WinByGroups && config.WinByResorts);
+            Assert.IsFalse(config.HasAuctions || config.HasTrading);
             room.SetChoice(room.Options[0], 1);
             room.SetSwitch(room.Options[3], false);
             config = BillionStreetMatch.ConfigFor(rules, room);
-            Assert.AreEqual(30, config.RoundCap);
+            Assert.AreEqual(24, config.RoundCap);
             Assert.AreEqual(1500f, config.TimeCap);
             Assert.IsTrue(config.WinBySide);
             Assert.IsFalse(config.WinByGroups);
+            Assert.IsTrue(config.HasTrading);
+            room.SetSwitch(room.Options[6], true);
+            room.SetSwitch(room.Options[7], false);
+            config = BillionStreetMatch.ConfigFor(rules, room);
+            Assert.IsTrue(config.HasAuctions);
+            Assert.IsFalse(config.HasBuyout);
             Object.DestroyImmediate(rules);
         }
     }

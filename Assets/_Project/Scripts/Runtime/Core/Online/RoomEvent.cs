@@ -63,6 +63,7 @@ namespace BaseGame.Core.Online
         public string id;
         public string secret;
         public bool join;
+        public bool fromList;
         public string text;
         public int phrase;
         public string group;

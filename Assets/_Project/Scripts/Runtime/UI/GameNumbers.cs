@@ -40,7 +40,7 @@ namespace BaseGame.UI
         public HomeStretchConfig Horses(bool isQuick) => horses.ToConfig(isQuick);
 
         /// <summary>The seconds of one turn, or 0 without a timer.</summary>
-        public int TurnSeconds(BoardGame game, TurnSpeed speed) => Mathf.RoundToInt(timing.Factor(speed) * game switch
+        public int TurnSeconds(BoardGame game, TurnSpeed speed) => Mathf.CeilToInt(timing.Factor(speed) * game switch
         {
             BoardGame.HomeStretch => timing.HorseTurn,
             BoardGame.BillionStreet => timing.StreetTurn,

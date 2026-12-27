@@ -231,6 +231,18 @@ namespace BaseGame.UI
             yourRoleName.text = !view.IsWatching && !view.IsAlive ? UiText.Out : UiText.RoleName(yours);
             Swap(view.IsWatching || view.IsAlive ? RoleCardView.IconOf(yours) : "icon-ghost-fill");
             title.text = UiText.MoonTitle(view.Phase, view.day);
+            // Only count the public ready flags. Never reveal progress at night.
+            if (view.Phase == MoonPhase.Vote)
+            {
+                int voted = 0, alive = 0;
+                foreach (MoonSeatView seat in view.players)
+                {
+                    if (!seat.alive) continue;
+                    alive++;
+                    if (seat.done) voted++;
+                }
+                title.text += " · " + voted + "/" + alive;
+            }
             line.text = aimed >= 0 ? UiText.CheckThem(NameOf(aimed)) : UiText.MoonNews(view, NameOf);
             ShowMiddle(view);
 
@@ -243,6 +255,7 @@ namespace BaseGame.UI
             voteNow.EnableInClassList("btn--off", canTalk && view.players[view.you].done);
             Toggle(skip, view.Phase == MoonPhase.Vote && view.IsAlive);
             skip.EnableInClassList("btn--off", view.YourPick == MoonGame.Skip);
+            skip.text = view.YourPick == MoonGame.Skip ? "Skipped" : "Skip";
             Toggle(buttons, view.IsAlive && view.Phase is MoonPhase.Talk or MoonPhase.Vote);
             if (asking >= 0 && (!canTalk || !view.IsLiving(asking))) CloseAbout();
         }

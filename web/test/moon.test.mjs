@@ -1,4 +1,5 @@
 // Full Moon: the rules, and that nobody is ever sent what they may not know.
+import { numbers, playGames } from "../tools/moon-games.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -7,15 +8,6 @@ import { Village } from "../src/village.ts";
 
 const cases = JSON.parse(readFileSync(new URL("./moon-cases.json", import.meta.url), "utf8")).cases;
 const people = (count) => Array.from({ length: count }, (_, i) => ({ id: "p" + i, name: "P" + i, avatar: "fox", bot: false }));
-
-/** The same numbers every run. */
-function numbers(seed) {
-  let state = seed + 1;
-  return (count) => {
-    state = Math.imul(state ^ (state >>> 15), 0x2c1b3c6d) + 0x9e3779b9;
-    return ((state ^ (state >>> 13)) >>> 0) % count;
-  };
-}
 
 for (const { name, roles, steps } of cases) {
   test("rules: " + name, () => {
@@ -41,29 +33,6 @@ test("roles for every number of players", () => {
     assert.deepEqual(deal(players, numbers(players)).sort(), rolesFor(players).sort());
   }
 });
-
-/** Plays bot games and calls `look` after every change. */
-function playGames(players, games, look) {
-  const wins = { village: 0, wolves: 0 };
-  for (let game = 0; game < games; game++) {
-    const random = numbers(game * 31 + players);
-    const moon = start(deal(players, random));
-    for (let step = 0; moon.phase !== "over"; step++) {
-      assert.ok(step < 400, "the game ends");
-      for (let seat = 0; seat < players; seat++) {
-        const said = botSay(moon, seat, random);
-        if (said) say(moon, said.seat, said.line, said.about);
-        const target = botPick(moon, seat, random);
-        if (target !== NONE) assert.ok(pick(moon, seat, target), "a bot only does what is allowed");
-        look(moon);
-      }
-      next(moon, random);
-      look(moon);
-    }
-    wins[moon.winner]++;
-  }
-  return wins;
-}
 
 test("nobody is shown a role, a choice or a finding they may not know", () => {
   let looks = 0;

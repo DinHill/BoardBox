@@ -66,7 +66,12 @@ namespace BaseGame.UI
             Value = amount > 0.82f ? result : (result + face * 5 + face / 2) % 6 + 1;
             // Three hops, each one lower than the last.
             float left = 1f - amount;
-            float hop = Mathf.Abs(Mathf.Sin(Mathf.Sqrt(amount) * Mathf.PI * 3f)) * left;
+            // Parabolic arcs get shorter after each impact. No first-frame jump on slow phones.
+            float start = amount < 0.5f ? 0f : amount < 0.8f ? 0.5f : 0.8f;
+            float duration = start == 0f ? 0.5f : start == 0.5f ? 0.3f : 0.2f;
+            float phase = Mathf.Clamp01((amount - start) / duration);
+            float relativeHeight = duration * duration / (0.5f * 0.5f);
+            float hop = 4f * phase * (1f - phase) * relativeHeight;
             style.rotate = new Rotate(left * left * Turns);
             style.translate = new Translate(0f, -hop * HopHeight * Mathf.Max(1f, contentRect.height));
             style.scale = new Scale(Vector2.one * (1f + hop * 0.16f));

@@ -37,6 +37,9 @@ namespace BaseGame.UI
         private readonly Label status;
         private readonly Button roll;
         private readonly HorseButton[] buttons = new HorseButton[MaxHorses];
+        private readonly Label history = new Label { pickingMode = PickingMode.Ignore, enableRichText = false };
+        private int historySeat = -1;
+        private float historyLeft;
         private HomeStretchMatch match;
         private float endTimer;
         private bool isStale;
@@ -61,12 +64,17 @@ namespace BaseGame.UI
             {
                 int horse = i;
                 buttons[i] = new HorseButton(horse + 1, () => TapHorse(horse));
+                buttons[i].RegisterCallback<PointerEnterEvent>(_ => board.Preview(horse));
+                buttons[i].RegisterCallback<PointerLeaveEvent>(_ => board.Preview(-1));
                 bar.Add(buttons[i]);
             }
             roll.clicked += Roll;
             die.pickingMode = PickingMode.Position;
             die.RegisterCallback<ClickEvent>(_ => Roll());
             area.Add(effects);
+            history.AddToClassList("roll-history");
+            area.Add(history);
+            HideHistory();
             board.OnHorseTapped += (colour, horse) =>
             {
                 if (match != null && You >= 0 && colour == match.Game.ColourOf(You)) TapHorse(horse);
@@ -85,6 +93,7 @@ namespace BaseGame.UI
         {
             List<bool> bots = TakeSeats(room);
             timeline.Clear();
+            HideHistory();
             effects.Stop();
             die.Reset();
             endTimer = 0f;
@@ -97,6 +106,9 @@ namespace BaseGame.UI
             {
                 colours.Add(Game.ColourOf(seat));
                 Plates[seat].Show(Players[seat], colours[seat]);
+                int player = seat;
+                Plates[seat].tooltip = "Show recent rolls";
+                Plates[seat].SetTap(null, () => ToggleHistory(player));
             }
             board.Set(colours, colours[Near], Game.Config.Horses, !Game.Config.IsVietnamese);
             ShowHorses();
@@ -107,6 +119,7 @@ namespace BaseGame.UI
 
         public override void Tick(float deltaTime)
         {
+            if (historySeat >= 0 && (historyLeft -= deltaTime) <= 0f) HideHistory();
             timeline.Tick(deltaTime);
             if (timeline.IsBusy) return;
             if (isStale) Refresh();
@@ -131,10 +144,39 @@ namespace BaseGame.UI
 
         public override void AskAgain() => isStale = true;
 
+        private void HideHistory()
+        {
+            historySeat = -1;
+            history.style.display = DisplayStyle.None;
+        }
+
+        private void ToggleHistory(int seat)
+        {
+            if (seat == historySeat) { HideHistory(); return; }
+            historySeat = seat;
+            historyLeft = 5f;
+            RefreshHistory();
+            history.style.display = DisplayStyle.Flex;
+            Rect plate = layout.Plates[CornerOf(seat)];
+            Vector2 size = SizeOf(area);
+            float width = Mathf.Min(252f, size.x);
+            float top = plate.yMax + 4f;
+            if (top + 40f > size.y) top = plate.yMin - 44f;
+            Place(history, new Rect(Mathf.Clamp(plate.center.x - width / 2f, 0f, size.x - width), Mathf.Max(0f, top), width, 40f));
+        }
+
+        private void RefreshHistory()
+        {
+            if (historySeat < 0) return;
+            IReadOnlyList<int> rolls = match.Rolls(historySeat);
+            history.text = rolls.Count == 0 ? "No rolls yet" : "Rolls   " + string.Join("  ", rolls);
+        }
+
         public override void OnLayoutChanged()
         {
             Vector2 size = SizeOf(area);
             if (size == Vector2.zero || match == null) return;
+            HideHistory();
             bool compact = Ui.Fit.IsCompact;
             layout.Compute(size, compact, compact ? 28f : 36f);
             Place(board, layout.Board);
@@ -208,6 +250,7 @@ namespace BaseGame.UI
                 case HomeStretchEventKind.Rolled:
                     timeline.Then(() => Sound(SoundId.Die, seat));
                     timeline.Add(RollTime, amount => die.ShowRoll(amount, happened.To));
+                    timeline.Then(RefreshHistory);
                     if (UiMotion.Reduced) timeline.Wait(StillDie);
                     break;
                 case HomeStretchEventKind.Moved:

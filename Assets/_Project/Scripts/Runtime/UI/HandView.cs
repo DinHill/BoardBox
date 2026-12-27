@@ -29,6 +29,7 @@ namespace BaseGame.UI
         private readonly List<HandCard> spare = new List<HandCard>();
         private readonly List<HandCard> before = new List<HandCard>();
         private HandCard dragged;
+        private int dragPointer = -1;
         private Vector2 grabbedAt;
         private Vector2 grabOffset;
         private bool isDragging;
@@ -215,7 +216,13 @@ namespace BaseGame.UI
             view.RegisterCallback<PointerDownEvent>(down => Grab(card, down));
             view.RegisterCallback<PointerMoveEvent>(move => Drag(card, move));
             view.RegisterCallback<PointerUpEvent>(up => Drop(card, up));
-            view.RegisterCallback<PointerCaptureOutEvent>(_ => { if (dragged == card) LetGo(); });
+            view.RegisterCallback<PointerCaptureOutEvent>(lost => { if (dragged == card && lost.pointerId == dragPointer) LetGo(); });
+            view.RegisterCallback<PointerCancelEvent>(cancel =>
+            {
+                if (dragged != card || cancel.pointerId != dragPointer) return;
+                LetGo();
+                if (view.HasPointerCapture(cancel.pointerId)) view.ReleasePointer(cancel.pointerId);
+            });
             view.RegisterCallback<PointerEnterEvent>(enter => Hover(card, enter.pointerType == UnityEngine.UIElements.PointerType.mouse));
             view.RegisterCallback<PointerLeaveEvent>(_ => Hover(card, false));
             // A finger or a click also gives the card the focus. That is no pointing: it would never end.
@@ -244,6 +251,7 @@ namespace BaseGame.UI
         {
             if (dragged != null || down.button != 0) return;
             dragged = card;
+            dragPointer = down.pointerId;
             isDragging = false;
             grabbedAt = PointIn(down.position);
             grabOffset = card.Centre - grabbedAt;
@@ -253,20 +261,24 @@ namespace BaseGame.UI
 
         private void Drag(HandCard card, PointerMoveEvent move)
         {
-            if (dragged != card) return;
+            if (dragged != card || dragPointer != move.pointerId) return;
             Vector2 at = PointIn(move.position);
+            bool touch = move.pointerType == UnityEngine.UIElements.PointerType.touch;
+            float distance = (at - grabbedAt).magnitude;
             if (!isDragging)
             {
-                if ((at - grabbedAt).magnitude < DragStart) return;
+                if (distance < (touch ? DragStart * 1.4f : DragStart)) return;
                 isDragging = true;
                 card.View.BringToFront();
             }
-            card.Hold(at + grabOffset, DragScale);
+            // Reveal the card above the thumb progressively. The drop still uses the finger.
+            float lift = touch ? Mathf.Min(layout.HandCard * 0.22f, distance * 0.4f) : 0f;
+            card.Hold(at + grabOffset - Vector2.up * lift, DragScale);
         }
 
         private void Drop(HandCard card, PointerUpEvent up)
         {
-            if (dragged != card) return;
+            if (dragged != card || dragPointer != up.pointerId) return;
             bool wasDragging = isDragging;
             // Up on the table plays the card. Back over the hand it only slides home.
             bool isOnTable = PointIn(up.position).y < layout.Lift - layout.HandCard * 0.1f;
@@ -282,6 +294,7 @@ namespace BaseGame.UI
         {
             bool wasDragging = isDragging;
             dragged = null;
+            dragPointer = -1;
             isDragging = false;
             if (!wasDragging) return;
             foreach (HandCard card in hand) card?.View.BringToFront();
@@ -401,6 +414,9 @@ namespace BaseGame.UI
                 {
                     Wait -= deltaTime;
                     if (Wait > 0f) return;
+                    // Carry only the part of this frame after the scheduled deal time.
+                    deltaTime = -Wait;
+                    Wait = 0f;
                     View.style.visibility = Visibility.Visible;
                     time = 0f;
                 }
