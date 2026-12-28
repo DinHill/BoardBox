@@ -2,6 +2,35 @@
 
 One Cloudflare Worker serves the website and the game, and runs the rooms: who is here, chat, setting up voice, and the game Full
 Moon.
+
+## Balance imports
+
+Export a whole tab from the Board Box balance workbook as a UTF-8 CSV with the original headings and cell positions.
+From the repository root, preview the changes before adding `--apply` to the same command.
+
+```sh
+node web/tools/import-balance.mjs General.csv
+node web/tools/import-balance.mjs --sheet "Last Card" cards.csv
+node web/tools/import-balance.mjs --sheet "Full Moon" moon.csv
+node web/tools/import-balance.mjs --sheet "Full Moon online" moon.csv
+```
+
+| Sheet argument | Values written |
+| --- | --- |
+| General (default) | Shared turn speeds, timers, idle timeout and bot delays |
+| Last Card | Hand size, penalties, race target and turn cap |
+| Home Stretch | Standard and Quick horse counts, bonus roll limit. Both rule sets must agree |
+| Street Economy | Starting money, later-seat bonus, salary, rent and buyout multipliers, sale and construction rates, bot reserves |
+| Street Presets | Quick and Classic round caps and Classic minutes |
+| Five in a Row | Draw limit, bot weights, mistakes and search settings |
+| Short Fuse | Hand size, larger deck threshold, Peek count and Pass the Box turns |
+| Full Moon | Practice timers and bot delays. Morning and verdict use the same duration |
+| Full Moon online | Server phase and bot timers from the Full Moon tab. Both bot delay cells must agree |
+
+Each invocation updates one file. Close unsaved Inspector edits before applying changes. Review the Git diff after import.
+The online option edits `web/src/village.ts`. Other options edit Unity assets in `Assets/_Project/ScriptableObjects`.
+Only mapped inputs are imported. Keep board content, card lists, role counts, talk choices and computed cells separate.
+The importer accepts Vietnamese and English number formatting. Export percentages with the percent sign.
 Voice sound goes through Cloudflare Realtime, which forwards it between browsers.
 
 ```text

@@ -428,7 +428,7 @@ namespace BaseGame.UI
         public static string Problem(VoiceProblem problem) => problem switch
         {
             VoiceProblem.NoMicrophone => "No microphone, so you can only listen. Allow it in your phone or browser settings, or open the link in Chrome or Safari",
-            VoiceProblem.Full => "Voice is full: 8 people can talk at once",
+            VoiceProblem.Full => "Voice is full. Up to 8 people can talk at once. Chat still works.",
             VoiceProblem.NotSetUp => "Voice is not set up on this server. Chat still works.",
             VoiceProblem.ClosedThisMonth => "Voice is closed for the rest of this month. Chat still works.",
             VoiceProblem.NotSupported => "Voice only works in the browser version",
@@ -440,14 +440,14 @@ namespace BaseGame.UI
         {
             RoomEnd.OpenedElsewhere => "You opened this room in another tab or window.",
             RoomEnd.Kicked => "The host removed you. You can come back in 10 minutes.",
-            RoomEnd.Full => "This room is full.",
+            RoomEnd.Full => "This room is full. Try again when someone leaves.",
             RoomEnd.CodeTaken => "Couldn't reserve a new room code. Please create a room again.",
-            RoomEnd.Locked => "The host locked this room.",
+            RoomEnd.Locked => "Ask the host to unlock this room, then try again.",
             RoomEnd.BadMessage => "The server could not read a game message. Reload the page and try again.",
             RoomEnd.StaleListing => "That room is no longer available. The list has been refreshed.",
             RoomEnd.NoRoom => "No room with that code. Check the letters or ask for a new link. Empty rooms close after 10 minutes.",
             RoomEnd.SignIn => "Your sign-in did not work. Refresh the page and try again.",
-            _ => "Something went wrong with the connection. Join again with the room code."
+            _ => "We couldn't connect to the room. Check your connection or try again in a minute."
         };
 
         public static string CopyFailed(string text) => "Your browser did not allow copying: " + text;

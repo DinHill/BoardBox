@@ -8,6 +8,7 @@ namespace BaseGame.Rules.FiveInARow
     {
         /// <summary>Squares along one side of the paper.</summary>
         public int Size = 15;
+        public bool Swap2;
 
         /// <summary>Exactly five does not win with the other player's marks at both ends. The edge is not a block.</summary>
         public bool IsBlockedRule = true;

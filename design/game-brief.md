@@ -1,9 +1,9 @@
 # Game Brief: Board Box
 
 > Board Box 0.0.1 is a free portfolio demo (28 Dec 2026). All six games support bots and online rooms.
-> The owner has tested multiplayer, chat and voice with a friend. The new Home screen still needs testing on physical phones.
+> The owner has tested multiplayer, chat and voice with a friend. The owner also confirmed phone and PC testing.
 > The full design is in the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.20, nine
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.21, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -37,13 +37,12 @@ rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rate
 | Game | Known as | Players | Version 1 | Main risk and answer |
 |---|---|---|---|---|
 | **Five in a Row** | Cờ caro | 2, others queue | 15 by 15; a five blocked at both ends does not win (option, on); 20 s a move; first to 1, 2 or 3 wins (2); Easy, Normal and Hard bots | Most of a full room watches: winner stays on. Squares are about 25 px on a phone: tap to preview, tap again to place, pinch to zoom |
-| **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players. A 3 s window to cancel an action card. The kitten appears only on Home. | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. A lawyer checks name and patents first |
+| **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players. A 3 s window to cancel an action card. The kitten appears only on Home. | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. |
 | **Full Moon** | Ma Sói | 5 to 8 | Wolves, seer, guard, villagers; night 30 s, talk 60, 90 or 120 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
 
 Built 2026-12-23, all three, with these details added on the way:
 
-- **Five in a Row:** a game is a draw as soon as nobody can still make five; between two players, three draws end the match. The player who
-  starts (X) won all 200 test games between Hard bots, so strong players will want the Swap2 opening rule later.
+- **Five in a Row:** a game is a draw as soon as nobody can still make five; between two players, three draws end the match. The optional Swap2 opening is off by default. The opener places X, O, X. The other player picks a side or adds O and X for the opener to choose. O plays next. A missed choice takes X. A move timeout uses the highlighted legal square or an Easy bot move.
 - **Short Fuse:** the No Way window is 3 s at every turn speed. "Ghosts send cards" is a room option (on).
 - **Full Moon:** talk and vote end early once everyone is done; the night never does, so nobody can tell who is awake. After a vote
   everyone sees who voted for whom. With friends the server runs it, from 2 people with bots up to 5 players or more (owner, 2026-12-23); alone, you
@@ -132,23 +131,10 @@ name for 3 to 7 seconds. Reactions, voice and leaving voice are one tap in the t
 
 Accounts, saves across devices, video calls, native mobile apps, itch.io.
 
-## Build order
+## Current implementation
 
-The doc's Implementation plan tab has the tasks, "done when" list and evidence for each phase.
+All six games are part of 0.0.1. Home Stretch includes roll history. Billion Street includes trading and auctions.
+Vietnamese races default to two horses at three or four seats. Last Card retains the 400-turn limit.
+The [CSV importer](../web/README.md#balance-imports) supports shared timings and selected settings for each game.
 
-The games are built in Unity first; phone tests wait for the first deploy (owner, 2026-12-22). The rules, bots, turn timers
-and boards of all three games are built, ahead of the rest of 0.0.1. Still missing in them: sounds, the roll history, trade and auction screens, and the balance sheet importer.
-
-Automatic test (2026-12-22): about 180,000 bot-only games in Unity, none stuck; results in the balance sheet's Auto test tab.
-Estimated length with 4 people: a Last Card round 5 minutes, Home Stretch 42 (International) or 24 (Vietnamese, 2 horses),
-Billion Street 18 (Quick) or 23 (Classic). Suggested to the owner, not changed: 2 horses by default in 3-player Vietnamese
-games (with 4, the seats win 41%, 34% and 25%), and stopping a Last Card round at 250 turns instead of 400.
-
-1. **0.0.1 Foundation:** the UI draft, chat, the age question and voice, all six games against bots and with friends
-   (built), then phone tests and the live site. Checklist: `production/todo-0.0.1.md`.
-2. **0.0.2 Last Card:** complete on the live website: sounds, roll history, a test with real players.
-3. **0.0.3 Home Stretch:** the same, both rule sets.
-4. **0.0.4 Billion Street:** the same, with trades, auctions and a balance pass.
-5. **0.1 Launch:** polish, legal checks, own domain, How it's made page.
-6. **0.2 Short Fuse:** complete, after the launch (playable since 0.0.1).
-7. **0.3 Full Moon:** a test with 5 to 8 real people, voice included (built in 0.0.1).
+The [checklist](../production/todo-0.0.1.md) tracks the demo. The older public launch roadmap is archived.

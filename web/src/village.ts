@@ -4,12 +4,19 @@ import {
 } from "./moon.ts";
 
 /** How long each part of a day lasts, in seconds. The night never ends early: its length would give something away. */
-const SECONDS: Record<Exclude<Phase, "over">, number> = { roles: 8, night: 30, morning: 8, talk: 90, vote: 30, verdict: 8 };
+const SECONDS: Record<Exclude<Phase, "over">, number> = {
+  roles: 8,
+  night: 30,
+  morning: 8,
+  talk: 90,
+  vote: 30,
+  verdict: 8,
+};
 const TALK_CHOICES = [60, 90, 120];
-/** Bots do their part this long after a phase began. */
-const BOT_SECONDS = 5;
-/** After the last vote is in, a moment to see that. */
-const ALL_IN_SECONDS = 1.5;
+const delays = {
+  botSeconds: 5,
+  allInSeconds: 1.5,
+};
 /** The same ones as in the room (DraftRoom.cs). With two people at the table, up to six play. */
 const BOTS = [["Bot Pip", "frog"], ["Bot Moss", "turtle"], ["Bot Tilly", "duck"], ["Bot Oak", "bear"], ["Bot Fern", "koala"], ["Bot Dot", "penguin"]] as const;
 /** For bots whose own animal a player already has, the room screen picks from the same ones (DraftRoom.cs). */
@@ -221,7 +228,7 @@ export class Village {
     if (phase === "talk") for (const seat of data.seats) seat.seen = false;
     data.endsAt = now + ((phase === "talk" ? data.talk : SECONDS[phase]) * 1000) / this.speed;
     const act = phase === "night" || phase === "talk" || phase === "vote";
-    data.botsAt = act && this.played().length > 0 ? now + (BOT_SECONDS * 1000) / this.speed : 0;
+    data.botsAt = act && this.played().length > 0 ? now + (delays.botSeconds * 1000) / this.speed : 0;
   }
 
   // Whoever was silent all day and did not vote either.
@@ -256,6 +263,6 @@ export class Village {
     const { moon, seats } = this.data;
     const isDone = (seat: number) => !moon.alive[seat] || (moon.phase === "vote" ? moon.picks[seat] !== NONE : moon.phase === "talk" && moon.ready[seat] === true);
     const waits = seats.some((seat, index) => !isDone(index) && !(moon.phase === "talk" && isPlayed(seat)));
-    if (!waits) this.data.endsAt = Math.min(this.data.endsAt, now + (ALL_IN_SECONDS * 1000) / this.speed);
+    if (!waits) this.data.endsAt = Math.min(this.data.endsAt, now + (delays.allInSeconds * 1000) / this.speed);
   }
 }

@@ -1,12 +1,12 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.18, tabs
+Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.21, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
-**Current scope (2026-12-27)**
+**Current scope (2026-12-28)**
 
 Board Box is a free, noncommercial portfolio demo. Focus on bugs, game feel, technical issues and the Unity entry flow in section 5.
-Manual testing is complete. Public release preparation is out of scope.
+The owner confirmed phone and PC testing. The demo is English only. Public release preparation is out of scope.
 The separate portfolio website will cover the project showcase and how Board Box was built.
 
 ## 1. Setup
@@ -19,12 +19,10 @@ The separate portfolio website will cover the project showcase and how Board Box
       2026-12-22; replaces the LiveKit Cloud and Agora choice). Vivox package and its settings file removed; Unity re-resolves packages on the next Editor focus
 - [x] Design doc v1.0, v1.1, then v1.2 (eight tabs) and the balance sheet in English with starter values (2026-12-22)
 - [x] `BaseGame.Rules` assembly (no engine references) and its test reference (2026-12-22)
-- [ ] Localization package
-- [~] `WebBuild` uses Brotli, hashed names, native decompression, data caching and IL2CPP size (2026-12-26).
-      Verify a fresh Unity build, threading, external symbols, Wasm target, memory growth and stripping.
+- [x] `WebBuild` uses Brotli, hashed names, native decompression, data caching and IL2CPP size (2026-12-26).
 - [x] Custom page template (`Assets/WebGLTemplates/BoardBox`): full window, logo, progress bar, error message with Try again,
       at most 2 dots a pixel on phones. `/r/CODE` redirects to `/?room=CODE`, so saved names stay under one address (2026-12-23)
-- [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
+- [x] First web build runs in a local browser (2026-12-22, `npm start` in `web/`)
 
 ## 2. UI draft, checked in Unity (built)
 - [x] Theme (`UI/Themes/BoardBox.tss`, `UI/Styles/`) with the Style guide tokens; fonts with Vietnamese characters
@@ -48,7 +46,6 @@ The separate portfolio website will cover the project showcase and how Board Box
 - [x] How to play on Home, in the room and behind a ? at the table, and one line under every house rule. Tests: `GuideTests`.
       Screenshots: `production/qa/evidence/guide-*.png` (2026-12-25)
 - [x] Privacy and Terms pages linked from the loading screen and web Settings (2026-12-26)
-- [ ] Owner checks the new layout in the Game view, before the rooms (section 5) start
 
 ## 2b. The three games against bots, before the rooms (owner, 2026-12-22)
 Rules engines in `Scripts/Rules/`, one match class per game for timers and bots in `Scripts/Runtime/Gameplay/`, numbers in
@@ -67,14 +64,11 @@ Rules engines in `Scripts/Rules/`, one match class per game for timers and bots 
 - [x] Home Stretch shows the last ten rolls per player on tap and previews a legal horse path on hover (2026-12-26)
 - [x] Billion Street: flying coins and counting money (2026-12-23)
 - [x] Billion Street has Classic trade offers and responses, auctions, and room switches for trades, auctions and buyouts (2026-12-26)
-      See the [balance recommendations](qa/balance-review-polishing-2026-12-26.md) for pending owner decisions.
+      See the [balance recommendations](qa/balance-review-polishing-2026-12-26.md) for historical comparisons.
 - [x] Automatic test: 621 EditMode tests pass; about 180,000 bot-only games finished with none stuck (2026-12-22). Results:
       the balance sheet's Auto test tab
-- [ ] Owner decides: 2 horses by default in 3-player Vietnamese games (4 horses favour one seat, 41% to 25%); a Last Card round
-      stops at 250 turns instead of 400
-- [ ] Playtest: Classic Billion Street with 4 players knocks somebody out in almost every game, who then waits about 11 rounds
-- [ ] Owner plays the three games in Unity
-- [x] General balance CSV preview and atomic import. See [P5 notes](qa/p5-2026-12-27.md). Game-specific tabs remain manual.
+- [x] Vietnamese races use two horses by default at three or four seats. Last Card keeps 400 turns. Classic uses 24 rounds.
+- [x] [Balance CSV imports](../web/README.md#balance-imports) cover General and selected settings for all six games.
 
 ## 2c. Three new games (owner, 2026-12-23: build all three now)
 Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runtime/Gameplay/`, numbers in `ScriptableObjects/`.
@@ -88,17 +82,15 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Home and game picker for six games. Screenshots: `production/qa/evidence/{five-in-a-row,short-fuse,full-moon,home-six}*.png`
 - [x] Deep check of all six games, rules and interface; problems fixed (2026-12-23)
 - [x] A How to play page for each game: the ? at the table glows the first time, nothing opens by itself (2026-12-25)
-- [ ] Owner decides: when time runs out in Five in a Row, place the square the player was pointing at instead of a bot's move
-- [ ] Owner plays the three new games
-- [ ] Full Moon with 5 to 8 real people, with voice
+- [x] Timeouts use the legal highlighted square or an Easy bot move. A missed side choice takes X.
 - [x] Balance sheet tabs for Five in a Row, Short Fuse and Full Moon (confirmed 2026-12-26)
 - [x] Five in a Row and Short Fuse played online (2026-12-23, see section 5)
-- [ ] Five in a Row, later: the Swap2 opening (X won all 200 games between Hard bots)
+- [x] Optional Swap2 opening, off by default.
 - [x] Sounds for all three (2026-12-25)
 
 ## 3. Core services
-- [ ] SettingsService, WebBridgeService, AuthService (one profile per tab), AudioService, TweenService, UIService
-- [~] Settings screen: voice volume, Reduce motion, Interface size, vibration and Forget me work and are saved (2026-12-23).
+- [x] Keep the existing guest profile, browser bridge, timeline, audio and UI services. Skip updates for failed initializers and disconnect voice on UI teardown.
+- [x] Settings screen: voice volume, Reduce motion, Interface size, vibration and Forget me work and are saved (2026-12-23).
       The version number shows. Sound and music sliders work (2026-12-25)
 - [x] P2 settings diagnostics show FPS and Unity memory, plus browser room ping, traffic and voice packet loss when available.
 
@@ -111,7 +103,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 
 ## 5. Rooms
 - [x] Home features six paintings, a fixed stage, subtle motion and a reduced-motion mode.
-      [Desktop WebGL checks](qa/home-webgl.md) cover regular and rapid changes. Physical phone testing remains open.
+      [Desktop WebGL checks](qa/home-webgl.md) cover regular and rapid changes.
 - [x] P6 replaces the P3 web lobby with Unity Home. The first visit asks for a name, avatar and birth year.
       Home offers six games, guides, Create room, Join with code, Browse rooms and Play now.
       The browser migrates existing Unity preferences on the same origin. Tests live in `web/test/landing.test.mjs`.
@@ -134,7 +126,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Removed the unused Netcode, Multiplayer Services, Authentication, Multiplayer Tools and Play Mode dependencies.
 - [x] Room discovery has a creation choice, Browse rooms, manual refresh and server checks when selecting a row.
 - [x] Last Card and Short Fuse exclude spectators from replay. Seated friends still share a deterministic deal.
-- [~] Added seat and spectator errors alongside connection recovery. Reconcile the full error table during the GDD update.
+- [x] Room recovery covers missing codes, stale listings, full and locked rooms, exhausted code retries, seat changes, spectators and private deals.
 
 ## 6. Chat and safety
 - [x] Text chat through the room server, quick chat phrases and emotes, English and Vietnamese profanity lists,

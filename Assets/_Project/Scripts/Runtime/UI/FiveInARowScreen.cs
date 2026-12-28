@@ -35,6 +35,8 @@ namespace BaseGame.UI
         private readonly Label status;
         private readonly Button place;
         private readonly Button whole;
+        private readonly VisualElement sides;
+        private readonly Button addPair;
         private FiveInARowMatch match;
         private float endTimer;
         private bool isStale;
@@ -48,6 +50,11 @@ namespace BaseGame.UI
             status = root.Q<Label>("status");
             place = root.Q<Button>("place");
             whole = root.Q<Button>("whole");
+            sides = root.Q("sides");
+            addPair = sides.Q<Button>("add-pair");
+            sides.Q<Button>("take-x").clicked += () => ChooseSide(FiveInARowGame.TakeX);
+            sides.Q<Button>("take-o").clicked += () => ChooseSide(FiveInARowGame.TakeO);
+            addPair.clicked += () => ChooseSide(FiveInARowGame.AddPair);
             for (int i = 0; i < MaxPlayers; i++)
             {
                 var plate = new PlayerPlate("icon-trophy");
@@ -122,7 +129,7 @@ namespace BaseGame.UI
             // The next player only lights up when the last mark has been drawn.
             if (timeline.IsBusy) return;
             ShowLive(State.Step == FiveInARowStep.Play ? match.Decider : -1, match.TimeLeft, match.SecondsLeft);
-            if (Ui.IsBusy || !IsYourTurn) return;
+            if (Ui.IsBusy || !IsYourTurn || Game.Choosing) return;
             Vector2Int step = GameInput.StepPressed;
             if (step != Vector2Int.zero) board.StepChoice(step);
             if (GameInput.ConfirmPressed) board.Confirm();
@@ -139,6 +146,7 @@ namespace BaseGame.UI
             bool compact = Ui.Fit.IsCompact;
             layout.Compute(size, compact, compact ? 28f : 36f, State.Queue.Count);
             Place(board, layout.Board);
+            Place(sides, layout.Controls);
             // Over the corner of the paper, so nobody who zoomed in by accident is stuck there.
             whole.style.top = layout.Board.y + WholeGap;
             whole.style.right = size.x - layout.Board.xMax + WholeGap;
@@ -163,7 +171,8 @@ namespace BaseGame.UI
         private void NewSheet()
         {
             board.Begin(Game.Config.Size, ColourOf(State.Playing[0]), ColourOf(State.Playing[1]));
-            for (int seat = 0; seat < Players.Count; seat++) badges[PlaceOf(seat)].Show(Game.MarkOf(seat), ColourOf(seat));
+            for (int seat = 0; seat < Players.Count; seat++)
+                badges[PlaceOf(seat)].Show(State.Opening == OpeningStage.Normal ? Game.MarkOf(seat) : -1, ColourOf(seat));
             OnLayoutChanged();
         }
 
@@ -186,9 +195,13 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case FiveInARowEventKind.Placed:
-                    int mark = Game.MarkOf(seat);
+                    int mark = State.Board[happened.Square];
                     timeline.Then(() => Sound(SoundId.Mark, seat));
                     timeline.Add(MarkTime, amount => board.ShowMark(happened.Square, mark, amount));
+                    break;
+                case FiveInARowEventKind.SidesChosen:
+                    NewSheet();
+                    ShowMarks();
                     break;
                 case FiveInARowEventKind.Won:
                     int from = State.LineFrom;
@@ -217,11 +230,21 @@ namespace BaseGame.UI
             }
         }
 
+        private void ChooseSide(int action)
+        {
+            if (IsYourTurn && Game.Choosing && !Ui.IsBusy) match.Submit(You, action);
+        }
+
         private void Refresh()
         {
             isStale = false;
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(State.Wins[seat] + "/" + Game.Config.WinsNeeded);
-            board.SetTurn(IsYourTurn ? State.Turn : -1);
+            bool picking = IsYourTurn && Game.Choosing;
+            controls.style.display = picking ? DisplayStyle.None : DisplayStyle.Flex;
+            sides.style.display = picking ? DisplayStyle.Flex : DisplayStyle.None;
+            board.AllowEarlyMove = !Game.Choosing;
+            addPair.style.display = State.Opening == OpeningStage.SecondChooses ? DisplayStyle.Flex : DisplayStyle.None;
+            board.SetTurn(IsYourTurn && !Game.Choosing ? State.Turn : -1);
             RefreshChoice();
         }
 
@@ -243,7 +266,12 @@ namespace BaseGame.UI
         {
             if (State.Step != FiveInARowStep.Play)
                 return State.GameWinner == FiveInARowState.None ? UiText.RowDraw : UiText.GameWon(Players[State.GameWinner].Name, State.GameWinner == You);
-            if (Game.Decider == You) return UiText.YourTurn;
+            if (Game.Decider == You)
+            {
+                if (Game.Choosing) return "Choose your side";
+                if (State.Opening != OpeningStage.Normal) return State.Turn == 0 ? "Place X" : "Place O";
+                return UiText.YourTurn;
+            }
             int waiting = State.Queue.IndexOf(You);
             return waiting < 0 ? UiText.TurnOf(Players[Game.Decider].Name) : UiText.QueuePlace(waiting);
         }

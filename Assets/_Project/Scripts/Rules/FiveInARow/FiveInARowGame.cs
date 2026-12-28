@@ -4,7 +4,8 @@ namespace BaseGame.Rules.FiveInARow
 {
     public enum FiveInARowStep { Play, BetweenGames, MatchOver }
 
-    public enum FiveInARowEventKind { Placed, Won, Drawn, NextGame, MatchOver }
+    public enum FiveInARowEventKind { Placed, Won, Drawn, NextGame, MatchOver, SidesChosen }
+    public enum OpeningStage { Normal, FirstThree, SecondChooses, ExtraPair, FirstChooses }
 
     /// <summary>One thing that happened, for the table to show.</summary>
     public readonly struct FiveInARowEvent
@@ -38,6 +39,9 @@ namespace BaseGame.Rules.FiveInARow
 
         /// <summary>The mark that plays now: 0 for X, 1 for O.</summary>
         public int Turn;
+        public OpeningStage Opening;
+        public int OpeningMarks;
+        public int Starter;
         public int LastSquare = None;
 
         /// <summary>The winner of the game that just ended, or none after a draw.</summary>
@@ -75,6 +79,7 @@ namespace BaseGame.Rules.FiveInARow
             if (players > 2 && !soloPractice) random.Shuffle(order);
             State.Playing[0] = order[first];
             State.Playing[1] = order[1 - first];
+            BeginOpening();
             for (int i = 2; i < players; i++) State.Queue.Add(order[i]);
         }
 
@@ -84,7 +89,52 @@ namespace BaseGame.Rules.FiveInARow
         public bool IsOver => State.Step == FiveInARowStep.MatchOver;
 
         /// <summary>The seat that places the next mark.</summary>
-        public int Decider => State.Playing[State.Turn];
+        public int Decider => State.Opening switch
+        {
+            OpeningStage.FirstThree or OpeningStage.FirstChooses => State.Playing[0],
+            OpeningStage.SecondChooses or OpeningStage.ExtraPair => State.Playing[1],
+            _ => State.Playing[State.Turn]
+        };
+
+        // Choices travel in the same ordered move log as placements.
+        public const int TakeX = -2, TakeO = -3, AddPair = -4;
+        public bool Choosing => State.Opening is OpeningStage.SecondChooses or OpeningStage.FirstChooses;
+
+        private void BeginOpening()
+        {
+            State.Starter = State.Playing[0];
+            State.OpeningMarks = 0;
+            State.Opening = Config.Swap2 ? OpeningStage.FirstThree : OpeningStage.Normal;
+        }
+
+        public bool CanPlay(int seat, int square)
+        {
+            if (State.Step != FiveInARowStep.Play || seat != Decider) return false;
+            if (Choosing) return square == TakeX || square == TakeO ||
+                (square == AddPair && State.Opening == OpeningStage.SecondChooses);
+            return square >= 0 && square < State.Board.Squares && State.Board[square] == FiveInARowBoard.Empty;
+        }
+
+        public bool Play(int seat, int square)
+        {
+            if (!Choosing) return Place(seat, square);
+            if (!CanPlay(seat, square)) return false;
+            events.Clear();
+            State.MoveNumber++;
+            if (square == AddPair)
+            {
+                State.Opening = OpeningStage.ExtraPair;
+                return true;
+            }
+            int mark = square == TakeX ? 0 : 1;
+            int other = State.Playing[1 - MarkOf(seat)];
+            State.Playing[mark] = seat;
+            State.Playing[1 - mark] = other;
+            State.Opening = OpeningStage.Normal;
+            State.Turn = 1;
+            events.Add(new FiveInARowEvent(FiveInARowEventKind.SidesChosen, seat));
+            return true;
+        }
 
         /// <summary>What the last move did.</summary>
         public IReadOnlyList<FiveInARowEvent> Events => events;
@@ -99,7 +149,7 @@ namespace BaseGame.Rules.FiveInARow
         public bool Place(int seat, int square)
         {
             FiveInARowState s = State;
-            if (s.Step != FiveInARowStep.Play || seat != Decider || square < 0 || square >= s.Board.Squares || s.Board[square] != FiveInARowBoard.Empty) return false;
+            if (Choosing || !CanPlay(seat, square)) return false;
             events.Clear();
             history.Add(square);
             s.Board.Set(square, s.Turn);
@@ -120,7 +170,16 @@ namespace BaseGame.Rules.FiveInARow
                 // With more players the queue brings somebody new after every draw.
                 EndGame(Players == 2 && s.Draws >= Config.DrawLimit);
             }
-            else s.Turn = 1 - s.Turn;
+            else
+            {
+                s.Turn = 1 - s.Turn;
+                if (s.Opening != OpeningStage.Normal)
+                {
+                    s.OpeningMarks++;
+                    if (s.OpeningMarks == 3) s.Opening = OpeningStage.SecondChooses;
+                    if (s.OpeningMarks == 5) s.Opening = OpeningStage.FirstChooses;
+                }
+            }
             return true;
         }
 
@@ -131,10 +190,12 @@ namespace BaseGame.Rules.FiveInARow
             if (s.Step != FiveInARowStep.BetweenGames) return false;
             events.Clear();
             int starts, stays;
+            // After a Swap2 exchange the opener may now be O.
+            int next = s.GameWinner == FiveInARowState.None
+                ? s.Playing[1 - MarkOf(s.Starter)] : s.Playing[1 - MarkOf(s.GameWinner)];
             if (s.Queue.Count > 0)
             {
-                // The loser leaves the table. After a draw it is O, who has been there longer.
-                int leaves = s.GameWinner == s.Playing[1] ? s.Playing[0] : s.Playing[1];
+                int leaves = s.GameWinner == FiveInARowState.None ? s.Playing[1] : next;
                 stays = s.Playing[0] == leaves ? s.Playing[1] : s.Playing[0];
                 starts = s.Queue[0];
                 s.Queue.RemoveAt(0);
@@ -142,12 +203,12 @@ namespace BaseGame.Rules.FiveInARow
             }
             else
             {
-                // The loser starts. After a draw it is O, who did not start the last one.
-                starts = s.GameWinner == s.Playing[1] ? s.Playing[0] : s.Playing[1];
+                starts = next;
                 stays = s.Playing[0] == starts ? s.Playing[1] : s.Playing[0];
             }
             s.Playing[0] = starts;
             s.Playing[1] = stays;
+            BeginOpening();
             s.Board.Clear();
             s.Turn = 0;
             s.LastSquare = s.LineFrom = s.LineTo = s.GameWinner = FiveInARowState.None;

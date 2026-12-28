@@ -4,6 +4,13 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 
 ## 0.0.1 (in progress, started 2026-12-22; first merged into main 2026-12-23)
 
+### Gameplay and room updates
+
+- Hosts can enable Swap2 in Five in a Row. The second player chooses a side or adds two marks for the opener to decide.
+- Full and locked rooms offer another attempt. A failed code reservation lets the host create the same game again.
+- Services that fail to initialize skip frame updates. Closing the UI disconnects voice before room teardown.
+- The [balance importer](web/README.md#balance-imports) previews and applies selected settings for all six games.
+
 ### Spotlight Home
 
 - All six game buttons stay square as the window changes size. On ultrawide screens the paintings, lights and corner props keep their proportions.

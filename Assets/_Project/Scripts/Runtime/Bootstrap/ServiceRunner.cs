@@ -45,11 +45,13 @@ namespace BaseGame.Bootstrap
             }
 
             // 2. Initialise in start order.
+            var initialized = new List<IGameService>();
             foreach (IGameService service in startOrder)
             {
                 try
                 {
                     service.Initialize(Registry);
+                    initialized.Add(service);
                 }
                 catch (Exception e)
                 {
@@ -58,8 +60,9 @@ namespace BaseGame.Bootstrap
             }
 
             // 3. Fix the per-frame order.
-            ticks.AddRange(SortForTick(startOrder.OfType<ITickService>()));
-            lateTicks.AddRange(SortForLateTick(startOrder.OfType<ILateTickService>()));
+            // A failed Initialize must not produce another exception every frame.
+            ticks.AddRange(SortForTick(initialized.OfType<ITickService>()));
+            lateTicks.AddRange(SortForLateTick(initialized.OfType<ILateTickService>()));
         }
 
         public void Tick(float deltaTime)

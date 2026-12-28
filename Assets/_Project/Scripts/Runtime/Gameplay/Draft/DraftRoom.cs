@@ -68,6 +68,7 @@ namespace BaseGame.Gameplay.Draft
         public const string WinsNeeded = "Games to win";
         public const string BotLevel = "Bots";
         public const string BlockedEnds = "Blocked at both ends";
+        public const string Swap2 = "Swap2 opening";
         public const string Ghosts = "Ghosts send cards";
         public const string TalkTime = "Talk time";
 
@@ -169,7 +170,8 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.BotLevel, Choices = new[] { "Easy", "Normal", "Hard" }, Selected = 1 },
                 SpeedOption(),
                 new DraftOption { Label = RoomOptions.WinsNeeded, Choices = new[] { "1", "2", "3" }, Selected = 1 },
-                new DraftOption { Label = RoomOptions.BlockedEnds, IsOn = true }
+                new DraftOption { Label = RoomOptions.BlockedEnds, IsOn = true },
+                new DraftOption { Label = RoomOptions.Swap2, IsOn = false }
             };
             options[BoardGame.ShortFuse] = new List<DraftOption> { SpeedOption(), new DraftOption { Label = RoomOptions.Ghosts, IsOn = true } };
             options[BoardGame.FullMoon] = new List<DraftOption> { new DraftOption { Label = RoomOptions.TalkTime, Choices = Array.ConvertAll(RoomOptions.TalkSeconds, seconds => seconds + " s"), Selected = 1 } };
@@ -285,6 +287,8 @@ namespace BaseGame.Gameplay.Draft
             if (You == null || setup == null || !Enum.IsDefined(typeof(BoardGame), setup.game)) return;
             Game = (BoardGame)setup.game;
             List<DraftOption> picked = options[Game];
+            if (Game == BoardGame.FiveInARow && setup.options.Length < picked.Count)
+                picked.Find(option => option.Label == RoomOptions.Swap2).IsOn = false;
             if (Game == BoardGame.BillionStreet && setup.options.Length == 5)
             {
                 // Before the extra switches, Classic implied trading.

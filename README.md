@@ -36,9 +36,9 @@ A friend's `/r/ABC234` link opens the room directly after any required profile s
 | All six games against bots | Working, with animations, turn timers, sounds and quiet music |
 | All six games with friends | Working through the room server, from 2 people, with bots in the empty seats. Multiplayer checked with a friend |
 | Billion Street trades and auctions | Players can offer trades and bid in timed auctions |
-| Rooms, text chat, quick chat, emotes | Working on one PC |
-| Group voice | Working on one PC in Chrome. Not tried on phones or on the real Cloudflare service |
-| Phones | Every screen fits, upright too, checked at phone sizes in Chrome. Not tried on a real phone, in Safari or in Firefox |
+| Rooms, chat and voice | The owner checked multiplayer, chat and voice with a friend |
+| Phones and PCs | The owner confirmed testing on both. See the [desktop measurements](production/qa/home-webgl.md) for recorded performance data |
+| Five in a Row | Hosts can enable Swap2. A player can take either side or extend the opening by two marks |
 | How to play | A one-screen guide for each game, on the first screen, in the room and behind the ? at the table |
 | Privacy and Terms pages | Available from the loading screen and Settings in the web build |
 

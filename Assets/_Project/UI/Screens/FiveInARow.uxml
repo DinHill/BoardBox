@@ -9,6 +9,13 @@
                 <ui:Label name="status" class="table__turn row-status" picking-mode="Ignore" />
                 <ui:Button name="place" text="Place" focusable="false" class="btn btn--primary roll__button" />
             </ui:VisualElement>
+            <ui:VisualElement name="sides" class="table__part" style="display: none; justify-content: center;">
+                <ui:VisualElement style="flex-direction: row;">
+                    <ui:Button name="take-x" text="Take X" class="btn btn--primary" style="flex-grow: 1; flex-basis: 0; margin: 2px; padding: 0; min-height: 44px; font-size: 16px;" />
+                    <ui:Button name="take-o" text="Take O" class="btn btn--primary" style="flex-grow: 1; flex-basis: 0; margin: 2px; padding: 0; min-height: 44px; font-size: 16px;" />
+                </ui:VisualElement>
+                <ui:Button name="add-pair" text="Add O and X" class="btn btn--secondary" style="margin: 2px; padding: 0; min-height: 44px; font-size: 16px;" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

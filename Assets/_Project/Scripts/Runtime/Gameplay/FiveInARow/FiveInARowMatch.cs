@@ -44,6 +44,7 @@ namespace BaseGame.Gameplay
         public static FiveInARowConfig ConfigFor(FiveInARowRules rules, DraftRoom room)
         {
             FiveInARowConfig config = rules.ToConfig();
+            config.Swap2 = room.IsOn(RoomOptions.Swap2);
             config.IsBlockedRule = room.IsOn(RoomOptions.BlockedEnds);
             config.WinsNeeded = room.Choice(RoomOptions.WinsNeeded) + 1;
             config.Level = (FiveInARowLevel)room.Choice(RoomOptions.BotLevel);
@@ -55,7 +56,7 @@ namespace BaseGame.Gameplay
 
         protected override bool Play(FiveInARowMove move)
         {
-            if (!(move.Seat < 0 ? Game.StartNext() : Game.Place(move.Seat, move.Square))) return false;
+            if (!(move.Seat < 0 ? Game.StartNext() : Game.Play(move.Seat, move.Square))) return false;
             paused = 0f;
             AfterMove();
             return true;
@@ -63,8 +64,7 @@ namespace BaseGame.Gameplay
 
         protected override bool IsLegal(FiveInARowMove move) => move.Seat < 0
             ? Game.State.Step == FiveInARowStep.BetweenGames
-            : Game.State.Step == FiveInARowStep.Play && move.Seat == Game.Decider && move.Square >= 0 && move.Square < Game.State.Board.Squares
-                && Game.State.Board[move.Square] == FiveInARowBoard.Empty;
+            : Game.CanPlay(move.Seat, move.Square);
 
         protected override int SeatOf(FiveInARowMove move) => move.Seat;
         protected override bool IsClock(FiveInARowMove move) => move.Seat < 0;
@@ -93,6 +93,7 @@ namespace BaseGame.Gameplay
         // One slice of thinking a frame.
         protected override void MoveBot(int seat)
         {
+            if (Game.Choosing) { Submit(seat, FiveInARowGame.TakeX); return; }
             if (thinkingAbout != Decision)
             {
                 thinkingAbout = Decision;
@@ -105,6 +106,7 @@ namespace BaseGame.Gameplay
 
         protected override void MoveSafely(int seat)
         {
+            if (Game.Choosing) { Submit(seat, FiveInARowGame.TakeX); return; }
             int square = AimedSquare?.Invoke(seat) ?? -1;
             if (square >= 0 && IsLegal(new FiveInARowMove(seat, square))) Submit(seat, square);
             else Submit(seat, bot.Choose(Game.State.Board, Game.State.Turn, FiveInARowLevel.Easy));

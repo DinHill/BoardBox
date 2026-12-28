@@ -200,10 +200,12 @@ namespace BaseGame.UI
                 new GuideStep(GuidePicture.Cross, "Take turns", "The starting queue is shuffled in group games. The winner stays and the next challenger starts."),
                 new GuideStep(GuidePicture.Five, "Make five", "Across, down or diagonal. Six or more wins too.")
             };
+            if (room.IsOn(RoomOptions.Swap2))
+                steps.Add(new GuideStep(GuidePicture.Cross, "Swap2", "Place X, O, X. The other player picks a side or adds O and X for you to choose. O plays next. If time runs out while choosing, you take X."));
             if (room.IsOn(RoomOptions.BlockedEnds))
                 steps.Add(new GuideStep(GuidePicture.Blocked, "Blocked at both ends", "Exactly five does not win with the other player's marks at both ends."));
             steps.Add(new GuideStep(GuidePicture.Warning, "Watch out for three", "Three in a row with free ends soon becomes five. Block it."));
-            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "Tap to aim, then tap again to play. With a mouse, click once. If time runs out, you play the highlighted square if free."));
+            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "Tap to aim, then tap again to play. With a mouse, click once. At timeout you play the highlighted square if free. Otherwise a bot moves for you."));
             steps.Add(new GuideStep(GuidePicture.Trophy, "The match", (wins == 1 ? "One win decides it." : "The first to win " + wins + " games.") + " With more than two players, the winner stays and the next one plays."));
             return steps;
         }

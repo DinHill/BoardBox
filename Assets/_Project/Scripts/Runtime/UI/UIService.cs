@@ -934,6 +934,18 @@ namespace BaseGame.UI
 
         private void OnDestroy()
         {
+            if (Voice != null)
+            {
+                Voice.OnChanged -= RefreshVoice;
+                Voice.OnProblem -= ShowVoiceProblem;
+                Voice.Leave();
+            }
+            if (link != null)
+            {
+                link.OnStatusChanged -= ShowConnection;
+                link.OnEnded -= EndRoom;
+                link.OnPeopleChanged -= SyncPeople;
+            }
             link?.Close();
             OpenRooms?.Close();
             if (panel != null) Destroy(panel);
@@ -1142,6 +1154,7 @@ namespace BaseGame.UI
                 return;
             }
             string code = Room.Code;
+            BoardGame game = Room.Game;
             Show(ScreenId.Home);
             if (reason == RoomEnd.StaleListing)
             {
@@ -1149,6 +1162,10 @@ namespace BaseGame.UI
                 Toast(UiText.Ended(reason));
             }
             else if (reason == RoomEnd.NoRoom) ((HomeScreen)current).AskCode(code);
+            else if (reason == RoomEnd.CodeTaken)
+                Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), "Create again", () => CreateRoom(game), "Close");
+            else if (reason == RoomEnd.Full || reason == RoomEnd.Locked)
+                Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), "Try again", () => JoinRoom(code), "Close");
             else if (reason == RoomEnd.OpenedElsewhere || reason == RoomEnd.Error)
                 Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), reason == RoomEnd.OpenedElsewhere ? "Play here" : "Retry", () => JoinRoom(code), "Close");
             else Dialog.Show(UiText.RoomEnded, UiText.Ended(reason), null, null, "OK");

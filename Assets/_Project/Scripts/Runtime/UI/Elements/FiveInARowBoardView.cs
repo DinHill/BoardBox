@@ -59,6 +59,7 @@ namespace BaseGame.UI
 
         // A click while the other player's mark is still being drawn counts as soon as your turn starts.
         private int early = -1;
+        public bool AllowEarlyMove { get; set; } = true;
         private bool isEarlyMouse;
 
         public FiveInARowBoardView()
@@ -293,6 +294,7 @@ namespace BaseGame.UI
             int square = SquareAt(up.localPosition);
             if (yourMark < 0)
             {
+                if (!AllowEarlyMove) return;
                 early = square;
                 isEarlyMouse = isMouse;
                 return;
