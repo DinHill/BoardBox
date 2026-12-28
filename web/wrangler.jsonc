@@ -6,7 +6,7 @@
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/r/*", "/api/*", "/play/Build/*"]
+    "run_worker_first": ["/", "/play", "/play/", "/play/index.html", "/Build/*", "/StreamingAssets/*", "/icon.svg", "/r/*", "/api/*", "/play/Build/*"]
   },
   "durable_objects": {
     "bindings": [

@@ -31,13 +31,13 @@ test("Brotli payloads keep their original bytes, correct MIME and immutable cach
   const types = ["application/javascript", "application/javascript", "application/wasm", "application/octet-stream"];
   const assets = { fetch: async () => new Response(body) };
   for (const [i, file] of files.entries()) {
-    const response = await serveBuild(new Request("https://example.com/play/" + file), assets);
+    const response = await serveBuild(new Request("https://example.com/" + file), assets);
     assert.equal(response.headers.get("content-type"), types[i]);
     assert.equal(response.headers.get("content-encoding"), i === 0 ? null : "br");
     assert.match(response.headers.get("cache-control"), /immutable/);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), body);
   }
   const missing = new Response("missing", { status: 404 });
-  const result = await serveBuild(new Request("https://example.com/play/" + files[2]), { fetch: async () => missing });
+  const result = await serveBuild(new Request("https://example.com/" + files[2]), { fetch: async () => missing });
   assert.equal(result, missing);
 });

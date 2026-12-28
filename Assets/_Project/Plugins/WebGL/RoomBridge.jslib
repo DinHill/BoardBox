@@ -56,6 +56,13 @@ var RoomBridge = {
     else BoardBox.open();
   },
   BoardBoxForgetRooms: function () {
+    // Both preference paths are mounted in Unity's IDBFS. Remove the original
+    // copy on explicit reset so a future restore cannot recover this profile.
+    if (typeof window !== "undefined" && window.boardBoxLegacyPrefs) {
+      var legacy = window.boardBoxLegacyPrefs;
+      if (/^\/idbfs\/[a-f0-9]{32}\/PlayerPrefs$/.test(legacy) && FS.analyzePath(legacy).exists)
+        FS.unlink(legacy);
+    }
     // Forget also works before room-client.js has loaded on this visit.
     try {
       for (var i = sessionStorage.length - 1; i >= 0; --i) {

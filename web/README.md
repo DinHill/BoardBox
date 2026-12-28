@@ -11,11 +11,19 @@ browser ── WebSocket ──> RoomServer (one per room) ── HTTPS, with th
 
 ## Game entry points
 
-The landing page at `/` serves six guides without running Unity. After first paint it hints to the browser
-to prefetch the hashed game files unless data saver or a slow connection is detected.
-The game lives at `/play/`. Direct links use `/r/KTM482`, `/play/?create`, `/play/?create=full-moon`
-or `/play/?quick` for a Last Card practice game. The guest profile comes first on new devices.
-Keep game links in `public/index.html` in sync with `UIService.GameFromLink`.
+Unity opens at `/`. New visitors choose their name and avatar and enter a birth year. Returning players go straight to Home. The game stores the age group only. The six game guides and room controls live in Unity.
+
+| Address | Destination after profile setup |
+| --- | --- |
+| `/` | Home |
+| `/r/KTM482` | Redirect to `/?room=KTM482` and join the room |
+| `/?browse` | Browse available rooms |
+| `/?create` or `/?create=full-moon` | Create a room, optionally with a game selected |
+| `/?quick` | Last Card with three bots |
+
+The Worker serves the generated files in `public/play` internally at the root. Keep that staging directory separate from static files. Old `/play` and `/play/` bookmarks redirect to `/` with their query intact.
+
+Unity derives its IndexedDB path from the page directory. Before the first root mount, `public/profile.js` copies the previous PlayerPrefs record if the destination does not exist. The Worker returns only directory names at `/api/profile-paths`. Forget me clears both preference locations. No preferences go to the server. A different browser, device or origin cannot access that data.
 
 ## Try it on this PC
 

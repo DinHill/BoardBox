@@ -8,6 +8,7 @@ export const limit = 20_000_000;
 export function checkBuild(directory) {
   const html = readFileSync(join(directory, "index.html"), "utf8");
   const files = ["index.html", "icon.svg"];
+  if (html.includes('src="/profile.js"')) files.push("../profile.js");
   const linked = [...html.matchAll(/"Build\/([\w.-]+)"/g)].map((match) => match[1]);
   for (const ext of ["loader.js", "framework.js.br", "data.br", "wasm.br"]) {
     const file = linked.find((name) => name.endsWith("." + ext));

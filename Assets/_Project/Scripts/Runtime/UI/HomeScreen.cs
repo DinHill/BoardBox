@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace BaseGame.UI
 {
-    /// <summary>A stand-in for the website's landing page, so the draft can be clicked through in Unity.</summary>
+    /// <summary>The main game picker for new and returning players.</summary>
     public sealed class HomeScreen : UiScreen
     {
         private const int FirstTileMs = 60;
@@ -31,6 +31,7 @@ namespace BaseGame.UI
             avatar = root.Q<AvatarView>("profile-avatar");
             playerName = root.Q<Label>("profile-name");
             playerName.enableRichText = false;
+            root.Q("garland").generateVisualContent += DrawLights;
             lamp = root.Q("lamp");
             light = root.Q("light");
             covers = root.Query<GameCover>().ToList();
@@ -97,6 +98,40 @@ namespace BaseGame.UI
             float swing = Mathf.Sin(Time.unscaledTime * SwingSpeed) * SwingDegrees;
             lamp.style.rotate = new Rotate(swing);
             light.style.rotate = new Rotate(swing);
+        }
+
+        // Two strings drape from the edges toward the lamp. Paint once per layout,
+        // leaving the existing swinging light and animated game covers to do the motion.
+        private static void DrawLights(MeshGenerationContext context)
+        {
+            var bounds = context.visualElement.contentRect;
+            var pen = context.painter2D;
+            float radius = Mathf.Clamp(bounds.width / 220f, 3f, 9f);
+            int count = Mathf.Clamp(Mathf.RoundToInt(bounds.width / 155f), 5, 13);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector2 Point(float t) => new Vector2(bounds.width * (0.5f + side * 0.5f * t),
+                    bounds.height * (2.1f * t * (1f - t) - 0.08f));
+                pen.strokeColor = new Color32(44, 23, 47, 255);
+                pen.lineWidth = radius * 0.5f;
+                pen.BeginPath();
+                pen.MoveTo(Point(0));
+                for (int i = 1; i <= 32; i++) pen.LineTo(Point(i / 32f));
+                pen.Stroke();
+                for (int i = 1; i < count; i++)
+                {
+                    Vector2 center = Point((float)i / count) + Vector2.up * radius * 1.4f;
+                    Color tone = i % 3 == 0 ? new Color32(255, 157, 118, 255) : new Color32(255, 214, 126, 255);
+                    for (int layer = 3; layer >= 1; layer--)
+                    {
+                        tone.a = layer == 1 ? 1f : 0.09f;
+                        pen.fillColor = tone;
+                        pen.BeginPath();
+                        pen.Arc(center, radius * layer, Angle.Degrees(0), Angle.Degrees(360));
+                        pen.Fill();
+                    }
+                }
+            }
         }
 
         private void PickGame(BoardGame game)

@@ -4,6 +4,14 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 
 ## 0.0.1 (in progress, started 2026-12-22; first merged into main 2026-12-23)
 
+### P6 - One Home screen
+
+- Unity opens at `/`. New visitors set up a profile before choosing a game. Returning visitors see Home immediately. Invitations resume after onboarding.
+- Old `/play/` links forward to the root with their query intact. A same-origin upgrade copies the original Unity preferences before startup.
+- Warm string lights frame the six animated covers. Room actions share one row on wide screens and wrap on portrait screens.
+
+### Earlier changes
+
 - Web builds use hashed Brotli files and a 20 MB initial download limit. The deployment check verifies headers and decoded content.
 - Privacy and Terms are available while loading and in web Settings. The voice test page stays on the local development server.
 - Voice reconnect discards stale work. Browser tests check the active audio tracks and the full night of Full Moon.

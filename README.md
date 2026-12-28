@@ -19,13 +19,19 @@ The names, cards and boards are our own.
 
 ## Status
 
-In development, version 0.0.1. Online play is ready for its first test over the internet, once this version is on `main`.
+Board Box 0.0.1 is a free portfolio demo. The owner has tested multiplayer, chat and voice with a friend.
+
+## Starting a game
+
+Open `/` to load Unity. On your first visit, choose an avatar, enter your name and give your birth year. Only the age group is saved. Home shows all six games, room controls and guides. Returning players go straight to Home. [See the portrait layout](docs/images/home-phone.png).
+
+A friend's `/r/ABC234` link opens the room directly after any required profile setup. Older `/play/` links keep their room or game selection when redirected to the root. Saved preferences carry over in the same browser on the same origin.
 
 | Part | State |
 |---|---|
 | All six games against bots | Working, with animations, turn timers, sounds and quiet music |
-| All six games with friends | Working through the room server, from 2 people, with bots in the empty seats. Tried between two browsers on one PC, not yet by real players over the internet |
-| Billion Street trades and auctions | The rules are built and tested; the screens are not |
+| All six games with friends | Working through the room server, from 2 people, with bots in the empty seats. Multiplayer checked with a friend |
+| Billion Street trades and auctions | Players can offer trades and bid in timed auctions |
 | Rooms, text chat, quick chat, emotes | Working on one PC |
 | Group voice | Working on one PC in Chrome. Not tried on phones or on the real Cloudflare service |
 | Phones | Every screen fits, upright too, checked at phone sizes in Chrome. Not tried on a real phone, in Safari or in Firefox |

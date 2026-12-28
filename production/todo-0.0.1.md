@@ -1,11 +1,11 @@
 # Board Box 0.0.1: Foundation
 
-Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.15, tabs
+Status: [ ] to do, [~] in progress, [x] done. Current work is on `polishing` against design doc v1.18, tabs
 Implementation plan (0.0.1), Technology, Rooms and social, Style guide, Next games (Five in a Row).
 
 **Current scope (2026-12-27)**
 
-Board Box is a free, noncommercial portfolio demo. Focus on bugs, game feel, technical issues and the landing page in section 5.
+Board Box is a free, noncommercial portfolio demo. Focus on bugs, game feel, technical issues and the Unity entry flow in section 5.
 Manual testing is complete. Public release preparation is out of scope.
 The separate portfolio website will cover the project showcase and how Board Box was built.
 
@@ -23,7 +23,7 @@ The separate portfolio website will cover the project showcase and how Board Box
 - [~] `WebBuild` uses Brotli, hashed names, native decompression, data caching and IL2CPP size (2026-12-26).
       Verify a fresh Unity build, threading, external symbols, Wasm target, memory growth and stripping.
 - [x] Custom page template (`Assets/WebGLTemplates/BoardBox`): full window, logo, progress bar, error message with Try again,
-      at most 2 dots a pixel on phones. `/r/CODE` redirects to `/play/?room=CODE`, so saved names stay under one address (2026-12-23)
+      at most 2 dots a pixel on phones. `/r/CODE` redirects to `/?room=CODE`, so saved names stay under one address (2026-12-23)
 - [~] First web build runs in a local browser (2026-12-22, `npm start` in `web/`); Windows test build not tried
 
 ## 2. UI draft, checked in Unity (built)
@@ -33,7 +33,7 @@ The separate portfolio website will cover the project showcase and how Board Box
       window sizes, 2026-12-22)
 - [x] Components: buttons, inputs, code input, toggles, sliders, seat plate, toasts, dialogs, side panel, timer ring
 - [x] Table background. The Turn your phone screen is gone: the game now also works upright
-- [x] Clickable draft of every screen with sample data: home (stand-in for the web landing page), name, room, chat and
+- [x] Clickable draft of every screen with sample data: Unity Home, name, room, chat and
       voice panel, settings, results
 - [x] Last Card table: hand, piles, seats, turn timer. Card and seat sizes come from the free space (`TableLayout`), up to
       230 in hand and 240 on the pile
@@ -110,9 +110,9 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       New voice joins stop at 90% of the monthly traffic budget.
 
 ## 5. Rooms
-- [x] P3 game landing page at `/` on polishing. Create room, Join with code, Play now, six game cards and
-      guides work before Unity loads. The page links to Privacy and Terms and keeps direct invites intact.
-      The website checks enforce a 100 KB limit. Prefetch follows first paint and respects data saver.
+- [x] P6 replaces the P3 web lobby with Unity Home. The first visit asks for a name, avatar and birth year.
+      Home offers six games, guides, Create room, Join with code, Browse rooms and Play now.
+      The browser migrates existing Unity preferences on the same origin. Tests live in `web/test/landing.test.mjs`.
 - [x] All five other games with friends, through our own room server instead of Netcode and Relay (owner, 2026-12-23: "make sure all
       games are playable with my friend too"). Tests: `web/test/table.test.mjs`, `OnlineTableTests` (several devices, slow messages, sleeping
       host, leaving and coming back)
@@ -144,7 +144,7 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
 - [x] Web text fields use native inputs with composition handling in `PageFields.jslib`.
 
 ## 7. Website
-- [x] Cloudflare Worker serves the lobby at `/` and the game at `/play/`. Direct invites at `/r/CODE` bypass the lobby.
+- [x] Cloudflare serves Unity at `/`. Old `/play/` URLs preserve their query. Invites bypass Home after profile setup.
       CSP and Permissions-Policy are in `web/public/_headers`. Hashed Brotli files use immutable caching.
 - [x] GitHub Actions workflow in `.github/workflows/build-and-deploy.yml`. The preview build, deployment and site check passed on 2026-12-23.
 - [x] Site check script, `npm run check-site -- https://address`: SHA-256 of each build file, headers, room links, two people chat;

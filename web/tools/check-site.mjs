@@ -52,19 +52,23 @@ function join(room, name) {
   });
 }
 
-await check("the front page offers play, create and join", async () => {
+await check("Unity opens directly at the root", async () => {
   const page = await open("/");
   const html = await page.text();
-  need(page.status === 200 && html.includes("/play/?browse") && html.includes("/play/?quick") && html.includes("/play/?create") && html.includes('id="join"'), "missing landing actions");
+  need(page.status === 200 && html.includes("createUnityInstance") && html.includes('id="canvas"'), "missing Unity player");
+  need(html.includes('src="/profile.js"') && (await open("/profile.js")).ok, "missing profile migration");
+  const paths = await (await open("/api/profile-paths")).json();
+  need(paths.length === 2 && paths[0] !== paths[1] && paths.every(path => /^\/idbfs\/[a-f0-9]{32}$/.test(path)), "invalid profile directories");
+  need((await open("/play/?quick")).headers.get("location") === "/?quick", "legacy link lost its action");
 });
 await check("a room link opens its room", async () => {
-  need((await open("/r/KTM-482")).headers.get("location") === "/play/?room=KTM482", "it goes somewhere else");
+  need((await open("/r/KTM-482")).headers.get("location") === "/?room=KTM482", "it goes somewhere else");
 });
 await check("the room list answers", async () => {
   need(Array.isArray((await (await open("/api/rooms")).json()).rooms), "no list of rooms");
 });
 await check("pages carry the security headers", async () => {
-  const { headers } = await open("/play/");
+  const { headers } = await open("/");
   need(headers.get("content-security-policy")?.includes("default-src 'self'"), "no content security policy");
   need(headers.get("permissions-policy")?.includes("microphone=(self)"), "no microphone rule");
 });
@@ -82,7 +86,7 @@ for (const file of files) {
   const path = (file.parentPath + "/" + file.name).replaceAll("\\", "/").slice(build.replaceAll("\\", "/").length).replace(/^\//, "");
   await check(path, async () => {
     const started = Date.now();
-    const answer = await open("/play/" + (path === "index.html" ? "" : path));
+    const answer = await open("/" + (path === "index.html" ? "" : path));
     need(answer.status === 200, "status " + answer.status);
     const bytes = Buffer.from(await answer.arrayBuffer());
     const original = readFileSync(build + path);

@@ -1,4 +1,4 @@
-// Puts the newest web build of the game (Tools > BaseGame > Build Web) on the website, under /play/.
+// Puts the newest web build of the game (Tools > BaseGame > Build Web) in the internal asset folder served at /.
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

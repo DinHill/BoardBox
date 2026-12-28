@@ -47,6 +47,7 @@
       <nav><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="/terms" target="_blank" rel="noopener">Terms</a></nav>
     </div>
     <noscript>{{{ PRODUCT_NAME }}} needs JavaScript.</noscript>
+    <script src="/profile.js"></script>
     <script>
       const find = (id) => document.getElementById(id);
       const canvas = find("canvas");
@@ -94,11 +95,14 @@
       // A long press opens no browser menu over the game.
       canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
+      const profileReady = window.restoreBoardBoxProfile?.();
       function start() {
         const script = document.createElement("script");
         script.src = "Build/{{{ LOADER_FILENAME }}}";
         script.onerror = () => fail("The game could not be loaded. Check your connection and try again.");
-        script.onload = () =>
+        script.onload = async () => {
+          const restored = await profileReady;
+          if (restored === false) return fail("Could not check your saved profile. Please try again.");
           createUnityInstance(canvas, config, (amount) => {
             find("bar").style.width = Math.round(amount * 100) + "%";
             find("track").setAttribute("aria-valuenow", Math.round(amount * 100));
@@ -113,10 +117,12 @@
               fail("The game could not start. Close other tabs and try again.");
             }
           );
+        };
         document.body.appendChild(script);
       }
 
-      if (document.createElement("canvas").getContext("webgl2")) start();
+      if (!profileReady) fail("Could not load your profile. Check your connection and try again.");
+      else if (document.createElement("canvas").getContext("webgl2")) start();
       else fail("This browser cannot show the game. Update it, or try Chrome, Edge, Firefox or Safari.");
     </script>
   </body>
