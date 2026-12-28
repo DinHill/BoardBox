@@ -112,9 +112,8 @@
 .spotlight { display: none; overflow: hidden; background-color: #23132f; }
 .app--home > .spotlight { display: flex; }
 .home__frame { --stage-art: url("../Scene/spotlight-frame.png"); }
-.home__scene { position: absolute; top: 0; height: 100%; }
-.home__painting { position: absolute; left: 0; right: 0; top: 0; height: 88%; background-size: 100% 100%; }
-.upright .home__scene { height: 72%; }
+.home__scene { position: absolute; }
+.home__painting { position: absolute; left: 0; right: 0; top: 0; height: 100%; background-size: cover; }
 .home__scene--FullMoon { background-image: url("../Scene/menu-FullMoon.png"); }
 .home__scene--LastCard { top: -5%; background-image: url("../Scene/menu-LastCard.png"); }
 .home__scene--HomeStretch { background-image: url("../Scene/menu-HomeStretch.png"); }
@@ -147,19 +146,18 @@
 .home__logo .display { font-size: 52px; text-shadow: 0 3px 0 rgba(29,12,32,0.65); }
 .home__buttons { flex-direction: row; justify-content: center; }
 .home__buttons > .btn { min-width: 260px; font-size: 26px; min-height: 76px; }
-.home__games { flex-direction: row; justify-content: center; width: 85%; max-width: 1650px; margin: 32px 0 72px; }
-.game-tile { width: 15.3%; margin: 0 0.55%; padding: 0; border-width: 4px; border-bottom-width: 7px; border-color: var(--cream); border-bottom-color: var(--cream-edge); border-radius: 26px; overflow: hidden; color: var(--ink); transition: translate 180ms ease-out, scale 160ms ease-out, opacity 220ms; }
+.home__games { flex-direction: row; justify-content: center; align-items: flex-start; flex-shrink: 0; width: 85%; margin: 32px 0 72px; }
+.game-tile { aspect-ratio: 1; flex-shrink: 0; margin: 0 0.55%; padding: 0; border-width: 4px; border-bottom-width: 7px; border-color: var(--cream); border-bottom-color: var(--cream-edge); border-radius: 26px; overflow: hidden; color: var(--ink); transition: translate 180ms ease-out, scale 160ms ease-out, opacity 220ms; }
 .game-tile--entering { opacity: 0; translate: 0 40px; transition-duration: 0s; }
 .game-tile--selected { border-color: var(--gold); background-color: var(--cream); translate: 0 -8px; }
 .game-tile:hover { translate: 0 -10px; scale: 1.025; }
 .game-tile:active { translate: 0 2px; scale: 0.98; }
-.game-tile__art { height: 152px; border-top-left-radius: 20px; border-top-right-radius: 20px; overflow: hidden; }
+.game-tile__art { flex-grow: 1; flex-basis: 0; border-top-left-radius: 20px; border-top-right-radius: 20px; overflow: hidden; }
 .game-tile__text { padding: 8px 4px; align-items: center; }
 .game-tile__name { font-size: 25px; }
 .game-tile--selected .small { color: var(--ink); }
 .short .home { padding: 64px 0 22px; }
 .short .home__games { margin: 22px 0 72px; }
-.short .game-tile__art { height: 112px; }
 .short .game-tile__text { padding: 4px 0; }
 .short .home__logo { height: 54px; }
 .short .home__logo .display { font-size: 42px; }
@@ -178,7 +176,7 @@
 .phone .home__feature .btn { min-width: 190px; min-height: 58px; font-size: 21px; }
 .phone .home__games { width: 100%; margin: 16px 0; }
 .phone .game-tile { border-width: 3px; border-bottom-width: 5px; border-radius: 18px; }
-.phone .game-tile__art { height: 72px; border-top-left-radius: 15px; border-top-right-radius: 15px; }
+.phone .game-tile__art { border-top-left-radius: 15px; border-top-right-radius: 15px; }
 .phone .game-tile__text { padding: 3px 0; }
 .phone .game-tile__name { font-size: 17px; }
 .phone .game-tile .small { font-size: 15px; }
@@ -191,8 +189,7 @@
 .upright .home__feature .btn { min-width: 240px; min-height: 64px; font-size: 24px; }
 .upright .home__prev, .upright .home__next { top: auto; bottom: 48px; }
 .upright .home__games { width: 100%; flex-wrap: wrap; margin: 26px 0 12px; }
-.upright .game-tile { width: 30.8%; margin: 0 1% 15px; }
-.upright .game-tile__art { height: 106px; }
+.upright .game-tile { margin: 0 1% 15px; }
 .upright .game-tile__name { font-size: 20px; }
 .upright .home__buttons { width: 100%; }
 .upright .home__buttons > .btn { min-width: 0; margin: 0 5px; padding: 0 12px; font-size: 21px; min-height: 62px; }
@@ -201,7 +198,6 @@
 .phone.upright .home__logo { top: 60px; height: 50px; }
 .phone.upright .home__logo .display { font-size: 34px; }
 .phone.upright .home__stage { margin-top: 28px; }
-.phone.upright .game-tile__art { height: 88px; }
 .phone.upright .game-tile__name { font-size: 17px; }
 .phone.upright .home__buttons > .btn { font-size: 17px; padding: 0 10px; margin: 0 3px; }
 .home__top .icon-button { margin-left: 10px; }

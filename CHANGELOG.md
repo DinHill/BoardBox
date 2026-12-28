@@ -6,6 +6,7 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 
 ### Spotlight Home
 
+- All six game buttons stay square as the window changes size. On ultrawide screens the paintings, lights and corner props keep their proportions.
 - Select a game box or use the arrows to change the scene, title and player count. Full Moon opens the show. Create room uses the selected game.
 - Six paintings crossfade behind fixed curtains and a tabletop. The bulbs glow, leaves sway, popcorn pops and the pawn bounces on selection. Reduce motion freezes decorative movement and switches scenes immediately.
 - Portrait screens show all six games in two rows. Rapid navigation draws at most two paintings at once. See the [WebGL measurements](production/qa/home-webgl.md).

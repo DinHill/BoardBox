@@ -3,7 +3,7 @@
 > Board Box 0.0.1 is a free portfolio demo (28 Dec 2026). All six games support bots and online rooms.
 > The owner has tested multiplayer, chat and voice with a friend. The new Home screen still needs testing on physical phones.
 > The full design is in the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.19, nine
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.20, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -66,9 +66,14 @@ Use either arrow to cycle through the games or select a box directly. The gold b
 change immediately. **Create room** always uses the highlighted game. Selecting that box again opens its room
 list when available, or creates a room otherwise. **Play now** starts Last Card with three bots.
 
-Keep all six boxes visible in one row on [desktop](../docs/images/home.png) and two rows in
-[portrait](../docs/images/home-phone.png). The curtains and table stay fixed. Leave the left side of each
-painting dark enough to read the title and controls.
+Keep the six game buttons in one row in [landscape](../docs/images/home.png) and two rows of three in
+[portrait](../docs/images/home-phone.png). Each button stays square, including its title and player count.
+Round its width down to a whole screen pixel and let the cover fill the space above the labels.
+
+Scale each painting uniformly and keep the subject above the buttons. Leave the left side dark enough
+to read the title and controls. On [ultrawide screens](../docs/images/home-ultrawide.png), centre the
+painting and blend its edges into the plum background. Only the plain fabric and tabletop between the
+props extend to fill the extra width.
 
 | Game | Scene |
 |---|---|

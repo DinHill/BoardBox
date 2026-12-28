@@ -12,6 +12,8 @@ namespace BaseGame.UI
         private const int FirstTileMs = 60;
         private const int NextTileMs = 80;
         private readonly VisualElement scenery;
+        private readonly VisualElement gameRow;
+        private readonly VisualElement shade;
         private const float FadeSeconds = 0.48f;
         private readonly HomeStage props;
         private int outgoing = -1, incoming = -1;
@@ -37,9 +39,12 @@ namespace BaseGame.UI
             avatar = root.Q<AvatarView>("profile-avatar");
             playerName = root.Q<Label>("profile-name");
             playerName.enableRichText = false;
-            stage.RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
-            stage.Q("shade").generateVisualContent += DrawShade;
+            gameRow = root.Q(className: "home__games");
+            gameRow.RegisterCallback<GeometryChangedEvent>(_ => SizeTiles());
+            shade = stage.Q("shade");
+            shade.generateVisualContent += DrawShade;
             scenery = stage.Q("scenery");
+            stage.RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
             props = new HomeStage(stage.Q("frame"));
             sparkles = stage.Q("sparkles");
             sparkles.generateVisualContent += DrawSparkles;
@@ -119,17 +124,38 @@ namespace BaseGame.UI
         public override void OnLayoutChanged()
         {
             FrameScene();
-            scenery.parent.Q("shade").MarkDirtyRepaint();
+            SizeTiles();
+        }
+
+        private void SizeTiles()
+        {
+            float pixels = gameRow.scaledPixelsPerPoint;
+            if (!(gameRow.contentRect.width > 0f && pixels > 0f)) return;
+            // Use an integral pixel width so rounding adjacent edges cannot
+            // give neighbouring 1:1 buttons different dimensions.
+            float fraction = Ui.Fit.IsUpright ? 0.308f : 0.153f;
+            float side = Mathf.Floor(gameRow.contentRect.width * pixels * fraction) / pixels;
+            foreach (Button tile in tiles) tile.style.width = side;
         }
 
         private void FrameScene()
         {
             Rect frame = scenery.parent.contentRect;
             if (!(frame.width > 0 && frame.height > 0)) return;
-            // Crop the painting independently of the fixed, full-screen stage.
-            float width = Mathf.Max(frame.width, frame.height * (Ui.Fit.IsUpright ? 1.22f : 1.55f));
+            bool upright = Ui.Fit.IsUpright;
+            // Keep square tiles within the available height, even on short, wide windows.
+            gameRow.style.maxWidth = Mathf.Min(1650f, Ui.Fit.Size.y * (upright ? 0.66f : 1.46f));
+
+            // All six paintings share the same canvas. Scale both axes together,
+            // keeping the subject above the tiles and the stage independent.
+            const float aspect = 1672f / 941f;
+            float width = frame.height * (upright ? 1.12f : Mathf.Clamp(frame.width / frame.height, 1.55f, 1.9f));
+            float height = width / aspect;
             scenery.style.width = width;
-            scenery.style.left = (frame.width - width) * (Ui.Fit.IsUpright ? 0.71f : 0.55f);
+            scenery.style.height = height;
+            scenery.style.left = (frame.width - width) * (upright ? 0.71f : 0.5f);
+            scenery.style.top = upright ? 0f : (frame.height * 0.88f - height) * 0.42f;
+            shade.MarkDirtyRepaint();
         }
 
         private void Select(int index)
@@ -230,6 +256,14 @@ namespace BaseGame.UI
         {
             var area = context.visualElement.contentRect;
             bool upright = Ui.Fit.IsUpright;
+            // Feather the edges into the plum stage on ultrawide displays.
+            float inset = (area.width - area.height * 1.9f) * 0.5f;
+            if (inset > 0f)
+            {
+                float feather = area.height * 0.16f;
+                DrawWing(context, inset - 1f, inset + feather, area.height);
+                DrawWing(context, area.width - inset - feather, area.width - inset + 1f, area.height, true);
+            }
             var mesh = context.Allocate(8, 18);
             for (int i = 0; i < 4; i++)
             {
@@ -246,6 +280,20 @@ namespace BaseGame.UI
             mesh.SetAllIndices(upright
                 ? new ushort[] { 0, 3, 2, 0, 1, 3, 2, 5, 4, 2, 3, 5, 4, 7, 6, 4, 5, 7 }
                 : new ushort[] { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3, 4, 6, 7, 4, 7, 5 });
+        }
+
+        private static void DrawWing(MeshGenerationContext context, float left, float right, float height, bool reverse = false)
+        {
+            var mesh = context.Allocate(4, 6);
+            for (int i = 0; i < 4; i++)
+            {
+                bool start = i < 2;
+                mesh.SetNextVertex(new Vertex {
+                    position = new Vector3(start ? left : right, i % 2 * height, Vertex.nearZ),
+                    tint = new Color32(35, 19, 47, start != reverse ? (byte)255 : (byte)0)
+                });
+            }
+            mesh.SetAllIndices(new ushort[] { 0, 2, 3, 0, 3, 1 });
         }
 
         private void PickGame(BoardGame game)
