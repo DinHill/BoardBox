@@ -193,25 +193,33 @@ describe("A game that everybody's device plays", { concurrency: true }, () => {
     const watcher = await Player.join("TABLE6", "Watcher");
     host.play(0, "0 2 7");
     await host.until("table-play");
-    friend.send({ t: "table-over", id: friend.table, at: 0 });
-    await pause(50);
+    // The server doesn't broadcast a normal finish. A subsequent ready change on
+    // the same socket confirms it processed the report before a new player joins.
+    const reportEnd = async (at, ready) => {
+      friend.send({ t: "table-over", id: friend.table, at });
+      friend.send({ t: "ready", on: ready });
+      await watcher.until("person", m => m.person.id === friend.id && m.person.ready === ready);
+    };
+    await reportEnd(0, false);
     assert.equal((await (await Player.join("TABLE6", "Late")).until("table")).table.moves.length, 1, "one move behind is not the end");
-    friend.send({ t: "table-over", id: friend.table, at: 1 });
-    await pause(50);
+    await reportEnd(1, true);
     assert.equal((await (await Player.join("TABLE6", "Later")).until("table-off")).stopped, false);
 
     const start = () => host.send({ t: "table-start", build: "b1", setup: setupFor(host.id, friend.id) });
     start();
-    await friend.until("table", (message) => message.table.id !== friend.table);
+    const second = await friend.until("table", (message) => message.table.id !== friend.table);
     friend.send({ t: "table-stop" });
     host.send({ t: "table-stop" });
     assert.equal((await friend.until("table-off", (message) => message.stopped)).stopped, true);
-    const before = watcher.count("table-off");
+    await watcher.until("table-off", m => m.stopped);
+    // Only count events from the final game, after the watcher saw the host stop.
+    watcher.inbox.length = 0;
     start();
-    await pause(50);
+    const third = await watcher.until("table");
+    assert.notEqual(third.table.id, second.table.id);
     host.socket.close(4000);
     friend.socket.close(4000);
-    await pause(100);
-    assert.equal(watcher.count("table-off"), before + 1);
+    assert.equal((await watcher.until("table-off")).stopped, false);
+    assert.equal(watcher.count("table-off"), 1);
   });
 });
