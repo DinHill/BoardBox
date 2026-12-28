@@ -105,6 +105,7 @@ namespace BaseGame.UI
                 case RoomOptions.WinsNeeded: return picked == 0 ? "One win decides the match." : "The first to win " + (picked + 1) + " games wins the match.";
                 case RoomOptions.BotLevel: return picked == 0 ? "They make mistakes." : picked == 1 ? "They block you, and never miss a win." : "They plan several moves ahead.";
                 case RoomOptions.BlockedEnds: return "Exactly five does not win with the other player's marks at both ends.";
+                case RoomOptions.Swap2: return "After X, O, X, the other player chooses a side or adds two marks.";
                 case RoomOptions.Ghosts: return "Players who are out vote on who gets a card.";
                 case RoomOptions.TalkTime: return "How long the village can talk before every vote.";
                 default: return string.Empty;
@@ -197,15 +198,15 @@ namespace BaseGame.UI
             int wins = room.Choice(RoomOptions.WinsNeeded) + 1;
             var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Cross, "Take turns", "The starting queue is shuffled in group games. The winner stays and the next challenger starts."),
+                room.IsOn(RoomOptions.Swap2)
+                    ? new GuideStep(GuidePicture.Cross, "Swap2", "Place X, O, X. Your rival picks a side or adds O and X for you to choose. O goes next. A missed choice gives you X.")
+                    : new GuideStep(GuidePicture.Cross, "Take turns", "The starting queue is shuffled in group games. The winner stays and the next challenger starts."),
                 new GuideStep(GuidePicture.Five, "Make five", "Across, down or diagonal. Six or more wins too.")
             };
-            if (room.IsOn(RoomOptions.Swap2))
-                steps.Add(new GuideStep(GuidePicture.Cross, "Swap2", "Place X, O, X. The other player picks a side or adds O and X for you to choose. O plays next. If time runs out while choosing, you take X."));
             if (room.IsOn(RoomOptions.BlockedEnds))
                 steps.Add(new GuideStep(GuidePicture.Blocked, "Blocked at both ends", "Exactly five does not win with the other player's marks at both ends."));
             steps.Add(new GuideStep(GuidePicture.Warning, "Watch out for three", "Three in a row with free ends soon becomes five. Block it."));
-            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "Tap to aim, then tap again to play. With a mouse, click once. At timeout you play the highlighted square if free. Otherwise a bot moves for you."));
+            steps.Add(new GuideStep(GuidePicture.Tap, "Place a mark", "Tap twice or click once. At timeout you play the highlighted square if free. Otherwise a bot moves for you."));
             steps.Add(new GuideStep(GuidePicture.Trophy, "The match", (wins == 1 ? "One win decides it." : "The first to win " + wins + " games.") + " With more than two players, the winner stays and the next one plays."));
             return steps;
         }
