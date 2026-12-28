@@ -11,42 +11,66 @@ namespace BaseGame.UI
     {
         private const int FirstTileMs = 60;
         private const int NextTileMs = 80;
-        private const float SwingDegrees = 1.6f;
-        private const float SwingSpeed = 0.9f;
+        private readonly VisualElement scenery;
+        private const float FadeSeconds = 0.48f;
+        private readonly HomeStage props;
+        private int outgoing = -1, incoming = -1;
+        private readonly VisualElement sparkles;
+        private readonly Label title;
+        private readonly Label count;
+        private int selected = System.Array.IndexOf(DraftRoom.Games, BoardGame.FullMoon);
+        private float sparkleTime;
+        private float fade = 1f;
 
         private readonly CodeInput code = new CodeInput();
         private readonly VisualElement profile;
         private readonly AvatarView avatar;
         private readonly Label playerName;
         private bool moving;
-        private readonly VisualElement lamp;
-        private readonly VisualElement light;
         private readonly List<Button> tiles = new List<Button>();
         private readonly List<GameCover> covers;
         private readonly RoomBrowser browser;
 
-        public HomeScreen(UIService ui, VisualElement root) : base(ui, root)
+        public HomeScreen(UIService ui, VisualElement root, VisualElement stage) : base(ui, root)
         {
             profile = root.Q("profile");
             avatar = root.Q<AvatarView>("profile-avatar");
             playerName = root.Q<Label>("profile-name");
             playerName.enableRichText = false;
-            root.Q("garland").generateVisualContent += DrawLights;
-            lamp = root.Q("lamp");
-            light = root.Q("light");
+            stage.RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
+            stage.Q("shade").generateVisualContent += DrawShade;
+            scenery = stage.Q("scenery");
+            props = new HomeStage(stage.Q("frame"));
+            sparkles = stage.Q("sparkles");
+            sparkles.generateVisualContent += DrawSparkles;
+            title = root.Q<Label>("featured-title");
+            count = root.Q<Label>("featured-count");
+            root.Q<Button>("previous").clicked += () => Select(selected - 1);
+            root.Q<Button>("next").clicked += () => Select(selected + 1);
             covers = root.Query<GameCover>().ToList();
             if (ui.OpenRooms != null) browser = new RoomBrowser(ui, ui.OpenRooms);
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
             root.Q<Button>("home-help").clicked += ui.ShowGuide;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
             root.Q<Button>("browse").clicked += Browse;
-            root.Q<Button>("create").clicked += () => ui.CreateRoom();
+            root.Q<Button>("create").clicked += () => ui.CreateRoom(DraftRoom.Games[selected]);
             foreach (BoardGame game in DraftRoom.Games)
             {
+                var painting = new VisualElement { pickingMode = PickingMode.Ignore };
+                painting.AddToClassList("home__painting");
+                painting.AddToClassList("home__scene--" + game);
+                painting.style.display = DisplayStyle.None;
+                scenery.Add(painting);
                 var tile = root.Q<Button>("game-" + game);
-                tile.clicked += () => PickGame(game);
+                int index = tiles.Count;
+                tile.clicked += () =>
+                {
+                    if (selected == index) PickGame(game);
+                    else Select(index);
+                };
                 tiles.Add(tile);
             }
+            Select(selected);
             root.Q<Button>("play-now").clicked += ui.PlayNow;
             root.Q<Button>("join").clicked += AskCode;
         }
@@ -85,53 +109,143 @@ namespace BaseGame.UI
                 if (enabled) cover.Play();
                 else cover.Stop();
             }
-            if (!enabled) lamp.style.rotate = light.style.rotate = new Rotate(0f);
+            if (!enabled)
+            {
+                props.Stop();
+                ShowImmediately();
+            }
         }
 
-        // The lamp swings a little, and its light with it.
+        public override void OnLayoutChanged()
+        {
+            FrameScene();
+            scenery.parent.Q("shade").MarkDirtyRepaint();
+        }
+
+        private void FrameScene()
+        {
+            Rect frame = scenery.parent.contentRect;
+            if (!(frame.width > 0 && frame.height > 0)) return;
+            // Crop the painting independently of the fixed, full-screen stage.
+            float width = Mathf.Max(frame.width, frame.height * (Ui.Fit.IsUpright ? 1.22f : 1.55f));
+            scenery.style.width = width;
+            scenery.style.left = (frame.width - width) * (Ui.Fit.IsUpright ? 0.71f : 0.55f);
+        }
+
+        private void Select(int index)
+        {
+            selected = (index + tiles.Count) % tiles.Count;
+            BoardGame game = DraftRoom.Games[selected];
+            for (int i = 0; i < tiles.Count; i++)
+                tiles[i].EnableInClassList("game-tile--selected", i == selected);
+            title.text = UiText.GameName(game);
+            count.text = tiles[selected].Q<Label>(className: "small").text;
+            if (!moving || UiMotion.Reduced)
+            {
+                ShowImmediately();
+                return;
+            }
+            props.Bounce();
+            if (fade >= 1f) StartFade();
+            else if (selected == outgoing)
+            {
+                // Reverse in place. Keep the same stacking order and opacity.
+                (incoming, outgoing) = (outgoing, incoming);
+                fade = 1f - fade;
+                if (fade >= 1f) ShowImmediately();
+            }
+        }
+
+        private void ShowImmediately()
+        {
+            for (int i = 0; i < scenery.childCount; i++)
+                scenery[i].style.display = i == selected ? DisplayStyle.Flex : DisplayStyle.None;
+            scenery[selected].style.opacity = 1f;
+            incoming = selected;
+            outgoing = -1;
+            fade = 1f;
+        }
+
+        private void StartFade()
+        {
+            if (selected == incoming) return;
+            outgoing = incoming;
+            incoming = selected;
+            fade = 0f;
+            scenery[incoming].style.opacity = incoming > outgoing ? 0f : 1f;
+            scenery[incoming].style.display = DisplayStyle.Flex;
+        }
+
+        private void AdvanceFade(float deltaTime)
+        {
+            // Keep the rear image opaque. Finish early on rapid taps and
+            // coalesce pending selections so we never draw a third painting.
+            float duration = incoming == selected ? FadeSeconds : 0.12f;
+            fade = Mathf.Min(1f, fade + deltaTime / duration);
+            float t = Mathf.SmoothStep(0f, 1f, fade);
+            scenery[Mathf.Max(incoming, outgoing)].style.opacity = incoming > outgoing ? t : 1f - t;
+            if (fade >= 1f)
+            {
+                scenery[outgoing].style.display = DisplayStyle.None;
+                StartFade();
+            }
+        }
+
         public override void Tick(float deltaTime)
         {
             browser?.Tick(deltaTime);
             bool animate = !UiMotion.Reduced && !Ui.Dialog.IsOpen && Application.isFocused;
             if (animate != moving) SetMotion(animate);
             if (!moving) return;
-            float swing = Mathf.Sin(Time.unscaledTime * SwingSpeed) * SwingDegrees;
-            lamp.style.rotate = new Rotate(swing);
-            light.style.rotate = new Rotate(swing);
+            if (fade < 1f) AdvanceFade(deltaTime);
+            props.Tick(deltaTime);
+            sparkleTime += deltaTime;
+            if (deltaTime >= 0.05f || sparkleTime % 0.05f < deltaTime)
+                sparkles.MarkDirtyRepaint();
         }
 
-        // Two strings drape from the edges toward the lamp. Paint once per layout,
-        // leaving the existing swinging light and animated game covers to do the motion.
-        private static void DrawLights(MeshGenerationContext context)
+        private void DrawSparkles(MeshGenerationContext context)
         {
-            var bounds = context.visualElement.contentRect;
             var pen = context.painter2D;
-            float radius = Mathf.Clamp(bounds.width / 220f, 3f, 9f);
-            int count = Mathf.Clamp(Mathf.RoundToInt(bounds.width / 155f), 5, 13);
-            for (int side = -1; side <= 1; side += 2)
+            var area = sparkles.contentRect;
+            for (int i = 0; i < 18; i++)
             {
-                Vector2 Point(float t) => new Vector2(bounds.width * (0.5f + side * 0.5f * t),
-                    bounds.height * (2.1f * t * (1f - t) - 0.08f));
-                pen.strokeColor = new Color32(44, 23, 47, 255);
-                pen.lineWidth = radius * 0.5f;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(sparkleTime * 1.8f + i * 2.3f);
+                float x = area.width * ((i * 0.618f + 0.08f) % 1f);
+                float y = area.height * (0.14f + (i * 0.397f % 0.72f)) + 6 * Mathf.Sin(i + sparkleTime);
+                float r = 1f + 4f * pulse;
+                pen.fillColor = new Color(1f, 0.85f, 0.52f, pulse * 0.8f);
                 pen.BeginPath();
-                pen.MoveTo(Point(0));
-                for (int i = 1; i <= 32; i++) pen.LineTo(Point(i / 32f));
-                pen.Stroke();
-                for (int i = 1; i < count; i++)
+                pen.MoveTo(new Vector2(x, y - r));
+                pen.LineTo(new Vector2(x + r * 0.6f, y));
+                pen.LineTo(new Vector2(x, y + r));
+                pen.LineTo(new Vector2(x - r * 0.6f, y));
+                pen.ClosePath();
+                pen.Fill();
+            }
+        }
+
+        // Shade only the title area, leaving the center of the scenery bright.
+        private void DrawShade(MeshGenerationContext context)
+        {
+            var area = context.visualElement.contentRect;
+            bool upright = Ui.Fit.IsUpright;
+            var mesh = context.Allocate(8, 18);
+            for (int i = 0; i < 4; i++)
+            {
+                float t = upright ? i switch { 0 => 0.29f, 1 => 0.42f, 2 => 0.58f, _ => 1f }
+                                  : i switch { 0 => 0f, 1 => 0.12f, 2 => 0.29f, _ => 0.5f };
+                var tint = new Color32(32, 12, 44, (byte)(i == 1 || i == 2 ? 160 : 0));
+                for (int edge = 0; edge < 2; edge++)
                 {
-                    Vector2 center = Point((float)i / count) + Vector2.up * radius * 1.4f;
-                    Color tone = i % 3 == 0 ? new Color32(255, 157, 118, 255) : new Color32(255, 214, 126, 255);
-                    for (int layer = 3; layer >= 1; layer--)
-                    {
-                        tone.a = layer == 1 ? 1f : 0.09f;
-                        pen.fillColor = tone;
-                        pen.BeginPath();
-                        pen.Arc(center, radius * layer, Angle.Degrees(0), Angle.Degrees(360));
-                        pen.Fill();
-                    }
+                    var point = new Vector3(area.width * (upright ? edge : t),
+                        area.height * (upright ? t : edge), Vertex.nearZ);
+                    mesh.SetNextVertex(new Vertex { position = point, tint = tint });
                 }
             }
+            mesh.SetAllIndices(upright
+                ? new ushort[] { 0, 3, 2, 0, 1, 3, 2, 5, 4, 2, 3, 5, 4, 7, 6, 4, 5, 7 }
+                : new ushort[] { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3, 4, 6, 7, 4, 7, 5 });
         }
 
         private void PickGame(BoardGame game)

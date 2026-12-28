@@ -4,6 +4,12 @@ Changes to Board Box. Each phase gets an entry; the plan is in [production/todo-
 
 ## 0.0.1 (in progress, started 2026-12-22; first merged into main 2026-12-23)
 
+### Spotlight Home
+
+- Select a game box or use the arrows to change the scene, title and player count. Full Moon opens the show. Create room uses the selected game.
+- Six paintings crossfade behind fixed curtains and a tabletop. The bulbs glow, leaves sway, popcorn pops and the pawn bounces on selection. Reduce motion freezes decorative movement and switches scenes immediately.
+- Portrait screens show all six games in two rows. Rapid navigation draws at most two paintings at once. See the [WebGL measurements](production/qa/home-webgl.md).
+
 ### P6 - One Home screen
 
 - Unity opens at `/`. New visitors set up a profile before choosing a game. Returning visitors see Home immediately. Invitations resume after onboarding.

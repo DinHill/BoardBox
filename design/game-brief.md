@@ -1,9 +1,9 @@
 # Game Brief: Board Box
 
-> Status: in production (2026-12-23). All six games are playable against bots and with friends
-> through the room server, from 2 people. Nothing is tried yet on real phones, and voice not on the
-> real Cloudflare service. Next: a test with friends over the internet, phone tests, then the live site. This brief is the short version. The full design is the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.14, nine
+> Board Box 0.0.1 is a free portfolio demo (28 Dec 2026). All six games support bots and online rooms.
+> The owner has tested multiplayer, chat and voice with a friend. The new Home screen still needs testing on physical phones.
+> The full design is in the design doc
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.19, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
 > Implementation plan). Every number is in the
 > [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
@@ -37,7 +37,7 @@ rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rate
 | Game | Known as | Players | Version 1 | Main risk and answer |
 |---|---|---|---|---|
 | **Five in a Row** | Cờ caro | 2, others queue | 15 by 15; a five blocked at both ends does not win (option, on); 20 s a move; first to 1, 2 or 3 wins (2); Easy, Normal and Hard bots | Most of a full room watches: winner stays on. Squares are about 25 px on a phone: tap to preview, tap again to place, pinch to zoom |
-| **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players; a 3 s window to cancel an action card. Own theme, names and art, no cats | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. A lawyer checks name and patents first |
+| **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players. A 3 s window to cancel an action card. The kitten appears only on Home. | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. A lawyer checks name and patents first |
 | **Full Moon** | Ma Sói | 5 to 8 | Wolves, seer, guard, villagers; night 30 s, talk 60, 90 or 120 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
 
 Built 2026-12-23, all three, with these details added on the way:
@@ -58,6 +58,33 @@ night. The village won 39 to 71% of test games, depending on the number of playe
 Game night: a plum tablecloth on a wooden table under a warm lamp, cream cards and paper, gold accents, popcorn and a
 mug of coffee. Picked by the owner from four drawn styles (2026-12-22). Palette, fonts,
 components, layouts and motion are in the doc's Style guide tab.
+
+### Choosing a game on Home
+
+Home opens on Full Moon after profile setup. A room invitation goes straight to the room after setup.
+Use either arrow to cycle through the games or select a box directly. The gold border, title and player count
+change immediately. **Create room** always uses the highlighted game. Selecting that box again opens its room
+list when available, or creates a room otherwise. **Play now** starts Last Card with three bots.
+
+Keep all six boxes visible in one row on [desktop](../docs/images/home.png) and two rows in
+[portrait](../docs/images/home-phone.png). The curtains and table stay fixed. Leave the left side of each
+painting dark enough to read the title and controls.
+
+| Game | Scene |
+|---|---|
+| Last Card | A fan of cards by a window overlooking a fair |
+| Home Stretch | Horse pieces racing along a country track |
+| Billion Street | A house and coins overlooking a riverside town |
+| Five in a Row | A wooden board with Xs and Os in a moonlit garden |
+| Short Fuse | A kitten holding a bomb with a lit fuse |
+| Full Moon | A wolf looking up at the moon above a village |
+
+Paintings crossfade over 480 ms. A reversal retraces the fade. Rapid taps shorten the current fade
+and keep only the latest pending selection, so at most two paintings are visible. The bulbs glow gently,
+leaves sway, popcorn occasionally pops and the pawn bounces on selection. **Reduce motion** freezes the
+decorations and covers and changes paintings immediately.
+
+See the [WebGL measurements](../production/qa/home-webgl.md) for the desktop test setup and results.
 
 ## Rooms
 

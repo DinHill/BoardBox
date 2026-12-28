@@ -789,7 +789,7 @@ namespace BaseGame.UI
 #endif
 
             VisualElement holder = app.Q("screen-list");
-            screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder));
+            screens[ScreenId.Home] = new HomeScreen(this, Place(home, holder), app.Q("spotlight"));
             screens[ScreenId.Name] = nameScreen = new NameScreen(this, Place(nameEntry, holder));
             screens[ScreenId.Room] = roomScreen = new RoomScreen(this, Place(room, holder));
             screens[ScreenId.LastCard] = new LastCardScreen(this, Place(lastCard, holder));

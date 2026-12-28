@@ -110,6 +110,8 @@ Design doc tab: Next games. Rules in `Scripts/Rules/`, matches in `Scripts/Runti
       New voice joins stop at 90% of the monthly traffic budget.
 
 ## 5. Rooms
+- [x] Home features six paintings, a fixed stage, subtle motion and a reduced-motion mode.
+      [Desktop WebGL checks](qa/home-webgl.md) cover regular and rapid changes. Physical phone testing remains open.
 - [x] P6 replaces the P3 web lobby with Unity Home. The first visit asks for a name, avatar and birth year.
       Home offers six games, guides, Create room, Join with code, Browse rooms and Play now.
       The browser migrates existing Unity preferences on the same origin. Tests live in `web/test/landing.test.mjs`.

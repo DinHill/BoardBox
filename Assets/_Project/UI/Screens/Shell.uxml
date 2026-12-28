@@ -2,8 +2,12 @@
     <ui:VisualElement name="app" class="app">
         <ui:VisualElement class="evening" picking-mode="Ignore">
             <ui:VisualElement class="evening__tabletop" picking-mode="Ignore" />
-            <ui:VisualElement class="evening__left" picking-mode="Ignore"><ui:VisualElement class="scene-popcorn" picking-mode="Ignore" /><ui:VisualElement class="scene-pawn" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="evening__right scene-pieces" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="spotlight" class="spotlight" picking-mode="Ignore">
+            <ui:VisualElement name="scenery" class="home__scene" picking-mode="Ignore" />
+            <ui:VisualElement name="shade" class="home__shade" picking-mode="Ignore" />
+            <ui:VisualElement name="sparkles" class="home__sparkles" picking-mode="Ignore" />
+            <ui:VisualElement name="frame" class="home__frame" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement class="wood" picking-mode="Ignore" />
         <ui:VisualElement name="stage" class="stage">

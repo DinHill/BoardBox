@@ -23,7 +23,11 @@ Board Box 0.0.1 is a free portfolio demo. The owner has tested multiplayer, chat
 
 ## Starting a game
 
-Open `/` to load Unity. On your first visit, choose an avatar, enter your name and give your birth year. Only the age group is saved. Home shows all six games, room controls and guides. Returning players go straight to Home. [See the portrait layout](docs/images/home-phone.png).
+Open `/` to load Unity. On your first visit, choose an avatar, enter your name and give your birth year. Only the age group is saved. Returning players go straight to Home.
+
+Home opens on Full Moon. Use the arrows or select a game tile to change the scenery behind the curtains. Turn on **Reduce motion** in Settings to stop the animations and switch scenes instantly. [See the portrait layout](docs/images/home-phone.png).
+
+**Create room** uses the featured game. Select its highlighted tile again to find rooms for that game, or create one if browsing is unavailable. **Browse rooms** shows the full list for eligible players. **Play now** starts Last Card with three bots.
 
 A friend's `/r/ABC234` link opens the room directly after any required profile setup. Older `/play/` links keep their room or game selection when redirected to the root. Saved preferences carry over in the same browser on the same origin.
 
