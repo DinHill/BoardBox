@@ -61,6 +61,11 @@ namespace BaseGame.UI
 
         private void NextFrame()
         {
+            if (UiMotion.Reduced)
+            {
+                Stop();
+                return;
+            }
             float now = Time.unscaledTime;
             bursts.RemoveAll(burst => now - burst.Start > BurstSeconds);
             coins.RemoveAll(run => now - run.Start > run.Seconds);
@@ -92,9 +97,9 @@ namespace BaseGame.UI
                 float size = burst.Radius * (i % 2 == 0 ? 0.12f : 0.09f) * left;
                 if (size < 0.5f) continue;
                 Color colour = i % 2 == 0 ? burst.First : burst.Second;
-                float turn = angle + amount * 5f;
+                float turn = angle + amount * (i % 2 == 0 ? 6f : -5f);
                 Vector2 x = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * size;
-                Vector2 y = new Vector2(-x.y, x.x) * 0.7f;
+                Vector2 y = new Vector2(-x.y, x.x) * (0.18f + 0.55f * Mathf.Abs(Mathf.Cos(turn * 1.7f)));
                 Paint.Shape(painter, colour, at - x - y, at + x - y, at + x + y, at - x + y);
             }
         }
@@ -110,7 +115,11 @@ namespace BaseGame.UI
                 if (amount <= 0f || amount >= 1f) continue;
                 float eased = amount * amount * (3f - 2f * amount);
                 float bow = Mathf.Sin(amount * Mathf.PI) * run.Size * (1.2f + 0.9f * (i % 3));
-                Coin(painter, Vector2.Lerp(run.From, run.To, eased) + side * bow * (i % 2 == 0 ? 1f : -1f), run.Size);
+                Vector2 at = Vector2.Lerp(run.From, run.To, eased) + side * bow * (i % 2 == 0 ? 1f : -1f);
+                float lift = Mathf.Sin(amount * Mathf.PI);
+                float size = run.Size * (0.75f + 0.42f * lift);
+                Paint.Disc(painter, at + Vector2.up * size * 0.28f * lift, size * 0.46f, new Color(0f, 0f, 0f, 0.22f));
+                Coin(painter, at, size);
             }
         }
 

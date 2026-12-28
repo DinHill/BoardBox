@@ -125,9 +125,11 @@ namespace BaseGame.UI
             horse.BringToFront();
             Vector2 start = CentreOf(colour, number, from);
             Vector2 end = CentreOf(colour, number, to);
-            Vector2 at = Vector2.Lerp(start, end, amount) - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * hop);
+            float lift = 4f * amount * (1f - amount);
+            Vector2 at = Vector2.Lerp(start, end, amount) - new Vector2(0f, lift * hop);
             horse.Set(at * Cell, Cell * OwnSquare);
-            horse.style.rotate = new Rotate(amount >= 1f ? 0f : amount * turns * 360f);
+            float tilt = turns == 0f ? Mathf.Clamp(end.x - start.x, -1f, 1f) * 9f * lift : amount * turns * 360f;
+            horse.style.rotate = new Rotate(amount >= 1f ? 0f : tilt);
         }
 
         /// <summary>Lights up the horses that can move and shows where each would land. Null for none.</summary>

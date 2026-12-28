@@ -41,7 +41,7 @@ namespace BaseGame.UI
             get => isWaiting;
             set
             {
-                if (isWaiting == value) return;
+                if (isWaiting == value && nod.isActive == (value && !UiMotion.Reduced)) return;
                 isWaiting = value;
                 Rest();
                 if (isWaiting && !UiMotion.Reduced) nod.Resume();
@@ -74,7 +74,11 @@ namespace BaseGame.UI
             float hop = 4f * phase * (1f - phase) * relativeHeight;
             style.rotate = new Rotate(left * left * Turns);
             style.translate = new Translate(0f, -hop * HopHeight * Mathf.Max(1f, contentRect.height));
-            style.scale = new Scale(Vector2.one * (1f + hop * 0.16f));
+            // Compress briefly at the two impacts, then settle square on the table.
+            float hit = Mathf.Max(0f, 1f - Mathf.Abs(amount - 0.5f) / 0.065f)
+                + Mathf.Max(0f, 1f - Mathf.Abs(amount - 0.8f) / 0.05f) * 0.55f;
+            float size = 1f + hop * 0.16f;
+            style.scale = new Scale(new Vector2(size + hit * 0.07f, size - hit * 0.09f));
         }
 
         /// <summary>Lies still, for a new game.</summary>
@@ -93,6 +97,12 @@ namespace BaseGame.UI
 
         private void Nod()
         {
+            if (UiMotion.Reduced)
+            {
+                nod.Pause();
+                Rest();
+                return;
+            }
             float wave = Mathf.Sin(Time.unscaledTime * 4f);
             style.rotate = new Rotate(wave * 5f);
             style.scale = new Scale(Vector2.one * (1.02f + 0.02f * wave));

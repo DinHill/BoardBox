@@ -410,6 +410,12 @@ namespace BaseGame.UI
 
             public void Tick(float deltaTime)
             {
+                if (UiMotion.Reduced && (Wait > 0f || time < MoveSeconds || ShakeLeft > 0f))
+                {
+                    ShakeLeft = 0f;
+                    Finish();
+                    return;
+                }
                 if (Wait > 0f)
                 {
                     Wait -= deltaTime;

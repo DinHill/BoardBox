@@ -71,6 +71,13 @@ namespace BaseGame.UI
             for (int i = 0; i < flights.Count; i++)
             {
                 Flight flight = flights[i];
+                if (UiMotion.Reduced)
+                {
+                    if (flight.View != null) Return(flight);
+                    flights.RemoveAt(i--);
+                    flight.Landed?.Invoke();
+                    continue;
+                }
                 flight.Time += deltaTime;
                 if (flight.Time < 0f) continue;
                 if (flight.View == null)
@@ -118,10 +125,12 @@ namespace BaseGame.UI
         private static void Show(Flight flight, float amount)
         {
             TView view = flight.View;
-            float eased = 1f - (1f - amount) * (1f - amount);
+            float eased = amount * amount * (3f - 2f * amount);
             Vector2 way = flight.To.Centre - flight.From.Centre;
-            Vector2 at = flight.From.Centre + way * eased - new Vector2(0f, Mathf.Sin(amount * Mathf.PI) * way.magnitude * Bow);
-            float scale = Mathf.Lerp(flight.From.Height, flight.To.Height, eased) / view.Height;
+            float lift = 4f * eased * (1f - eased);
+            float rise = Mathf.Min(way.magnitude * Bow, view.Height * 0.6f);
+            Vector2 at = flight.From.Centre + way * eased - new Vector2(0f, lift * rise);
+            float scale = Mathf.Lerp(flight.From.Height, flight.To.Height, eased) * (1f + 0.08f * lift) / view.Height;
             float width = scale;
             if (flight.TurnsOver)
             {
@@ -130,7 +139,7 @@ namespace BaseGame.UI
             }
             view.style.translate = new Translate(at.x - view.Width * 0.5f, at.y - view.Height * 0.5f);
             view.style.scale = new Scale(new Vector2(width, scale));
-            view.style.rotate = new Rotate(Mathf.LerpAngle(flight.From.Lean, flight.To.Lean, eased));
+            view.style.rotate = new Rotate(Mathf.LerpAngle(flight.From.Lean, flight.To.Lean, eased) + 6f * lift * Mathf.Clamp(way.x / view.Height, -1f, 1f));
         }
 
         private sealed class Flight

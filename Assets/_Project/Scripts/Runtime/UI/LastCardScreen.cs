@@ -706,7 +706,9 @@ namespace BaseGame.UI
         {
             // One card is an ordinary turn. More is news.
             if (count > 1) Plates[place].Say(UiText.Drew(count));
-            for (int i = 0; i < count; i++) Sound(SoundId.CardDraw, place, i * DrawStep);
+            // A short riffle leaves room for the next turn even after a large penalty.
+            int heard = Mathf.Min(count, UiMotion.Reduced ? 1 : 4);
+            for (int i = 0; i < heard; i++) Sound(SoundId.CardDraw, place, i * DrawStep);
             if (place == You)
             {
                 hand.ComeFrom(handPlace.WorldToLocal(deckCard.worldBound.center), deckCard.Height, 0f, DrawStep);

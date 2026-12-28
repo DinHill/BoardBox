@@ -447,6 +447,9 @@
 .plate__cards-icon { width: 22px; height: 22px; -unity-background-image-tint-color: var(--gold); }
 .app .plate__count { margin-left: 4px; }
 .plate__count { -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--cream); }
+.plate > .avatar { transition: scale 180ms ease-out; }
+.plate--turn > .avatar { scale: 1.065; }
+.reduced .plate > .avatar { scale: 1; transition-duration: 0s; }
 .plate--turn > .plate__words { background-color: var(--gold); }
 .plate--turn .plate__name, .plate--turn .plate__count { color: var(--ink); }
 .plate--turn .plate__cards-icon { -unity-background-image-tint-color: var(--ink); }

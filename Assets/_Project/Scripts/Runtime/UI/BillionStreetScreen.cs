@@ -551,7 +551,12 @@ namespace BaseGame.UI
                 Change(from, -amount);
             });
             timeline.Add(PayTime, _ => { });
-            timeline.Then(() => Change(to, amount));
+            timeline.Then(() =>
+            {
+                Change(to, amount);
+                if (to == You && !UiMotion.Reduced)
+                    effects.Pop(PurseOf(to), Ui.Fit.IsCompact ? 22f : 32f, UiPalette.Gold, UiPalette.Cream);
+            });
         }
 
         private Vector2 PurseOf(int seat) => effects.CentreOf(seat >= 0 ? Plates[seat].Portrait : middle);

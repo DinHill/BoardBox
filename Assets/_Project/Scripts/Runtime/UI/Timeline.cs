@@ -7,7 +7,7 @@ namespace BaseGame.UI
     /// end, and only the pauses for reading stay.</summary>
     public sealed class Timeline
     {
-        private readonly Queue<(float Seconds, Action<float> Show)> steps = new Queue<(float, Action<float>)>();
+        private readonly Queue<(float Seconds, Action<float> Show, bool Wait)> steps = new Queue<(float, Action<float>, bool)>();
         private float spent;
 
         public bool IsBusy => steps.Count > 0;
@@ -16,21 +16,25 @@ namespace BaseGame.UI
         public void Add(float seconds, Action<float> show)
         {
             if (UiMotion.Reduced) seconds = 0f;
-            steps.Enqueue((seconds, show));
+            steps.Enqueue((seconds, show, false));
         }
 
         /// <summary>Time to read what just appeared. Reading is not motion, so Reduce motion does not shorten it.</summary>
-        public void Wait(float seconds) => steps.Enqueue((seconds, _ => { }));
+        public void Wait(float seconds) => steps.Enqueue((seconds, _ => { }, true));
 
         /// <summary>Something that happens at once when its turn comes.</summary>
         public void Then(Action happen) => Add(0f, _ => happen());
 
         public void Tick(float deltaTime)
         {
+            float previous = spent;
             spent += deltaTime;
             while (steps.Count > 0)
             {
-                (float seconds, Action<float> show) = steps.Peek();
+                (float seconds, Action<float> show, bool wait) = steps.Peek();
+                // Elapsed motion time must not eat into the next reading pause.
+                if (UiMotion.Reduced && !wait) seconds = previous;
+                previous = 0f;
                 if (spent < seconds)
                 {
                     show(spent / seconds);

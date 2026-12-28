@@ -56,6 +56,8 @@ namespace BaseGame.UI
         private int aimed = MoonGame.None;
         private string roleIcon;
         private float overTimer;
+        private float untilOut;
+        private int outSeat = -1;
 
         public FullMoonScreen(UIService ui, VisualElement root) : base(ui, root)
         {
@@ -149,6 +151,15 @@ namespace BaseGame.UI
             if (game == null) return;
             game.Tick(deltaTime);
             sky.Tick(deltaTime);
+            if (outSeat >= 0 && (UiMotion.Reduced || (untilOut -= deltaTime) <= 0f))
+            {
+                PlayerPlate plate = Plates[outSeat];
+                Sound(SoundId.Capture);
+                plate.Shake();
+                effects.Pop(effects.CentreOf(plate.Portrait), layout.Avatar, UiPalette.Danger, UiPalette.Gold);
+                if (outSeat == View.you && Ui.Settings.Vibration) Ui.Page.Vibrate(200);
+                outSeat = -1;
+            }
             ShowLive(MoonGame.None, 0f);
             ShowTime();
             // Not at night: people in the same room would hear who has something to do then.
@@ -317,6 +328,7 @@ namespace BaseGame.UI
 
         private void StartPhase(MoonView view)
         {
+            outSeat = -1;
             bool isFirst = shownDay == 0;
             shownPhase = view.Phase;
             shownDay = view.day;
@@ -340,11 +352,9 @@ namespace BaseGame.UI
                 shout.Show(UiText.TeamWins(view.winner), view.winner == "wolves" ? UiPalette.Danger : UiPalette.Seat(2));
             }
             if (view.Phase is not (MoonPhase.Morning or MoonPhase.Verdict) || view.@out < 0) return;
-            PlayerPlate plate = Plates[view.@out];
-            Sound(SoundId.Capture, delay: OutPause);
-            plate.Shake();
-            effects.Pop(effects.CentreOf(plate.Portrait), layout.Avatar, UiPalette.Danger, UiPalette.Gold);
-            if (view.@out == view.you && Ui.Settings.Vibration) Ui.Page.Vibrate(200);
+            // Let the morning or verdict read first, then land all three cues together.
+            outSeat = view.@out;
+            untilOut = OutPause;
         }
 
         private void ShowMiddle(MoonView view)

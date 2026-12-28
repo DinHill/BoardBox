@@ -181,7 +181,7 @@ namespace BaseGame.UI
             if (lineFrom != from && zoom > 1f) ShowWhole();
             lineFrom = from;
             lineTo = to;
-            lineDrawn = amount;
+            lineDrawn = Mathf.SmoothStep(0f, 1f, amount);
             live.MarkDirtyRepaint();
         }
 
@@ -470,6 +470,12 @@ namespace BaseGame.UI
             Vector2 way = (to - from).normalized * cell * 0.45f;
             from -= way;
             to = Vector2.Lerp(from, to + way, lineDrawn);
+            if (lineDrawn < 1f && !UiMotion.Reduced)
+            {
+                float flare = Mathf.Sin(lineDrawn * Mathf.PI);
+                Paint.Disc(painter, to, cell * 0.36f * flare, new Color(1f, 0.8f, 0.25f, 0.45f));
+                Paint.Disc(painter, to, cell * 0.22f * flare, UiPalette.Cream);
+            }
             painter.lineCap = LineCap.Round;
             for (int i = 0; i < 2; i++)
             {

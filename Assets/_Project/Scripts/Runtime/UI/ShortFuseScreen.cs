@@ -186,7 +186,8 @@ namespace BaseGame.UI
             }
             flights.Stop();
             effects.Stop();
-            endTimer = stageRest = stageLeft = 0f;
+            endTimer = stageRest = stageLeft = deckShake = 0f;
+            deck.style.rotate = new Rotate(0f);
             stageEnds = null;
             stage.style.display = DisplayStyle.None;
             isPeeking = isAiming = wasGiving = wasWindow = false;
@@ -847,7 +848,11 @@ namespace BaseGame.UI
         // The card trembles more and more.
         private void PlaceStage(float tension)
         {
-            float shake = Mathf.Sin(Time.unscaledTime * 55f) * tension * 6f;
+            // A slow wind-up followed by a quick shiver as the fuse runs out.
+            float phase = Suspense * tension * (24f + 20f * tension);
+            float shake = Mathf.Sin(phase) * tension * tension * 6f;
+            float pulse = tension * (0.055f + 0.025f * Mathf.Sin(phase * 0.5f));
+            stage.style.scale = new Scale(Vector2.one * (1f + pulse));
             Vector2 at = layout.Direction.center;
             stage.style.translate = new Translate(at.x - stage.Width * 0.5f + shake, at.y - stage.Height * 0.5f);
             stage.style.rotate = new Rotate(shake * 0.5f);
@@ -856,7 +861,7 @@ namespace BaseGame.UI
         private void TickDeck(float deltaTime)
         {
             if (deckShake <= 0f) return;
-            deckShake = Mathf.Max(0f, deckShake - deltaTime);
+            deckShake = UiMotion.Reduced ? 0f : Mathf.Max(0f, deckShake - deltaTime);
             float left = deckShake / DeckShakeSeconds;
             deck.style.rotate = new Rotate(Mathf.Sin(left * Mathf.PI * 8f) * 7f * left);
         }

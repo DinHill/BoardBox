@@ -15,7 +15,7 @@ MonoBehaviour:
   entries:
   - id: 0
     clip: {fileID: 8300000, guid: 927923d0c935fd3418ca3770db5c00b0, type: 3}
-    volume: 1
+    volume: 0.84
     pitchSpread: 0.05
     gap: 0.05
   - id: 1
@@ -25,7 +25,7 @@ MonoBehaviour:
     gap: 0.25
   - id: 2
     clip: {fileID: 8300000, guid: dbd96103a91c9e64395f5507b4e97d6e, type: 3}
-    volume: 1
+    volume: 0.9
     pitchSpread: 0.05
     gap: 0.05
   - id: 3
@@ -60,7 +60,7 @@ MonoBehaviour:
     gap: 0.05
   - id: 9
     clip: {fileID: 8300000, guid: 0977c4988988d6c43a1cef94063b7123, type: 3}
-    volume: 1
+    volume: 0.82
     pitchSpread: 0.05
     gap: 0.05
   - id: 10
@@ -95,12 +95,12 @@ MonoBehaviour:
     gap: 0.5
   - id: 16
     clip: {fileID: 8300000, guid: e802ae06dcd62854286965a63e762c9d, type: 3}
-    volume: 1
+    volume: 0.78
     pitchSpread: 0
     gap: 0.05
   - id: 17
     clip: {fileID: 8300000, guid: f27181eb4b33b5140b35bd0a6e3aa9c8, type: 3}
-    volume: 1
+    volume: 0.87
     pitchSpread: 0
     gap: 0.4
   - id: 18
@@ -135,12 +135,12 @@ MonoBehaviour:
     gap: 0.05
   - id: 24
     clip: {fileID: 8300000, guid: 72465759859727b41866ad72103a56c8, type: 3}
-    volume: 1
+    volume: 0.85
     pitchSpread: 0
     gap: 0.05
   - id: 25
     clip: {fileID: 8300000, guid: e020d56a5ca112341aa432ba5eb72422, type: 3}
-    volume: 1
+    volume: 0.8
     pitchSpread: 0
     gap: 0.05
   - id: 26

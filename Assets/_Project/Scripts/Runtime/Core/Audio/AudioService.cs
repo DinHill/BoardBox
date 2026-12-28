@@ -28,7 +28,10 @@ namespace BaseGame.Core
         private readonly Dictionary<SoundId, SoundSet.Entry> known = new Dictionary<SoundId, SoundSet.Entry>();
         private readonly SoundRules rules = new SoundRules();
         private AudioSource[] sources;
+        private float[] gains;
         private AudioSource music;
+        private float accentUntil;
+        private float accentLevel = 1f;
         private MusicId wanted;
         private float soundVolume = 1f;
         private float musicVolume;
@@ -64,6 +67,7 @@ namespace BaseGame.Core
             foreach (SoundSet.Entry entry in sounds.Entries) known[entry.Id] = entry;
             // Made once, before any game starts.
             sources = new AudioSource[voices];
+            gains = new float[voices];
             for (int i = 0; i < voices; i++) sources[i] = MakeSource();
             music = MakeSource();
             music.loop = true;
@@ -78,7 +82,17 @@ namespace BaseGame.Core
         public void Unlock() => IsUnlocked = true;
 
         /// <summary>From 0 to 1, as the slider shows it.</summary>
-        public void SetSoundVolume(float volume) => soundVolume = SoundRules.Loudness(volume);
+        public void SetSoundVolume(float volume)
+        {
+            soundVolume = SoundRules.Loudness(volume);
+            if (sources == null) return;
+            for (int i = 0; i < sources.Length; i++)
+            {
+                sources[i].volume = gains[i] * soundVolume;
+                if (soundVolume == 0f) sources[i].Stop();
+            }
+            if (soundVolume == 0f) accentUntil = 0f;
+        }
 
         /// <summary>From 0 to 1, as the slider shows it. At 0 the music stops, and its file is not even loaded.</summary>
         public void SetMusicVolume(float volume) => musicVolume = SoundRules.Loudness(volume);
@@ -92,10 +106,15 @@ namespace BaseGame.Core
         {
             if (!IsUnlocked || sources == null || soundVolume <= 0f || !known.TryGetValue(id, out SoundSet.Entry entry) || entry.Clip == null) return;
             if (!rules.MayPlay(id, Time.unscaledTimeAsDouble + delay, entry.Gap)) return;
-            AudioSource source = FreeSource();
+            int index = FreeSource();
+            AudioSource source = sources[index];
             source.Stop();
             source.clip = entry.Clip;
-            source.volume = entry.Volume * loudness * soundVolume;
+            gains[index] = entry.Volume * loudness;
+            source.volume = gains[index] * soundVolume;
+            // Give turn and result cues space without making the music pulse on every move.
+            if (id is SoundId.YourTurn or SoundId.Win or SoundId.Lose or SoundId.LastCard)
+                accentUntil = Mathf.Max(accentUntil, Time.unscaledTime + Mathf.Min(entry.Clip.length, 0.8f));
             source.pitch = 1f + Random.Range(-entry.PitchSpread, entry.PitchSpread);
             if (delay > 0f) source.PlayDelayed(delay);
             else source.Play();
@@ -105,7 +124,10 @@ namespace BaseGame.Core
         public void Tick(float deltaTime)
         {
             if (music == null || !IsUnlocked) return;
-            float step = Mathf.Min(Time.unscaledDeltaTime, 0.1f) / sounds.MusicFade;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            float step = dt / sounds.MusicFade;
+            bool accent = Time.unscaledTime < accentUntil;
+            accentLevel = Mathf.MoveTowards(accentLevel, accent ? 0.65f : 1f, dt * (accent ? 6f : 0.9f));
             duck = Mathf.MoveTowards(duck, IsDucked ? sounds.DuckedMusic : 1f, step);
             AudioClip clip = musicVolume > 0f ? sounds.Music(wanted) : null;
             bool isRight = music.clip == clip;
@@ -113,7 +135,7 @@ namespace BaseGame.Core
             if (!isRight && (musicLevel < Silent || !music.isPlaying)) Change(clip);
             if (music.clip != null && !music.isPlaying && music.clip.loadState == AudioDataLoadState.Loaded) music.Play();
             // Pulled to 0 it is silent at once, and the fade only tidies up.
-            music.volume = musicLevel * duck * musicVolume;
+            music.volume = musicLevel * Mathf.Min(duck, accentLevel) * musicVolume;
         }
 
         // Only the loop that plays is in memory.
@@ -126,16 +148,16 @@ namespace BaseGame.Core
             if (clip != null) clip.LoadAudioData();
         }
 
-        private AudioSource FreeSource()
+        private int FreeSource()
         {
             for (int i = 0; i < sources.Length; i++)
             {
-                AudioSource source = sources[(next + i) % sources.Length];
-                if (source.isPlaying) continue;
-                next = (next + i + 1) % sources.Length;
-                return source;
+                int index = (next + i) % sources.Length;
+                if (sources[index].isPlaying) continue;
+                next = (index + 1) % sources.Length;
+                return index;
             }
-            AudioSource oldest = sources[next];
+            int oldest = next;
             next = (next + 1) % sources.Length;
             return oldest;
         }

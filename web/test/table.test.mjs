@@ -182,9 +182,10 @@ describe("A game that everybody's device plays", { concurrency: true }, () => {
     assert.equal((await friend.until("table-driver")).driver, friend.id);
     host.send({ t: "awake", on: true });
     await friend.until("table-driver", (message) => message.driver === host.id);
+    // Wait for the new handoff, without matching the earlier background event.
+    friend.inbox.length = 0;
     host.socket.close(4000);
-    await pause(100);
-    assert.equal(friend.inbox.findLast((message) => message.t === "table-driver").driver, friend.id);
+    assert.equal((await friend.until("table-driver")).driver, friend.id);
   });
 
   test("a game ends when it is over, when the host stops it, and when every player has left", async () => {

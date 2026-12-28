@@ -133,7 +133,7 @@ namespace BaseGame.UI
         private void ShakeOn()
         {
             float left = 1f - (Time.unscaledTime - shakeStart) / ShakeSeconds;
-            if (left <= 0f)
+            if (left <= 0f || UiMotion.Reduced)
             {
                 shake.Pause();
                 style.translate = StyleKeyword.Null;
@@ -181,7 +181,7 @@ namespace BaseGame.UI
 
         private void CountOn()
         {
-            float amount = Mathf.Clamp01((Time.unscaledTime - countStart) / CountSeconds);
+            float amount = UiMotion.Reduced ? 1f : Mathf.Clamp01((Time.unscaledTime - countStart) / CountSeconds);
             moneyShown = Mathf.RoundToInt(Mathf.Lerp(moneyFrom, money, amount * (2f - amount)));
             count.text = StreetText.Coins(moneyShown);
             if (amount >= 1f) counting.Pause();

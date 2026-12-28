@@ -38,7 +38,7 @@ namespace BaseGame.UI
 
         private void Fall()
         {
-            if (Time.unscaledTime - startedAt > Seconds) fall.Pause();
+            if (UiMotion.Reduced || Time.unscaledTime - startedAt > Seconds) fall.Pause();
             MarkDirtyRepaint();
         }
 
