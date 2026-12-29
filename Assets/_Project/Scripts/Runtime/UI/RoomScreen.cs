@@ -356,9 +356,8 @@ namespace BaseGame.UI
             DraftPlayer player = room.AtSeat(seat);
             if (player == null)
             {
-                if (!room.You.IsHost) Ui.Link.TakeSeat(seat);
-                else Ui.Dialog.Show("Empty seat", "Add a bot to this seat?", "Add bot", () => room.AddBot(seat),
-                    null, closeOnly: true);
+                if (room.You.IsHost) room.AddBot(seat);
+                else Ui.Link.TakeSeat(seat);
                 return;
             }
             if (player.IsBot)
