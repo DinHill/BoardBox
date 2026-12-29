@@ -2,9 +2,9 @@ using System;
 
 namespace BaseGame.Rules.FullMoon
 {
-    public enum MoonRole { Unknown, Villager, Wolf, Seer, Guard }
+    public enum MoonRole { Unknown, Villager, Wolf, Seer, Guard, Witch, Hunter, Cupid }
 
-    public enum MoonPhase { Roles, Night, Morning, Talk, Vote, Verdict, Over }
+    public enum MoonPhase { Roles, Night, Morning, Talk, Vote, Verdict, Over, Match, Potions, Shot }
 
     /// <summary>The things a player can say with a button. Wolf and Clear are what a seer found.</summary>
     public enum MoonLine { Suspect, Trust, Seer, Wolf, Clear, Skip }
@@ -63,12 +63,18 @@ namespace BaseGame.Rules.FullMoon
 
         /// <summary>The wolves cannot attack in this night.</summary>
         public bool quiet;
+        public int partner = MoonGame.None;
+        public int victim = MoonGame.None;
+        public bool canHeal, canPoison;
+        public int[] lovers = Array.Empty<int>();
+        public int[] fallen = Array.Empty<int>();
 
         /// <summary>Milliseconds until this part of the day ends, when this was sent.</summary>
         public float left;
         public MoonSeatView[] players = Array.Empty<MoonSeatView>();
 
         public MoonPhase Phase => MoonNames.Read<MoonPhase>(phase);
+        public bool IsNight => Phase is MoonPhase.Night or MoonPhase.Potions or MoonPhase.Match;
         public bool IsWatching => you < 0 || you >= players.Length;
         public MoonRole YourRole => IsWatching ? MoonRole.Unknown : players[you].Role;
         public bool IsAlive => !IsWatching && players[you].alive;
@@ -77,8 +83,11 @@ namespace BaseGame.Rules.FullMoon
         /// <summary>True when the rules let you choose this seat now. It only uses what you can see.</summary>
         public bool CanPick(int target)
         {
+            if (Phase == MoonPhase.Shot) return YourRole == MoonRole.Hunter && !IsAlive && YourPick == MoonGame.None && IsLiving(target);
             if (!IsAlive) return false;
-            if (Phase == MoonPhase.Vote) return target == MoonGame.Skip || (target != you && IsLiving(target));
+            if (Phase == MoonPhase.Match) return YourRole == MoonRole.Cupid && lovers.Length < 2 && IsLiving(target) && Array.IndexOf(lovers, target) < 0;
+            if (Phase == MoonPhase.Potions) return target == MoonGame.Heal ? canHeal : canPoison && IsLiving(target);
+            if (Phase == MoonPhase.Vote) return target == MoonGame.Skip || (target != you && target != partner && IsLiving(target));
             if (Phase != MoonPhase.Night || !IsLiving(target)) return false;
             return YourRole switch
             {

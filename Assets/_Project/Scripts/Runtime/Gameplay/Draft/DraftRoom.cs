@@ -57,6 +57,7 @@ namespace BaseGame.Gameplay.Draft
         public const string Horses = "Horses each";
         public const string ExtraAfterCapture = "Extra roll: capture";
         public const string ExtraAfterHome = "Extra roll: home";
+        public const string Dice = "Dice";
         public const string AutoMove = "Move by itself";
         public const string Match = "Match";
         public const string WinBySide = "Win: a whole side";
@@ -70,6 +71,11 @@ namespace BaseGame.Gameplay.Draft
         public const string BlockedEnds = "Blocked at both ends";
         public const string Swap2 = "Swap2 opening";
         public const string Ghosts = "Ghosts send cards";
+        public const string Seer = "Seer";
+        public const string Guard = "Guard";
+        public const string Witch = "Witch";
+        public const string Hunter = "Hunter";
+        public const string Cupid = "Cupid";
         public const string TalkTime = "Talk time";
 
         /// <summary>The choices of <see cref="TalkTime"/>. The room server knows the same ones.</summary>
@@ -152,7 +158,8 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.Horses, Choices = new[] { "4", "2" } },
                 new DraftOption { Label = RoomOptions.AutoMove, IsOn = true },
                 new DraftOption { Label = RoomOptions.ExtraAfterCapture },
-                new DraftOption { Label = RoomOptions.ExtraAfterHome }
+                new DraftOption { Label = RoomOptions.ExtraAfterHome },
+                new DraftOption { Label = RoomOptions.Dice, Choices = new[] { "1 die", "2 dice" } }
             };
             options[BoardGame.BillionStreet] = new List<DraftOption>
             {
@@ -174,7 +181,16 @@ namespace BaseGame.Gameplay.Draft
                 new DraftOption { Label = RoomOptions.Swap2, IsOn = false }
             };
             options[BoardGame.ShortFuse] = new List<DraftOption> { SpeedOption(), new DraftOption { Label = RoomOptions.Ghosts, IsOn = true } };
-            options[BoardGame.FullMoon] = new List<DraftOption> { new DraftOption { Label = RoomOptions.TalkTime, Choices = Array.ConvertAll(RoomOptions.TalkSeconds, seconds => seconds + " s"), Selected = 1 } };
+            // Keep talk time first for older rooms. The server reads these switches in order.
+            options[BoardGame.FullMoon] = new List<DraftOption>
+            {
+                new DraftOption { Label = RoomOptions.TalkTime, Choices = Array.ConvertAll(RoomOptions.TalkSeconds, seconds => seconds + " s"), Selected = 1 },
+                new DraftOption { Label = RoomOptions.Seer, IsOn = true },
+                new DraftOption { Label = RoomOptions.Guard, IsOn = true },
+                new DraftOption { Label = RoomOptions.Witch },
+                new DraftOption { Label = RoomOptions.Hunter },
+                new DraftOption { Label = RoomOptions.Cupid }
+            };
         }
 
         public static int SeatsFor(BoardGame game) => game switch
@@ -287,6 +303,10 @@ namespace BaseGame.Gameplay.Draft
             if (You == null || setup == null || !Enum.IsDefined(typeof(BoardGame), setup.game)) return;
             Game = (BoardGame)setup.game;
             List<DraftOption> picked = options[Game];
+            if (Game == BoardGame.HomeStretch && setup.options.Length < picked.Count)
+                picked.Find(option => option.Label == RoomOptions.Dice).Selected = 0;
+            if (Game == BoardGame.FullMoon)
+                for (int i = Math.Max(1, setup.options.Length); i < picked.Count; i++) picked[i].IsOn = i <= 2;
             if (Game == BoardGame.FiveInARow && setup.options.Length < picked.Count)
                 picked.Find(option => option.Label == RoomOptions.Swap2).IsOn = false;
             if (Game == BoardGame.BillionStreet && setup.options.Length == 5)
@@ -353,7 +373,9 @@ namespace BaseGame.Gameplay.Draft
         {
             if (option == null || option.Choices != null || option.IsOn == on) return;
             option.IsOn = on;
-            Revision++;
+            // The Full Moon deck also determines whether Start is available.
+            if (Game == BoardGame.FullMoon) Changed();
+            else Revision++;
             OnNotice?.Invoke("Host turned " + (on ? "on " : "off ") + option.Label);
         }
 
@@ -435,6 +457,8 @@ namespace BaseGame.Gameplay.Draft
         /// <summary>Empty when the game can start, otherwise what it is waiting for.</summary>
         public string WaitingFor()
         {
+            if (Game == BoardGame.FullMoon && players.FindAll(p => p.Seat >= 0).Count < FewestPlayers)
+                return "This deck needs " + FewestPlayers + " players";
             if (players.Count < FewestPlayers) return "Waiting for " + FewestPlayers + " players";
             List<DraftPlayer> notReady = NotReady;
             return notReady.Count == 0 ? string.Empty : "Waiting for " + (notReady.Count == 1 ? notReady[0].Name : notReady.Count.ToString()) + " to be ready";
@@ -444,9 +468,13 @@ namespace BaseGame.Gameplay.Draft
         public List<DraftPlayer> NotReady => players.FindAll(p => !p.IsYou && !p.IsReady && p.Seat >= 0);
 
         /// <summary>True when there are enough players even without the ones who are not ready. They would watch.</summary>
-        public bool CanStartWithoutThem => players.Count - NotReady.Count >= FewestPlayers;
+        public bool CanStartWithoutThem => (Game == BoardGame.FullMoon ? players.FindAll(p => p.Seat >= 0).Count : players.Count)
+            - NotReady.Count >= FewestPlayers;
 
-        private int FewestPlayers => Game == BoardGame.FullMoon ? MoonGame.MinPlayers : 2;
+        public MoonDeck Deck => new MoonDeck(IsOn(RoomOptions.Seer), IsOn(RoomOptions.Guard),
+            IsOn(RoomOptions.Witch), IsOn(RoomOptions.Hunter), IsOn(RoomOptions.Cupid));
+
+        private int FewestPlayers => Game == BoardGame.FullMoon ? Deck.Minimum : 2;
 
         private static DraftOption SpeedOption() =>
             new DraftOption { Label = RoomOptions.TurnSpeed, Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };

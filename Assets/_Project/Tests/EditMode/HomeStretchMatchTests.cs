@@ -84,6 +84,22 @@ namespace BaseGame.Tests
             Assert.AreEqual(1, match.Game.State.Turn);
         }
 
+        [Test]
+        public void TwoDice_AutoWaitsForDieChoiceThenMovesTheRemainingDie()
+        {
+            var match = Start(new[] { false, false }, new HomeStretchConfig { TwoDice = true });
+            ShowChoice(match);
+            var state = match.Game.State;
+            state.SecondRoll = 5;
+            state.Steps[0, 1] = HomeStretchBoard.Stable;
+            Run(match, 1f);
+            Assert.AreEqual(10, state.Steps[0, 0]);
+            Assert.IsTrue(match.Submit(new HomeStretchMove(0, HomeStretchAction.MoveSecond, 0)));
+            Run(match, 1f);
+            Assert.AreEqual(18, state.Steps[0, 0]);
+            Assert.AreEqual(1, state.Turn);
+        }
+
         [TestCase(true, 13)]
         [TestCase(false, 10)]
         public void OnlyMove_IsMadeForYouWhenTheOptionIsOn(bool autoMove, int expected)
@@ -112,6 +128,12 @@ namespace BaseGame.Tests
             room.SetGame(BoardGame.HomeStretch);
             HomeStretchConfig config = HomeStretchMatch.ConfigFor(rules, room);
             Assert.IsTrue(config.AutoMove && !config.IsVietnamese && config.Horses == 4);
+            Assert.IsFalse(config.TwoDice);
+            room.SetChoice(room.Options[room.Options.Count - 1], 1);
+            var guest = new DraftRoom();
+            guest.Open("KTM482", "Blue", "fox");
+            guest.Follow(room.ToSetup());
+            Assert.IsTrue(HomeStretchMatch.ConfigFor(rules, guest).TwoDice);
             while (room.AddBot()) { }
             room.SetChoice(room.Options[0], 1);
             config = HomeStretchMatch.ConfigFor(rules, room);

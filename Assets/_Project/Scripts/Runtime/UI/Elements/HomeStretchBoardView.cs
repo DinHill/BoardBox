@@ -15,7 +15,7 @@ namespace BaseGame.UI
     {
         private const int Size = HomeStretchBoard.Size;
         private const int MaxHorses = 4;
-        private const int BottomLeftColour = 3;
+        private const int BottomRightColour = 2;
         private const float StableSize = 6f;
 
         // How wide a horse is on a square of its own, in squares.
@@ -78,11 +78,11 @@ namespace BaseGame.UI
         private float Cell => contentRect.width / Size;
 
         /// <summary>Puts every horse in its stable for a new game.</summary>
-        /// <param name="yourColour">The colour to show at the bottom left.</param>
+        /// <param name="yourColour">The colour to show at the bottom right.</param>
         /// <param name="showStars">False when the star squares mean nothing.</param>
         public void Set(IReadOnlyList<int> colours, int yourColour, int horseCount, bool showStars)
         {
-            turns = BottomLeftColour - yourColour;
+            turns = (BottomRightColour - yourColour + HomeStretchBoard.Colours) % HomeStretchBoard.Colours;
             this.yourColour = yourColour;
             horsesEach = horseCount;
             hasStars = showStars;
@@ -285,6 +285,10 @@ namespace BaseGame.UI
                 Square(painter, HomeStretchBoard.CellOf(colour, 0), paint);
                 for (int step = HomeStretchBoard.Gate + 1; step < HomeStretchBoard.Home; step++) Square(painter, HomeStretchBoard.CellOf(colour, step), paint);
                 DrawArrow(painter, colour);
+                Vector2 gate = Middle(HomeStretchBoard.CellOf(colour, HomeStretchBoard.Gate));
+                Vector2 inward = (Middle(HomeStretchBoard.CellOf(colour, HomeStretchBoard.Gate + 1)) - gate).normalized * cell * 0.26f;
+                Vector2 side = new Vector2(-inward.y, inward.x);
+                Paint.Shape(painter, paint, gate + inward, gate - inward * 0.7f + side, gate - inward * 0.7f - side);
                 DrawHome(painter, colour, paint);
             }
             DrawMedal(painter);

@@ -3,10 +3,10 @@
 > Board Box 0.0.1 is a free portfolio demo (28 Dec 2026). All six games support bots and online rooms.
 > The owner has tested multiplayer, chat and voice with a friend. The owner also confirmed phone and PC testing.
 > The full design is in the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.21, nine
-> tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Next games, Technology,
-> Implementation plan). Every number is in the
-> [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) (starter values, 2026-12-22).
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.24, nine
+> tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Strategy, bluffing and deduction,
+> Technology, Release record). Hosts can add a bot from an empty seat. Guests tap an empty seat to move there. See the
+> [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) and [Moon simulations](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit#gid=122901) (29 Dec 2026).
 
 ## In your words
 
@@ -23,7 +23,7 @@ How it's made page).
 | Game | Family | Players | Notes |
 |---|---|---|---|
 | **Last Card** | Shedding card game | 2 to 8 | 108-card deck; One round or a Points race to 500; house rules Stacking (on), Mix, Double play, Draw until play, 7-0, Jump-in, No challenge; "Last card!" and Catch buttons |
-| **Home Stretch** | Race game | 2 to 4 | One 15 by 15 board, 52-square track, home column H1 to H6; the host picks International (default) or Vietnamese rules every game (Vietnamese: leave on 1 or 6, no passing, exact-number climb one step at a time) |
+| **Home Stretch** | Race game | 2 to 4 | One 15 by 15 board, 52-square track, home column H1 to H6; the host picks International (default) or Vietnamese and one die (default) or two dice. See the race rules below. |
 | **Billion Street** | Property game, Vietnamese mobile style | 2 to 4 | Vietnam Journey board of 32 tiles (Hanoi, Saigon, Ha Long Bay and others); Lunar New Year Festival, Deserted Island, Travel; buyouts; instant wins; Quick (20 rounds) or Classic (30 rounds, 25 minutes) |
 
 English everywhere, including place and rule names. Rules are free to use; the UNO, Monopoly and Ludo King names,
@@ -38,7 +38,7 @@ rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rate
 |---|---|---|---|---|
 | **Five in a Row** | Cờ caro | 2, others queue | 15 by 15; a five blocked at both ends does not win (option, on); 20 s a move; first to 1, 2 or 3 wins (2); Easy, Normal and Hard bots | Most of a full room watches: winner stays on. Squares are about 25 px on a phone: tap to preview, tap again to place, pinch to zoom |
 | **Short Fuse** | Mèo Nổ style | 2 to 6 | 7 cards and a Water Bucket each, one Firecracker fewer than players. A 3 s window to cancel an action card. The kitten appears only on Home. | Players who are out wait (about half the game with 5): ghosts vote on who gets a card. |
-| **Full Moon** | Ma Sói | 5 to 8 | Wolves, seer, guard, villagers; night 30 s, talk 60, 90 or 120 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
+| **Full Moon** | Ma Sói | 5 to 8 | Wolves, villagers, optional seer, guard, witch, hunter and cupid; night 30 s, talk 60, 90 or 120 s, vote 30 s | Roles must stay secret: the room server runs the game, not the host's browser. Private voice for wolves and for players who are out |
 
 Built 2026-12-23, all three, with these details added on the way:
 
@@ -49,8 +49,36 @@ Built 2026-12-23, all three, with these details added on the way:
   practise against bots on your own device. The seer taps twice, because the answer is final. By night nobody sees who joins or
   mutes voice, and the chat says who can read you.
 
-Full Moon roles: 5 players have 1 wolf; 6, 7 and 8 have 2; always a seer and a guard. With 6 and 7 nobody dies on the first
-night. The village won 39 to 71% of test games, depending on the number of players and how well they vote.
+### Home Stretch race rules
+
+The local stable and player plate sit at bottom right. The outside arrow starts a horse at step 0. After 51 steps it reaches the middle gate beside the start. H1 through H6 are steps 52 through 57. International stars stay in their original physical squares.
+
+| Mode | Leave the stable | Bonus roll |
+| --- | --- | --- |
+| International, one die | 6 | 6 |
+| Vietnamese, one die | 1 or 6 | 1 or 6 |
+| International, two dice | Spend a 6 or either die of a double | Doubles |
+| Vietnamese, two dice | Spend either die of doubles or a 1 + 6 pair | Doubles or 1 + 6 |
+
+Use each playable die once, in either order, on the same horse or different horses. Resolve captures after each landing. Recheck the other die and discard it if blocked. The third consecutive bonus throw forfeits that throw. Capture and finish options award at most one extra throw after the pair.
+
+International horses may pass the gate and need an exact finish. Vietnamese horses cannot jump or share squares. One die must land exactly on the gate before another enters the column. From the gate, enter the numbered square matching the die, then roll the next number to climb. Fill the highest two or four squares to win.
+
+### Full Moon decks
+
+The host chooses up to one each of Seer, Guard, Witch, Hunter and Cupid. Seer and Guard default on. Allow 2, 3, 4 or 5 specialists at 5, 6, 7 or 8 seats respectively. Villagers fill the remaining seats. Only the deck composition is public. Roles are dealt secretly.
+
+| Seats | Deck | Wolves | Opening after Cupid |
+| --- | --- | --- | --- |
+| 5 | Without Seer | 1 | Discussion and vote before the first attack |
+| 5 | With Seer | 1 | Attack allowed on night one |
+| 6 to 8 | Without Seer | 1 | Attack allowed on night one |
+| 6 to 8 | Seer, Guard and Witch together | 2 | Attack allowed on night one |
+| 6 to 8 | Other decks with Seer | 2 | First night for investigation, no attack |
+
+Cupid links two distinct players before the first round. Lovers cannot vote against each other and die together. A mixed pair wins only as the final two. After an attacking night the Witch can heal the victim and poison one player, once each per game. A fallen Hunter shoots before victory is checked. Unfinished mandatory choices are filled randomly at timeout. No survivors means a draw.
+
+Run `node web/tools/balance-moon.mjs 10000 700000000` from the project root to simulate each legal deck. The [balance report](full-moon-balance.html) compares the original and revised rules with the same starting seeds. Village wins divided by village plus wolf wins fell within 40–60% for 101 of 105 decks, up from 30. Across 1,050,000 revised games, the village won 46.60%, wolves 45.91%, lovers 6.35% and draws accounted for 1.14%. Human balance still needs playtesting.
 
 ## Look
 

@@ -9,6 +9,18 @@ import { Village } from "../src/village.ts";
 const cases = JSON.parse(readFileSync(new URL("./moon-cases.json", import.meta.url), "utf8")).cases;
 const people = (count) => Array.from({ length: count }, (_, i) => ({ id: "p" + i, name: "P" + i, avatar: "fox", bot: false }));
 
+test("optional specialists are replaced with villagers for every table size", () => {
+  for (const players of [5, 6, 7, 8]) for (const seer of [true, false]) for (const guard of [true, false]) {
+    const roles = deal(players, numbers(players), { seer, guard });
+    const wolves = players === 5 || !seer ? 1 : 2;
+    assert.equal(roles.length, players);
+    assert.equal(roles.filter(r => r === "wolf").length, wolves);
+    assert.equal(roles.filter(r => r === "villager").length, players - wolves - Number(seer) - Number(guard));
+    assert.equal(roles.includes("seer"), seer);
+    assert.equal(roles.includes("guard"), guard);
+  }
+});
+
 for (const { name, roles, steps } of cases) {
   test("rules: " + name, () => {
     const moon = start([...roles]);
@@ -51,13 +63,31 @@ test("nobody is shown a role, a choice or a finding they may not know", () => {
           // At night "done" would tell who has a role.
           if (moon.phase === "night") assert.equal(shown.done, false);
         });
-        assert.deepEqual(Object.keys(view).sort(), ["day", "guarded", "out", "phase", "players", "quiet", "winner", "you"]);
+        assert.deepEqual(Object.keys(view).sort(), ["canHeal", "canPoison", "day", "fallen", "guarded", "lovers", "out", "partner", "phase", "players", "quiet", "victim", "winner", "you"]);
         if (role !== "guard") assert.equal(view.guarded, NONE);
         looks++;
       }
     });
   }
   assert.ok(looks > 10_000);
+});
+
+test("every legal deck can finish and both main teams have a chance", () => {
+  const roles = ["seer", "guard", "witch", "hunter", "cupid"];
+  let checked = 0;
+  for (let players = 5; players <= 8; players++) {
+    for (let mask = 0; mask < 32; mask++) {
+      const deck = Object.fromEntries(roles.map((name, i) => [name, Boolean(mask & (1 << i))]));
+      if (Object.values(deck).filter(Boolean).length > players - 3) continue;
+      const wins = playGames(players, 200, undefined, deck, 98765 + mask * 100003);
+      assert.equal(wins.village + wins.wolves + wins.lovers + wins.draw, 200);
+      // Wide regression guard for a small deterministic sample. Use balance-moon for estimates.
+      const share = wins.village / (wins.village + wins.wolves);
+      assert.ok(share > 0.22 && share < 0.78, JSON.stringify({ players, deck, wins }));
+      checked++;
+    }
+  }
+  assert.equal(checked, 105);
 });
 
 test("bot games end, and both sides win some", () => {
@@ -96,6 +126,16 @@ test("no bot has the animal of a player or of another bot", () => {
       assert.equal(new Set(seats.map((seat) => seat.avatar)).size, seats.length, seats.map((seat) => seat.avatar).join());
       assert.equal(new Set(seats.map((seat) => seat.id)).size, seats.length);
     }
+  }
+});
+
+test("each additional specialist requires another seat, with no silent substitutions", () => {
+  for (let count = 2; count <= 5; count++) {
+    const deck = { seer: true, guard: true, witch: count >= 3, hunter: count >= 4, cupid: count >= 5 };
+    const min = 3 + count;
+    assert.equal(Village.begin(crowd(min - 1), 0, 90, 1, 0, deck), null);
+    const village = Village.begin(crowd(min), 0, 90, 1, 0, deck);
+    assert.deepEqual(village.data.moon.roles.sort(), rolesFor(min, deck).sort());
   }
 });
 

@@ -478,7 +478,11 @@ namespace BaseGame.UI
                     return;
                 }
                 // The answer opens the table for everyone. The roles of Full Moon are secret, so the server plays that one itself.
-                if (Room.Game == BoardGame.FullMoon) link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
+                if (Room.Game == BoardGame.FullMoon)
+                {
+                    ShareRoom();
+                    link.StartMoon(Room.BotCount, RoomOptions.TalkSeconds[Room.Choice(RoomOptions.TalkTime)]);
+                }
                 else link.StartTable(Room.ToSetup(), Application.buildGUID);
                 return;
             }

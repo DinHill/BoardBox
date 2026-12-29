@@ -11,22 +11,22 @@ namespace BaseGame.Rules.HomeStretch
         public const int TrackLength = 52;
 
         /// <summary>The last track step, in the middle of the player's own arm.</summary>
-        public const int Gate = 50;
+        public const int Gate = 51;
 
         /// <summary>The centre, the sixth square of the home column.</summary>
-        public const int Home = 56;
+        public const int Home = 57;
         public const int ColumnLength = Home - Gate;
         public const int Size = 15;
         public const int Colours = 4;
         private const int SquaresPerSide = 13;
-        private const int StarStep = 8;
+        private const int StarStep = 9;
 
         private static readonly (int X, int Y)[] Track =
         {
-            (1, 6), (2, 6), (3, 6), (4, 6), (5, 6), (6, 5), (6, 4), (6, 3), (6, 2), (6, 1), (6, 0), (7, 0), (8, 0),
+            (0, 6), (1, 6), (2, 6), (3, 6), (4, 6), (5, 6), (6, 5), (6, 4), (6, 3), (6, 2), (6, 1), (6, 0), (7, 0), (8, 0),
             (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (9, 6), (10, 6), (11, 6), (12, 6), (13, 6), (14, 6), (14, 7), (14, 8),
             (13, 8), (12, 8), (11, 8), (10, 8), (9, 8), (8, 9), (8, 10), (8, 11), (8, 12), (8, 13), (8, 14), (7, 14), (6, 14),
-            (6, 13), (6, 12), (6, 11), (6, 10), (6, 9), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8), (0, 7), (0, 6)
+            (6, 13), (6, 12), (6, 11), (6, 10), (6, 9), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8), (0, 7)
         };
 
         /// <summary>The colours that play, by number of players: two sit opposite each other.</summary>

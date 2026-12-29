@@ -10,7 +10,7 @@ namespace BaseGame.Tests
     public class HomeStretchRulesTests
     {
         private const int S = HomeStretchBoard.Stable, Gate = HomeStretchBoard.Gate, Home = HomeStretchBoard.Home;
-        private const int H1 = 51, H2 = 52, H3 = 53, H4 = 54, H5 = 55, H6 = 56;
+        private const int H1 = Gate + 1, H2 = Gate + 2, H3 = Gate + 3, H4 = Gate + 4, H5 = Gate + 5, H6 = Home;
         private const int Red = 0, Green = 1;
         private static readonly int[] AllStable = { S, S, S, S };
 
@@ -116,11 +116,72 @@ namespace BaseGame.Tests
         [Test]
         public void Board_StartsGatesAndStarsAreWhereTheDocSays()
         {
-            CollectionAssert.AreEqual(new[] { (1, 6), (8, 1), (13, 8), (6, 13) }, Enumerable.Range(0, 4).Select(c => HomeStretchBoard.CellOf(c, 0)));
+            CollectionAssert.AreEqual(new[] { (0, 6), (8, 0), (14, 8), (6, 14) }, Enumerable.Range(0, 4).Select(c => HomeStretchBoard.CellOf(c, 0)));
             CollectionAssert.AreEqual(new[] { (0, 7), (7, 0), (14, 7), (7, 14) }, Enumerable.Range(0, 4).Select(c => HomeStretchBoard.CellOf(c, Gate)));
-            CollectionAssert.AreEqual(new[] { 8, 21, 34, 47 }, Enumerable.Range(0, 52).Where(HomeStretchBoard.IsStar));
-            CollectionAssert.AreEqual(new[] { 0, 8, 13, 21, 26, 34, 39, 47 }, Enumerable.Range(0, 52).Where(HomeStretchBoard.IsSafe));
+            CollectionAssert.AreEqual(new[] { 9, 22, 35, 48 }, Enumerable.Range(0, 52).Where(HomeStretchBoard.IsStar));
+            CollectionAssert.AreEqual(new[] { 0, 9, 13, 22, 26, 35, 39, 48 }, Enumerable.Range(0, 52).Where(HomeStretchBoard.IsSafe));
             CollectionAssert.AreEqual(new[] { (6, 7), (7, 6), (8, 7), (7, 8) }, Enumerable.Range(0, 4).Select(c => HomeStretchBoard.CellOf(c, Home)));
+        }
+
+        [Test]
+        public void Board_EachColourVisitsEveryTrackSquareAndTurnsAtItsGate()
+        {
+            for (int colour = 0; colour < 4; colour++)
+            {
+                var cells = Enumerable.Range(0, Gate + 1).Select(i => HomeStretchBoard.CellOf(colour, i)).ToArray();
+                Assert.AreEqual(52, cells.Distinct().Count());
+                var gate = cells[Gate];
+                var first = HomeStretchBoard.CellOf(colour, H1);
+                Assert.AreEqual(1, System.Math.Abs(first.X - gate.X) + System.Math.Abs(first.Y - gate.Y));
+            }
+        }
+
+        [TestCase(false, 2, 6, true, false)]
+        [TestCase(false, 4, 4, true, true)]
+        [TestCase(false, 1, 5, false, false)]
+        [TestCase(true, 1, 6, true, true)]
+        [TestCase(true, 6, 1, true, true)]
+        [TestCase(true, 3, 3, true, true)]
+        [TestCase(true, 2, 6, false, false)]
+        public void Pair_StableAndBonus(bool viet, int first, int second, bool leaves, bool bonus)
+        {
+            var game = WithRolls(new HomeStretchConfig { TwoDice = true, IsVietnamese = viet }, first, second);
+            int seat = game.State.Turn;
+            Assert.IsTrue(game.Apply(new HomeStretchMove(seat, HomeStretchAction.Roll)));
+            Assert.AreEqual(leaves, game.State.Step == HomeStretchStep.Move);
+            if (!leaves) return;
+            Assert.IsTrue(game.Apply(new HomeStretchMove(seat, HomeStretchAction.MoveSecond, 0)));
+            Assert.AreEqual(0, game.State.Steps[seat, 0]);
+            Assert.IsFalse(game.Apply(new HomeStretchMove(seat, HomeStretchAction.MoveSecond, 0)));
+            Assert.IsTrue(game.Apply(new HomeStretchMove(seat, HomeStretchAction.Move, 0)));
+            Assert.AreEqual(first, game.State.Steps[seat, 0]);
+            Assert.AreEqual(bonus, game.State.Turn == seat);
+        }
+
+        [Test]
+        public void Pair_GateThenClimb()
+        {
+            var game = Table(new HomeStretchConfig { TwoDice = true, IsVietnamese = true }, 4, new[] { Gate - 2, S, S, S });
+            game.State.SecondRoll = 2;
+            Assert.IsFalse(game.CanUse(false));
+            Assert.IsTrue(game.Apply(new HomeStretchMove(Red, HomeStretchAction.MoveSecond)));
+            Assert.AreEqual(Gate, game.State.Steps[Red, 0]);
+            Move(game, 0);
+            Assert.AreEqual(H4, game.State.Steps[Red, 0]);
+        }
+
+        [Test]
+        public void Pair_SplitAndKeepCaptureBonusUntilBothMovesFinish()
+        {
+            var game = Table(new HomeStretchConfig { TwoDice = true, ExtraAfterCapture = true }, 2, new[] { 8, 25, S, S }, new[] { G(10), S, S, S });
+            game.State.SecondRoll = 4;
+            Move(game, 0);
+            Assert.AreEqual(S, game.State.Steps[Green, 0]);
+            Assert.AreEqual(HomeStretchStep.Move, game.State.Step);
+            Assert.IsTrue(game.Apply(new HomeStretchMove(Red, HomeStretchAction.MoveSecond, 1)));
+            Assert.AreEqual(29, game.State.Steps[Red, 1]);
+            Assert.AreEqual(Red, game.State.Turn);
+            Assert.AreEqual(HomeStretchStep.Roll, game.State.Step);
         }
 
         // ---- Vietnamese rules ----
@@ -144,13 +205,13 @@ namespace BaseGame.Tests
 
         [TestCase(4, Gate)]
         [TestCase(5, -1)]
-        public void Viet_TheGateNeedsAnExactRoll(int roll, int expected) => Assert.AreEqual(expected, Table(Viet(), roll, new[] { 46, S, S, S }).TargetOf(Red, 0, roll));
+        public void Viet_TheGateNeedsAnExactRoll(int roll, int expected) => Assert.AreEqual(expected, Table(Viet(), roll, new[] { Gate - 4, S, S, S }).TargetOf(Red, 0, roll));
 
         [Test]
         public void Viet_AHorseOnItsGateCanBeCaptured()
         {
-            // Green comes from square 47 and lands on red's gate, square 50.
-            HomeStretchGame game = Table(Viet(), 3, new[] { Gate, S, S, S }, new[] { G(47), S, S, S });
+            // Green comes from square 48 and lands on red's gate, square 51.
+            HomeStretchGame game = Table(Viet(), 3, new[] { Gate, S, S, S }, new[] { G(48), S, S, S });
             game.State.Turn = Green;
             Move(game, 0);
             Assert.AreEqual(S, game.State.Steps[Red, 0]);
@@ -178,7 +239,7 @@ namespace BaseGame.Tests
         [Test]
         public void Viet_StarsAreNotSafe()
         {
-            HomeStretchGame game = Table(Viet(), 3, new[] { 5, S, S, S }, new[] { G(8), S, S, S });
+            HomeStretchGame game = Table(Viet(), 3, new[] { 6, S, S, S }, new[] { G(9), S, S, S });
             Move(game, 0);
             Assert.AreEqual(S, game.State.Steps[Green, 0]);
         }
@@ -210,7 +271,7 @@ namespace BaseGame.Tests
         // ---- International rules ----
 
         [Test]
-        public void Inter_PassesItsGateIntoTheColumn() => AreTargets(Table(Inter(), 5, new[] { 46, S, S, S }), H1, -1, -1, -1);
+        public void Inter_PassesItsGateIntoTheColumn() => AreTargets(Table(Inter(), 5, new[] { Gate - 4, S, S, S }), H1, -1, -1, -1);
 
         [Test]
         public void Inter_CapturesEveryHorseOnTheSquare()
@@ -221,7 +282,7 @@ namespace BaseGame.Tests
             Assert.AreEqual(2, game.State.Captures[Red]);
         }
 
-        [TestCase(5, 34, 29)]
+        [TestCase(5, 35, 30)]
         [TestCase(6, 26, 20)]
         public void Inter_SafeSquaresAreShared(int roll, int square, int from)
         {
@@ -257,8 +318,8 @@ namespace BaseGame.Tests
         [Test]
         public void Inter_AGateIsNotSafe()
         {
-            HomeStretchGame game = Table(Inter(), 3, new[] { 21, S, S, S }, new[] { Gate, S, S, S });
-            Assert.AreEqual(24, HomeStretchBoard.IndexOf(2, Gate));
+            HomeStretchGame game = Table(Inter(), 3, new[] { 22, S, S, S }, new[] { Gate, S, S, S });
+            Assert.AreEqual(25, HomeStretchBoard.IndexOf(2, Gate));
             Move(game, 0);
             Assert.AreEqual(S, game.State.Steps[Green, 0]);
         }
@@ -375,10 +436,10 @@ namespace BaseGame.Tests
         [Test]
         public void Bot_FollowsItsPriorities()
         {
-            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 2, new[] { 7, H4, S, S }, new[] { G(9), S, S, S }), Red).Horse, "Home before a capture.");
-            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 6, new[] { S, 3, S, S }, new[] { G(9), S, S, S }), Red).Horse, "A capture before leaving.");
+            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 2, new[] { 8, H4, S, S }, new[] { G(10), S, S, S }), Red).Horse, "Home before a capture.");
+            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 6, new[] { S, 4, S, S }, new[] { G(10), S, S, S }), Red).Horse, "A capture before leaving.");
             Assert.AreEqual(0, HomeStretchBot.Choose(Table(Inter(), 6, new[] { S, 20, S, S }), Red).Horse, "Leaving before moving on.");
-            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 3, new[] { 40, 18, S, S }, new[] { G(16), S, S, S }), Red).Horse, "Out of danger, onto a star.");
+            Assert.AreEqual(1, HomeStretchBot.Choose(Table(Inter(), 3, new[] { 40, 19, S, S }, new[] { G(16), S, S, S }), Red).Horse, "Out of danger, onto a star.");
             Assert.AreEqual(0, HomeStretchBot.Choose(Table(Inter(), 3, new[] { 30, 15, S, S }), Red).Horse, "The horse that is furthest along.");
         }
 
@@ -392,11 +453,11 @@ namespace BaseGame.Tests
         }
 
         [Test]
-        public void BotGames_AllFinishAndReplayTheSame([Values(2, 3, 4)] int players, [Values] bool vietnamese, [Values(2, 4)] int horses)
+        public void BotGames_AllFinishAndReplayTheSame([Values(2, 3, 4)] int players, [Values] bool vietnamese, [Values(2, 4)] int horses, [Values] bool pair)
         {
             for (ulong seed = 0; seed < 25; seed++)
             {
-                var config = new HomeStretchConfig { IsVietnamese = vietnamese, Horses = horses, ExtraAfterCapture = seed % 2 == 0, ExtraAfterHome = seed % 3 == 0 };
+                var config = new HomeStretchConfig { TwoDice = pair, IsVietnamese = vietnamese, Horses = horses, ExtraAfterCapture = seed % 2 == 0, ExtraAfterHome = seed % 3 == 0 };
                 var game = new HomeStretchGame(config, players, seed);
                 for (int i = 0; i < 100000 && !game.IsOver; i++)
                 {

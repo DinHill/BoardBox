@@ -4,6 +4,7 @@ namespace BaseGame.Rules.HomeStretch
     public sealed class HomeStretchConfig
     {
         public bool IsVietnamese;
+        public bool TwoDice;
         public int Horses = 4;
         public bool ExtraAfterCapture;
         public bool ExtraAfterHome;
@@ -64,6 +65,10 @@ namespace BaseGame.Rules.HomeStretch
 
         /// <summary>The number on the die, or 0 before the first roll.</summary>
         public int Roll;
+        public int SecondRoll;
+        public bool FirstUsed, SecondUsed;
+        internal bool ExtraRoll;
+        public int Face(bool second) => second ? SecondRoll : Roll;
 
         /// <summary>Bonus numbers in a row in this turn.</summary>
         public int BonusInARow;
@@ -73,7 +78,7 @@ namespace BaseGame.Rules.HomeStretch
         public int Winner = None;
     }
 
-    public enum HomeStretchAction { Roll, Move }
+    public enum HomeStretchAction { Roll, Move, MoveSecond }
 
     /// <summary>What one player wants to do. A game's moves, in order, replay it.</summary>
     public readonly struct HomeStretchMove
@@ -113,7 +118,7 @@ namespace BaseGame.Rules.HomeStretch
         /// <summary>The step a horse moved from.</summary>
         public int From { get; }
 
-        /// <summary>The step a horse moved to, or the number that was rolled.</summary>
+        /// <summary>The step a horse moved to, or the first die on a roll.</summary>
         public int To { get; }
     }
 }

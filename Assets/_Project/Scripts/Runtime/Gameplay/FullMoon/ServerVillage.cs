@@ -26,10 +26,10 @@ namespace BaseGame.Gameplay
         /// <summary>Who can read what you write now. The room server has the same rule.</summary>
         public ChatGroup Audience => View.Phase == MoonPhase.Over ? ChatGroup.Everyone
             : !View.IsAlive ? ChatGroup.Ghosts
-            : View.Phase == MoonPhase.Night && View.YourRole == MoonRole.Wolf ? ChatGroup.Wolves : ChatGroup.Everyone;
+            : View.IsNight && View.YourRole == MoonRole.Wolf ? ChatGroup.Wolves : ChatGroup.Everyone;
 
         /// <summary>By night the village cannot talk.</summary>
-        public bool IsAsleep => View.Phase == MoonPhase.Night && View.IsAlive && View.YourRole != MoonRole.Wolf;
+        public bool IsAsleep => View.IsNight && View.IsAlive && View.YourRole != MoonRole.Wolf;
         public event Action OnChanged;
         public event Action<MoonSaid> OnSaid;
 

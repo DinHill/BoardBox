@@ -68,6 +68,43 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void FullMoon_RoleSwitchesRefreshTheMinimumBeforeAnyoneJoins()
+        {
+            var host = RoomFor(BoardGame.FullMoon);
+            for (int i = 0; i < 4; i++) Assert.IsTrue(host.AddBot());
+            int minimum = 0;
+            host.OnChanged += () => minimum = host.Deck.Minimum;
+            foreach (string label in new[] { RoomOptions.Witch, RoomOptions.Hunter, RoomOptions.Cupid })
+            {
+                host.SetSwitch(host.Options.Single(option => option.Label == label), true);
+                Assert.AreEqual(host.Players.Count + 1, minimum);
+                Assert.IsFalse(host.CanStartWithoutThem);
+                Assert.IsNotEmpty(host.WaitingFor());
+                Assert.IsTrue(host.AddBot());
+                Assert.IsEmpty(host.WaitingFor());
+                StringAssert.Contains(label, AllSteps(host));
+            }
+        }
+
+        [Test]
+        public void FullMoon_DeckFollowsHostAndDefaultsForOlderRooms()
+        {
+            var host = RoomFor(BoardGame.FullMoon);
+            var guest = RoomFor(BoardGame.FullMoon);
+            host.SetSwitch(host.Options.Single(option => option.Label == RoomOptions.Seer), false);
+            var setup = host.ToSetup();
+            CollectionAssert.AreEqual(new[] { 1, 0, 1, 0, 0, 0 }, setup.options);
+            guest.Follow(setup);
+            Assert.IsFalse(guest.IsOn(RoomOptions.Seer));
+            StringAssert.DoesNotContain("Seer", AllSteps(guest));
+            StringAssert.Contains("Guard", AllSteps(guest));
+            setup.options = new[] { 1 };
+            guest.Follow(setup);
+            Assert.IsTrue(guest.IsOn(RoomOptions.Seer));
+            Assert.IsTrue(guest.IsOn(RoomOptions.Guard));
+        }
+
+        [Test]
         public void Guide_HomeStretch_FollowsTheRuleSetOfTheRoom()
         {
             DraftRoom room = RoomFor(BoardGame.HomeStretch);

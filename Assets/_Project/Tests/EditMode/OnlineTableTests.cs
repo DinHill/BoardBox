@@ -240,6 +240,26 @@ namespace BaseGame.Tests
         private Device Join(Server server, BoardGame game, string id) => new Device(server, id, table => Make(game, table));
 
         [Test]
+        public void HomeStretch_TwoDiceStayInSyncAndReplayForALateJoiner([Values] bool vietnamese)
+        {
+            var server = new Server(17, Seats);
+            Device Connect(string id) => new Device(server, id, table => new HomeStretchMatch(
+                new HomeStretchConfig { IsVietnamese = vietnamese, TwoDice = true }, Bots(table), timing, TurnSpeed.Fast, table.Seed));
+            Device ann = Connect("ann");
+            Connect("ben");
+            Connect("cat");
+            var random = new Pcg32(17);
+            Run(server, MostFrames, device =>
+            {
+                if (random.Next(20) == 0) PlayFor(device.Match, device.Table.YourSeat, random);
+            });
+            Assert.IsTrue(server.Devices.TrueForAll(device => device.Match.IsOver));
+            AssertInStep(server);
+            Assert.IsTrue(((HomeStretchMatch)ann.Match).Game.History.Any(m => m.Action == HomeStretchAction.MoveSecond));
+            Assert.AreEqual(StoryOf(ann.Match), StoryOf(Connect("dan").Match));
+        }
+
+        [Test]
         public void EveryDevice_PlaysTheSameGameToTheEnd(
             [Values(BoardGame.LastCard, BoardGame.ShortFuse, BoardGame.HomeStretch, BoardGame.BillionStreet, BoardGame.FiveInARow)] BoardGame game, [Values(1UL, 2UL, 3UL)] ulong seed)
         {

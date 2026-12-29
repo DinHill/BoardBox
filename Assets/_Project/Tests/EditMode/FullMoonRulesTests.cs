@@ -66,7 +66,7 @@ namespace BaseGame.Tests
                 Assert.AreEqual(step.phase, MoonNames.Of(game.Phase), "phase, step " + i);
                 Assert.AreEqual(step.alive, string.Concat(game.Alive.Select(alive => alive ? "1" : "0")), "alive, step " + i);
                 Assert.AreEqual(step.@out, game.Out, "out, step " + i);
-                string winner = game.Winner == MoonRole.Unknown ? "" : game.Winner == MoonRole.Wolf ? "wolves" : "village";
+                string winner = game.Outcome;
                 Assert.AreEqual(step.winner, winner, "winner, step " + i);
             }
         }
@@ -85,12 +85,15 @@ namespace BaseGame.Tests
         }
 
         [Test]
-        public void BotGames_EndAndShowNobodyASecret([Values(5, 6, 7, 8)] int players)
+        public void BotGames_EndAndShowNobodyASecret([Values(5, 6, 7, 8)] int players, [Values] bool seer, [Values] bool guard)
         {
             for (ulong seed = 1; seed <= 30; seed++)
             {
                 var random = new Pcg32(seed);
-                var game = new MoonGame(MoonGame.Deal(players, random.Next), random.Next);
+                var game = new MoonGame(MoonGame.Deal(players, random.Next, new MoonDeck(seer, guard)), random.Next);
+                Assert.AreEqual(players >= 6 && seer ? 2 : 1, game.Roles.Count(role => role == MoonRole.Wolf));
+                Assert.AreEqual(seer, game.Roles.Contains(MoonRole.Seer));
+                Assert.AreEqual(guard, game.Roles.Contains(MoonRole.Guard));
                 int steps = 0;
                 while (game.Phase != MoonPhase.Over)
                 {
@@ -110,6 +113,29 @@ namespace BaseGame.Tests
             }
         }
 
+        [Test]
+        public void ExpandedDeck_PlaysToTheEndAndKeepsPrivateChoicesPrivate()
+        {
+            var deck = new MoonDeck(true, true, true, true, true);
+            Assert.Throws<ArgumentOutOfRangeException>(() => MoonGame.RolesFor(7, deck));
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                var random = new Pcg32(seed);
+                var game = new MoonGame(MoonGame.Deal(8, random.Next, deck), random.Next);
+                for (int step = 0; step < StepLimit && game.Phase != MoonPhase.Over; step++)
+                {
+                    for (int seat = 0; seat < game.Players; seat++)
+                    {
+                        int target = MoonBot.Pick(game, seat, random.Next);
+                        if (target != MoonGame.None) Assert.IsTrue(game.Pick(seat, target));
+                    }
+                    CheckViews(game);
+                    game.Next();
+                }
+                Assert.AreEqual(MoonPhase.Over, game.Phase, "seed " + seed);
+            }
+        }
+
         // Every seat, and somebody who only watches.
         private static void CheckViews(MoonGame game)
         {
@@ -118,6 +144,12 @@ namespace BaseGame.Tests
                 var view = new MoonView { players = Enumerable.Range(0, game.Players).Select(_ => new MoonSeatView()).ToArray() };
                 game.Show(view, you);
                 MoonRole yours = you >= 0 ? game.Roles[you] : MoonRole.Unknown;
+                if (yours != MoonRole.Witch)
+                {
+                    Assert.IsFalse(view.canHeal || view.canPoison);
+                    Assert.AreEqual(MoonGame.None, view.victim);
+                }
+                if (yours != MoonRole.Cupid && game.Phase != MoonPhase.Over) Assert.IsEmpty(view.lovers);
                 for (int seat = 0; seat < game.Players; seat++)
                 {
                     MoonSeatView shown = view.players[seat];

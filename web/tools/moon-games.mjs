@@ -11,24 +11,32 @@ export function numbers(seed) {
 }
 
 /** Plays bot games and calls `look` after every change. */
-export function playGames(players, games, look = () => {}) {
-  const wins = { village: 0, wolves: 0 };
+export function playGames(players, games, look = () => {}, deck, seed = 0) {
+  const wins = { village: 0, wolves: 0, lovers: 0, draw: 0, days: 0 };
   for (let game = 0; game < games; game++) {
-    const random = numbers(game * 31 + players);
-    const moon = start(deal(players, random));
+    const random = numbers(seed + game * 31 + players);
+    const moon = start(deal(players, random, deck));
     for (let step = 0; moon.phase !== "over"; step++) {
       assert.ok(step < 400, "the game ends");
-      for (let seat = 0; seat < players; seat++) {
-        const said = botSay(moon, seat, random);
-        if (said) say(moon, said.seat, said.line, said.about);
-        const target = botPick(moon, seat, random);
-        if (target !== NONE) assert.ok(pick(moon, seat, target), "a bot only does what is allowed");
-        look(moon);
+      if (["match", "night", "potions", "shot", "talk", "vote"].includes(moon.phase)) {
+        for (let seat = 0; seat < players; seat++) {
+          if (!moon.alive[seat] && moon.phase !== "shot") continue;
+          if (moon.phase === "talk") {
+            const said = botSay(moon, seat, random);
+            if (said) assert.ok(say(moon, said.seat, said.line, said.about));
+            look(moon);
+            continue;
+          }
+          const target = botPick(moon, seat, random);
+          if (target !== NONE) assert.ok(pick(moon, seat, target), "a bot only does what is allowed");
+          look(moon);
+        }
       }
       next(moon, random);
       look(moon);
     }
     wins[moon.winner]++;
+    wins.days += moon.day;
   }
   return wins;
 }

@@ -224,12 +224,18 @@ namespace BaseGame.UI
             MoonRole.Wolf => "Wolf",
             MoonRole.Seer => "Seer",
             MoonRole.Guard => "Guard",
+            MoonRole.Witch => "Witch",
+            MoonRole.Hunter => "Hunter",
+            MoonRole.Cupid => "Cupid",
             MoonRole.Villager => "Villager",
             _ => string.Empty
         };
 
         public static string MoonTitle(MoonPhase phase, int day) => phase switch
         {
+            MoonPhase.Match => "Cupid",
+            MoonPhase.Potions => "Witch",
+            MoonPhase.Shot => "Last shot",
             MoonPhase.Night => "Night " + day,
             MoonPhase.Morning => "Morning",
             MoonPhase.Talk => "Day " + day,
@@ -258,7 +264,25 @@ namespace BaseGame.UI
             switch (view.Phase)
             {
                 case MoonPhase.Roles: return view.IsWatching ? "You are watching this game" : RoleText(view.YourRole);
-                case MoonPhase.Night: return NightLine(view, nameOf);
+                case MoonPhase.Match:
+                    if (view.YourRole != MoonRole.Cupid) return "Cupid is choosing two lovers";
+                    return view.lovers.Length switch
+                    {
+                        0 => "Tap two different players to link their lives. You may pick yourself.",
+                        1 => "Pick a second lover. First pick — " + nameOf(view.lovers[0]),
+                        _ => "The lovers are linked"
+                    };
+                case MoonPhase.Potions:
+                    if (!view.IsAlive || view.YourRole != MoonRole.Witch) return "The village sleeps while the Witch decides";
+                    string attack = view.victim >= 0 ? "Attacked — " + nameOf(view.victim) + ". " : "";
+                    string poison = view.canPoison ? "Tap to poison, or wait." : view.YourPick >= 0 ? "Poisoned " + nameOf(view.YourPick) : "Poison used.";
+                    return attack + (view.canHeal ? "Heal to save. " : "") + poison;
+                case MoonPhase.Shot:
+                    return view.YourRole != MoonRole.Hunter ? "The Hunter has one last shot"
+                        : view.YourPick >= 0 ? "Shot chosen" : "Tap a player to shoot. Time out and the shot is random.";
+                case MoonPhase.Night: return (view.partner >= 0 && view.IsAlive ? "Partner — " + nameOf(view.partner) + ". " : "") + NightLine(view, nameOf);
+                case MoonPhase.Morning or MoonPhase.Verdict when view.fallen.Length > 1:
+                    return "Out — " + string.Join(", ", System.Array.ConvertAll(view.fallen, seat => nameOf(seat)));
                 case MoonPhase.Morning:
                     return view.@out < 0 ? "Everyone is still here" : IsOut(view, nameOf) + " attacked in the night";
                 case MoonPhase.Talk:
@@ -280,6 +304,9 @@ namespace BaseGame.UI
             MoonRole.Wolf => "You hunt at night. Don't get caught by day",
             MoonRole.Seer => "Every night you find out about one player",
             MoonRole.Guard => "Every night you protect one player",
+            MoonRole.Witch => "One heal and one poison. You can use both in a single night.",
+            MoonRole.Hunter => "When you go out, take one living player with you.",
+            MoonRole.Cupid => "Link two lives. If one goes out, both do.",
             _ => "Find the wolves, and vote them out"
         };
 
@@ -300,7 +327,13 @@ namespace BaseGame.UI
             }
         }
 
-        public static string TeamWins(string winner) => winner == "wolves" ? "The wolves win!" : "The village wins!";
+        public static string TeamWins(string winner) => winner switch
+        {
+            "wolves" => "The wolves win!",
+            "lovers" => "The lovers win!",
+            "draw" => "Nobody survived",
+            _ => "The village wins!"
+        };
         public static string Votes(int votes) => votes == 1 ? "1 vote" : votes + " votes";
         public static string Hunted(int wolves) => wolves == 1 ? "Attacked" : "Attacked by " + wolves;
         public static string Clock(int seconds) => seconds / 60 + ":" + (seconds % 60).ToString("00");

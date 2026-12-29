@@ -29,17 +29,23 @@ namespace BaseGame.Rules.HomeStretch
         private static HomeStretchMove Best(HomeStretchGame game, int seat, System.Func<int, int, int> score)
         {
             var choices = new List<int>();
-            game.Choices(seat, game.State.Roll, choices);
-            int best = choices[0];
+            HomeStretchMove best = default;
             int bestScore = int.MinValue;
-            foreach (int horse in choices)
+            for (int i = 0; i < (game.Config.TwoDice ? 2 : 1); i++)
             {
-                int value = score(horse, game.TargetOf(seat, horse, game.State.Roll));
-                if (value <= bestScore) continue;
-                best = horse;
-                bestScore = value;
+                bool second = i == 1;
+                if (!game.CanUse(second)) continue;
+                int face = game.State.Face(second);
+                game.Choices(seat, face, choices);
+                foreach (int horse in choices)
+                {
+                    int value = score(horse, game.TargetOf(seat, horse, face));
+                    if (value <= bestScore) continue;
+                    best = new HomeStretchMove(seat, second ? HomeStretchAction.MoveSecond : HomeStretchAction.Move, horse);
+                    bestScore = value;
+                }
             }
-            return new HomeStretchMove(seat, HomeStretchAction.Move, best);
+            return best;
         }
 
         // Each priority of the design doc is a step of 1000. Inside one, the horse that is furthest along.
