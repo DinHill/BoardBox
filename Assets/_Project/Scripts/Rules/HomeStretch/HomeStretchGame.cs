@@ -42,13 +42,31 @@ namespace BaseGame.Rules.HomeStretch
 
         public int ColourOf(int seat) => HomeStretchBoard.ColourOf(seat, Players);
 
+        // Both dice share a roll. An entry spends the selected die and each landing resolves separately.
+        private bool PairBonus => State.Roll == State.SecondRoll ||
+            (Config.IsVietnamese && ((State.Roll == 1 && State.SecondRoll == 6) || (State.Roll == 6 && State.SecondRoll == 1)));
+
+        private bool CanLeave(int face) => Config.TwoDice ? PairBonus || (!Config.IsVietnamese && face == 6) : Config.IsBonus(face);
+
+        public bool CanUse(bool second)
+        {
+            if (State.Step != HomeStretchStep.Move || (second ? !Config.TwoDice || State.SecondUsed : State.FirstUsed)) return false;
+            for (int horse = 0; horse < Config.Horses; horse++)
+                if (TargetOf(State.Turn, horse, State.Face(second)) != NoTarget) return true;
+            return false;
+        }
+
+        public bool HasDieChoice => State.Roll != State.SecondRoll && CanUse(false) && CanUse(true);
+        public bool UseSecond => !CanUse(false) && CanUse(true);
+
         /// <summary>The step this horse would land on with this roll, or <see cref="NoTarget"/>.</summary>
         public int TargetOf(int seat, int horse, int roll)
         {
+            if (roll < 1 || roll > 6) return NoTarget;
             int step = State.Steps[seat, horse];
             if (step == Stable)
             {
-                if (!Config.IsBonus(roll)) return NoTarget;
+                if (!CanLeave(roll)) return NoTarget;
                 return Config.IsVietnamese && Holds(seat, 0) ? NoTarget : 0;
             }
             if (!Config.IsVietnamese) return step + roll <= Home ? step + roll : NoTarget;
@@ -76,7 +94,7 @@ namespace BaseGame.Rules.HomeStretch
         {
             if (TargetOf(seat, horse, roll) != NoTarget) return HomeStretchBlock.None;
             int step = State.Steps[seat, horse];
-            if (step == Stable) return Config.IsBonus(roll) ? HomeStretchBlock.StartTaken : HomeStretchBlock.NeedsBonus;
+            if (step == Stable) return CanLeave(roll) ? HomeStretchBlock.StartTaken : HomeStretchBlock.NeedsBonus;
             if (step == Home) return HomeStretchBlock.AlreadyHome;
             if (!Config.IsVietnamese) return HomeStretchBlock.TooFar;
             if (step > Gate) return roll == step - Gate + 1 ? HomeStretchBlock.InTheWay : HomeStretchBlock.NeedsNextNumber;
@@ -87,8 +105,10 @@ namespace BaseGame.Rules.HomeStretch
         {
             if (IsOver || move.Seat != State.Turn) return false;
             if (move.Action == HomeStretchAction.Roll) return State.Step == HomeStretchStep.Roll;
-            return State.Step == HomeStretchStep.Move && move.Horse >= 0 && move.Horse < Config.Horses
-                && TargetOf(move.Seat, move.Horse, State.Roll) != NoTarget;
+            if (move.Action is not (HomeStretchAction.Move or HomeStretchAction.MoveSecond)) return false;
+            bool second = move.Action == HomeStretchAction.MoveSecond;
+            return CanUse(second) && move.Horse >= 0 && move.Horse < Config.Horses
+                && TargetOf(move.Seat, move.Horse, State.Face(second)) != NoTarget;
         }
 
         /// <summary>
@@ -183,7 +203,7 @@ namespace BaseGame.Rules.HomeStretch
             events.Clear();
             history.Add(move);
             if (move.Action == HomeStretchAction.Roll) Roll();
-            else Move(move.Horse);
+            else Move(move.Horse, move.Action == HomeStretchAction.MoveSecond);
             return true;
         }
 
@@ -191,8 +211,10 @@ namespace BaseGame.Rules.HomeStretch
         {
             HomeStretchState s = State;
             s.Roll = s.Random.RollDie();
-            Tell(HomeStretchEventKind.Rolled, to: s.Roll);
-            bool isBonus = Config.IsBonus(s.Roll);
+            s.SecondRoll = Config.TwoDice ? s.Random.RollDie() : 0;
+            s.FirstUsed = s.SecondUsed = s.ExtraRoll = false;
+            Tell(HomeStretchEventKind.Rolled, from: s.SecondRoll, to: s.Roll);
+            bool isBonus = Config.TwoDice ? PairBonus : Config.IsBonus(s.Roll);
             s.BonusInARow = isBonus ? s.BonusInARow + 1 : 0;
             if (s.BonusInARow >= Config.BonusLimit)
             {
@@ -200,22 +222,20 @@ namespace BaseGame.Rules.HomeStretch
                 NextPlayer();
                 return;
             }
-            for (int horse = 0; horse < Config.Horses; horse++)
-            {
-                if (TargetOf(s.Turn, horse, s.Roll) == NoTarget) continue;
-                s.Step = HomeStretchStep.Move;
-                return;
-            }
+            s.Step = HomeStretchStep.Move;
+            if (CanUse(false) || CanUse(true)) return;
             Tell(HomeStretchEventKind.NoMove);
             Finish(isBonus);
         }
 
-        private void Move(int horse)
+        private void Move(int horse, bool second)
         {
             HomeStretchState s = State;
             int seat = s.Turn;
             int from = s.Steps[seat, horse];
-            int target = TargetOf(seat, horse, s.Roll);
+            int target = TargetOf(seat, horse, s.Face(second));
+            if (second) s.SecondUsed = true;
+            else s.FirstUsed = true;
             bool captures = CapturesAt(seat, target) > 0;
             s.Steps[seat, horse] = target;
             Tell(HomeStretchEventKind.Moved, horse, from, target);
@@ -229,7 +249,9 @@ namespace BaseGame.Rules.HomeStretch
                 Tell(HomeStretchEventKind.Won);
                 return;
             }
-            Finish(Config.IsBonus(s.Roll) || (captures && Config.ExtraAfterCapture) || (target == Home && Config.ExtraAfterHome));
+            s.ExtraRoll |= (captures && Config.ExtraAfterCapture) || (target == Home && Config.ExtraAfterHome);
+            if (Config.TwoDice && CanUse(!second)) return;
+            Finish(s.ExtraRoll || (Config.TwoDice ? PairBonus : Config.IsBonus(s.Roll)));
         }
 
         private void SendBack(int seat, int index)

@@ -18,6 +18,13 @@ namespace BaseGame.UI
         private readonly IVisualElementScheduledItem nod;
         private int value = 6;
         private bool isWaiting;
+        private bool selected;
+
+        public bool Selected
+        {
+            get => selected;
+            set { if (selected == value) return; selected = value; MarkDirtyRepaint(); }
+        }
 
         public DieView()
         {
@@ -120,7 +127,7 @@ namespace BaseGame.UI
         /// <summary>Lies still, for a new game.</summary>
         public void Reset()
         {
-            IsWaiting = false;
+            IsWaiting = Selected = false;
             Rest();
         }
 
@@ -155,7 +162,8 @@ namespace BaseGame.UI
             var top = new Rect(box.x, box.y, size, size - side);
             float round = size * 0.22f;
             Paint.RoundedBox(painter, new Rect(box.x + size * 0.02f, box.y + side * 1.6f, size * 0.98f, size - side * 0.8f), round, new Color(0.08f, 0.03f, 0.1f, 0.28f));
-            if (isWaiting) Paint.RoundedBox(painter, new Rect(box.x - size * 0.045f, box.y - size * 0.045f, size * 1.09f, size * 1.09f), round * 1.2f, UiPalette.Gold);
+            if (selected) Paint.RoundedBox(painter, new Rect(box.x - 4f, box.y - 4f, size + 8f, size + 8f), round + 4f, UiPalette.Gold);
+            else if (isWaiting) Paint.RoundedBox(painter, new Rect(box.x - size * 0.045f, box.y - size * 0.045f, size * 1.09f, size * 1.09f), round * 1.2f, UiPalette.Gold);
             Paint.RoundedBox(painter, new Rect(box.x, box.y + side, size, size - side), round, UiPalette.CreamEdge);
             Paint.RoundedBox(painter, top, round, UiPalette.Cream);
             float inset = size * 0.06f;

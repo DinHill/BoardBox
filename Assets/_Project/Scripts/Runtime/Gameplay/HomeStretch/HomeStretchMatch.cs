@@ -27,7 +27,7 @@ namespace BaseGame.Gameplay
             get
             {
                 choices.Clear();
-                if (Game.State.Step == HomeStretchStep.Move) Game.Choices(Game.State.Turn, Game.State.Roll, choices);
+                if (Game.State.Step == HomeStretchStep.Move) Game.Choices(Game.State.Turn, Game.State.Face(Game.UseSecond), choices);
                 return choices;
             }
         }
@@ -36,6 +36,7 @@ namespace BaseGame.Gameplay
         public static HomeStretchConfig ConfigFor(HomeStretchRules rules, DraftRoom room)
         {
             HomeStretchConfig config = rules.ToConfig(room.Choice(RoomOptions.Horses) == 1);
+            config.TwoDice = room.Choice(RoomOptions.Dice) == 1;
             config.IsVietnamese = room.Choice(RoomOptions.RuleSet) == 1;
             config.ExtraAfterCapture = room.IsOn(RoomOptions.ExtraAfterCapture);
             config.ExtraAfterHome = room.IsOn(RoomOptions.ExtraAfterHome);
@@ -51,7 +52,7 @@ namespace BaseGame.Gameplay
                 if (happened.Kind != HomeStretchEventKind.Rolled) continue;
                 List<int> history = rolls[happened.Seat] ??= new List<int>(10);
                 if (history.Count == 10) history.RemoveAt(0);
-                history.Add(happened.To);
+                history.Add(Game.Config.TwoDice ? happened.To * 10 + happened.From : happened.To);
             }
             AfterMove();
             return true;
@@ -74,8 +75,8 @@ namespace BaseGame.Gameplay
 
         protected override bool TickExtra(float deltaTime)
         {
-            if (Game.State.Step != HomeStretchStep.Move || !Game.Config.AutoMove || Thought < Timing.HorseAuto || Choices.Count != 1) return false;
-            return Submit(new HomeStretchMove(Decider, HomeStretchAction.Move, choices[0]));
+            if (Game.State.Step != HomeStretchStep.Move || !Game.Config.AutoMove || Thought < Timing.HorseAuto || Game.HasDieChoice || Choices.Count != 1) return false;
+            return Submit(new HomeStretchMove(Decider, Game.UseSecond ? HomeStretchAction.MoveSecond : HomeStretchAction.Move, choices[0]));
         }
 
         protected override void MoveBot(int seat) => Submit(HomeStretchBot.Choose(Game, seat));

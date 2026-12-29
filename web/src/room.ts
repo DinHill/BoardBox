@@ -702,7 +702,13 @@ export class RoomServer extends DurableObject<Env> {
     if (this.everyone().length - people.length > LIMITS.spectators) {
       return this.send(socket, { t: "notice", code: "spectators" });
     }
-    this.village = Village.begin(people.map(({ id, secret, name, avatar }) => ({ id, secret, name, avatar })), message.bots, message.talk, this.moonSpeed, Date.now());
+    // Full Moon setup is [talk time, seer, guard, witch, hunter, cupid]. Older hosts sent only talk time.
+    const options = this.setup?.game === 5 ? this.setup.options : [];
+    const deck = {
+      seer: options[1] !== 0, guard: options[2] !== 0,
+      witch: options[3] === 1, hunter: options[4] === 1, cupid: options[5] === 1,
+    };
+    this.village = Village.begin(people.map(({ id, secret, name, avatar }) => ({ id, secret, name, avatar })), message.bots, message.talk, this.moonSpeed, Date.now(), deck);
     if (!this.village) return this.send(socket, { t: "notice", code: "moon-people" });
     await this.showMoon();
   }

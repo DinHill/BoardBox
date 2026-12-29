@@ -5,7 +5,10 @@
             <ui:VisualElement name="plates" class="table__layer" picking-mode="Ignore" />
             <ui:VisualElement name="horse-bar" class="table__part horse-bar" picking-mode="Ignore" />
             <ui:VisualElement name="controls" class="table__part roll" picking-mode="Ignore">
-                <bb:DieView name="die" />
+                <ui:VisualElement class="race-dice" picking-mode="Ignore">
+                    <bb:DieView name="die" />
+                    <bb:DieView name="second-die" />
+                </ui:VisualElement>
                 <ui:VisualElement class="roll__side" picking-mode="Ignore">
                     <ui:Label name="status" class="roll__status" />
                     <ui:Button name="roll" text="Roll" focusable="false" class="btn btn--primary roll__button" />

@@ -1,12 +1,15 @@
 import {
-  MOON_LINES, MOON_PLAYERS, NONE, botPick, botSay, deal, next, pick, say, start, viewOf, wantVote,
-  type Moon, type MoonLine, type MoonView, type Phase, type Said,
+  MOON_LINES, MOON_PLAYERS, NONE, minimumPlayers, botPick, botSay, deal, next, pick, say, start, viewOf, wantVote,
+  type Moon, type MoonDeck, type MoonLine, type MoonView, type Phase, type Said,
 } from "./moon.ts";
 
 /** How long each part of a day lasts, in seconds. The night never ends early: its length would give something away. */
 const SECONDS: Record<Exclude<Phase, "over">, number> = {
   roles: 8,
   night: 30,
+  match: 18,
+  potions: 16,
+  shot: 12,
   morning: 8,
   talk: 90,
   vote: 30,
@@ -68,11 +71,11 @@ export class Village {
   }
 
   /** Seats everyone and deals. Null when there are too few players, with the bots, or too many people. */
-  static begin(people: Omit<Seat, "bot" | "away">[], bots: number, talk: number, speed: number, now: number): Village | null {
+  static begin(people: Omit<Seat, "bot" | "away">[], bots: number, talk: number, speed: number, now: number, deck?: MoonDeck): Village | null {
     if (people.length === 0 || people.length > MOON_PLAYERS.max) return null;
     const seats: Seat[] = people.map((person) => ({ ...person, bot: false, away: false }));
     const wanted = Math.min(Math.max(0, Math.trunc(bots) || 0), BOTS.length, MOON_PLAYERS.max - seats.length);
-    if (seats.length + wanted < MOON_PLAYERS.min) return null;
+    if (seats.length + wanted < (deck ? minimumPlayers(deck) : MOON_PLAYERS.min)) return null;
     const taken = new Set(people.map((person) => person.avatar));
     for (const [name, own] of BOTS.slice(0, wanted)) {
       const isFree = (animal: string) => !taken.has(animal) && !BOTS.some((bot) => bot[1] === animal);
@@ -81,7 +84,7 @@ export class Village {
       seats.push({ id: "bot-" + avatar, secret: "", name, avatar, bot: true, away: false });
     }
     const village = new Village(
-      { game: crypto.randomUUID(), voices: null, moon: start(deal(seats.length, random)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },
+      { game: crypto.randomUUID(), voices: null, moon: start(deal(seats.length, random, deck)), seats, talk: TALK_CHOICES.includes(talk) ? talk : SECONDS.talk, endsAt: 0, botsAt: 0 },
       speed,
     );
     village.startPhase(now);
@@ -144,7 +147,7 @@ export class Village {
   }
 
   get isNight(): boolean {
-    return this.data.moon.phase === "night";
+    return ["night", "match", "potions"].includes(this.data.moon.phase);
   }
 
   /** Someone picks a player at night, or votes. */
@@ -205,7 +208,7 @@ export class Village {
     const to = this.seatOf(listener);
     const isLiving = (seat: number) => seat >= 0 && moon.alive[seat] === true;
     if (!isLiving(from)) return !isLiving(to);
-    if (moon.phase !== "night") return true;
+    if (!this.isNight) return true;
     return isLiving(to) && moon.roles[from] === "wolf" && moon.roles[to] === "wolf";
   }
 
@@ -215,7 +218,7 @@ export class Village {
     const seat = this.seatOf(id);
     if (this.isOver) return "all";
     if (seat < 0 || !moon.alive[seat]) return "ghosts";
-    return moon.phase !== "night" ? "all" : moon.roles[seat] === "wolf" ? "wolves" : "none";
+    return !this.isNight ? "all" : moon.roles[seat] === "wolf" ? "wolves" : "none";
   }
 
   private startPhase(now: number): void {
@@ -227,7 +230,7 @@ export class Village {
     }
     if (phase === "talk") for (const seat of data.seats) seat.seen = false;
     data.endsAt = now + ((phase === "talk" ? data.talk : SECONDS[phase]) * 1000) / this.speed;
-    const act = phase === "night" || phase === "talk" || phase === "vote";
+    const act = this.isNight || phase === "shot" || phase === "talk" || phase === "vote";
     data.botsAt = act && this.played().length > 0 ? now + (delays.botSeconds * 1000) / this.speed : 0;
   }
 
@@ -246,12 +249,12 @@ export class Village {
   private botsAct(seats: number[]): void {
     const { moon } = this.data;
     for (const seat of seats) {
-      if (!moon.alive[seat]) continue;
+      if (!moon.alive[seat] && moon.phase !== "shot") continue;
       if (moon.phase === "talk") {
         wantVote(moon, seat);
         const said = botSay(moon, seat, random);
         if (said) say(moon, said.seat, said.line, said.about);
-      } else if (moon.picks[seat] === NONE) {
+      } else if (moon.phase === "shot" || moon.picks[seat] === NONE) {
         const target = botPick(moon, seat, random);
         if (target !== NONE) pick(moon, seat, target);
       }

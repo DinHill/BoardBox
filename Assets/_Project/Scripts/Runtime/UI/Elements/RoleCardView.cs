@@ -19,6 +19,9 @@ namespace BaseGame.UI
             MoonRole.Wolf => UiPalette.Danger,
             MoonRole.Seer => UiPalette.Seat(4),
             MoonRole.Guard => UiPalette.Seat(1),
+            MoonRole.Witch => UiPalette.Seat(5),
+            MoonRole.Hunter => UiPalette.Seat(3),
+            MoonRole.Cupid => UiPalette.Seat(6),
             _ => UiPalette.Seat(2)
         };
 
@@ -27,6 +30,9 @@ namespace BaseGame.UI
             MoonRole.Wolf => "icon-paw-print-fill",
             MoonRole.Seer => "icon-eye",
             MoonRole.Guard => "icon-shield-fill",
+            MoonRole.Witch => "icon-drop-fill",
+            MoonRole.Hunter => "icon-footprints-fill",
+            MoonRole.Cupid => "icon-users",
             _ => "icon-user-fill"
         };
     }

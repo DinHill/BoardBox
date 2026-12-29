@@ -30,7 +30,9 @@ namespace BaseGame.UI
         private readonly VisualElement area;
         private readonly VisualElement bar;
         private readonly VisualElement controls;
-        private readonly DieView die;
+        private readonly DieView die, secondDie;
+        private bool useSecond;
+        private readonly List<int> selectedHorses = new List<int>();
         private readonly Label status;
         private readonly Button roll;
         private readonly HorseButton[] buttons = new HorseButton[MaxHorses];
@@ -48,6 +50,7 @@ namespace BaseGame.UI
             bar = root.Q("horse-bar");
             controls = root.Q("controls");
             die = root.Q<DieView>("die");
+            secondDie = root.Q<DieView>("second-die");
             status = root.Q<Label>("status");
             roll = root.Q<Button>("roll");
             for (int i = 0; i < BoardLayout.Corners; i++)
@@ -67,7 +70,9 @@ namespace BaseGame.UI
             }
             roll.clicked += Roll;
             die.pickingMode = PickingMode.Position;
-            die.RegisterCallback<ClickEvent>(_ => Roll());
+            die.RegisterCallback<ClickEvent>(_ => TapDie(false));
+            secondDie.pickingMode = PickingMode.Position;
+            secondDie.RegisterCallback<ClickEvent>(_ => TapDie(true));
             area.Add(effects);
             history.AddToClassList("roll-history");
             area.Add(history);
@@ -93,8 +98,11 @@ namespace BaseGame.UI
             HideHistory();
             effects.Stop();
             die.Reset();
+            secondDie.Reset();
+            useSecond = false;
             endTimer = 0f;
             match = new HomeStretchMatch(HomeStretchMatch.ConfigFor(Ui.HomeStretchRules, room), bots, Ui.Timing, room.Speed, seed);
+            secondDie.style.display = Game.Config.TwoDice ? DisplayStyle.Flex : DisplayStyle.None;
             match.OnMoved += ShowMove;
             Follow(match);
 
@@ -166,7 +174,15 @@ namespace BaseGame.UI
         {
             if (historySeat < 0) return;
             IReadOnlyList<int> rolls = match.Rolls(historySeat);
-            history.text = rolls.Count == 0 ? "No rolls yet" : "Rolls   " + string.Join("  ", rolls);
+            if (rolls.Count == 0) history.text = "No rolls yet";
+            else if (!Game.Config.TwoDice) history.text = "Rolls   " + string.Join("  ", rolls);
+            else
+            {
+                var pairs = new List<string>();
+                foreach (int pair in rolls) pairs.Add(pair / 10 + "+" + pair % 10);
+                history.text = string.Join("   ", pairs.GetRange(0, Mathf.Min(5, pairs.Count)));
+                if (pairs.Count > 5) history.text += "\n" + string.Join("   ", pairs.GetRange(5, pairs.Count - 5));
+            }
         }
 
         public override void OnLayoutChanged()
@@ -187,7 +203,13 @@ namespace BaseGame.UI
             float words = compact ? 100f : 112f;
             float dieSize = compact ? 68f : 88f;
             if (!layout.IsStacked) dieSize = Mathf.Clamp(Mathf.Min(layout.Right.height - words, layout.Right.width * 0.6f), dieSize, 140f);
-            die.style.width = die.style.height = dieSize;
+            if (Game.Config.TwoDice)
+            {
+                float available = layout.Right.width - (layout.IsStacked ? (compact ? 106f : 128f) : 16f);
+                dieSize = Mathf.Min(dieSize, Mathf.Max(42f, (available - 10f) * 0.5f));
+            }
+            roll.style.width = Game.Config.TwoDice && layout.IsStacked ? new StyleLength(compact ? 94f : 112f) : StyleKeyword.Null;
+            die.style.width = die.style.height = secondDie.style.width = secondDie.style.height = dieSize;
             for (int seat = 0; seat < Players.Count; seat++)
             {
                 Place(Plates[seat], layout.Plates[CornerOf(seat)]);
@@ -204,16 +226,26 @@ namespace BaseGame.UI
             }
         }
 
-        // Each plate sits next to its own stable. Yours is at the bottom left.
-        private int CornerOf(int seat) => (Game.ColourOf(seat) - Game.ColourOf(Near) + BoardLayout.Corners) % BoardLayout.Corners;
+        // Each plate sits next to its own stable. Yours is at the bottom right.
+        private int CornerOf(int seat) => (Game.ColourOf(seat) - Game.ColourOf(Near) + BoardLayout.BottomRight + BoardLayout.Corners) % BoardLayout.Corners;
 
         // ---- Your moves ----
+
+        private void TapDie(bool second)
+        {
+            if (match == null || timeline.IsBusy) return;
+            if (State.Step == HomeStretchStep.Roll) { Roll(); return; }
+            if (!IsYourTurn || !Game.CanUse(second)) return;
+            useSecond = second;
+            Refresh();
+        }
 
         private void Roll()
         {
             if (match == null || match.IsOver) return;
             if (State.Turn != You) Nudge(status);
             else if (timeline.IsBusy) return;
+            else if (Game.HasDieChoice) TapDie(!useSecond);
             else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Roll))) Nudge(status);
         }
 
@@ -222,8 +254,14 @@ namespace BaseGame.UI
             if (timeline.IsBusy || match.IsOver) return;
             if (State.Turn != You) Nudge(status);
             else if (State.Step == HomeStretchStep.Roll) Ui.Toast(UiText.RollFirst);
-            else if (!match.Submit(new HomeStretchMove(You, HomeStretchAction.Move, horse)))
-                Ui.Toast(UiText.HorseBlocked(Game.WhyNot(You, horse, State.Roll), State.Roll, State.Steps[You, horse], Game.Config.IsVietnamese));
+            else if (!match.Submit(new HomeStretchMove(You, useSecond ? HomeStretchAction.MoveSecond : HomeStretchAction.Move, horse)))
+            {
+                int face = State.Face(useSecond);
+                HomeStretchBlock why = Game.WhyNot(You, horse, face);
+                if (Game.Config.TwoDice && why == HomeStretchBlock.NeedsBonus)
+                    Ui.Toast(Game.Config.IsVietnamese ? "Leave on doubles or 1 + 6" : "Use a 6 or doubles to leave");
+                else Ui.Toast(UiText.HorseBlocked(why, face, State.Steps[You, horse], Game.Config.IsVietnamese));
+            }
         }
 
         // ---- What happened on the table ----
@@ -245,7 +283,9 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case HomeStretchEventKind.Rolled:
-                    die.QueueRoll(timeline, happened.To, () => Sound(SoundId.Die, seat), () => Sound(SoundId.Step, seat));
+                    useSecond = false;
+                    die.QueueRoll(timeline, happened.To, () => Sound(SoundId.Die, seat), () => Sound(SoundId.Step, seat),
+                        Game.Config.TwoDice ? secondDie : null, happened.From);
                     timeline.Then(RefreshHistory);
                     break;
                 case HomeStretchEventKind.Moved:
@@ -310,7 +350,10 @@ namespace BaseGame.UI
 
         private void ShowNothingToDo()
         {
-            die.IsWaiting = false;
+            die.IsWaiting = secondDie.IsWaiting = false;
+            die.Selected = secondDie.Selected = false;
+            die.RemoveFromClassList("die--spent");
+            secondDie.RemoveFromClassList("die--spent");
             board.ShowChoices(0, null, null);
             foreach (HorseButton button in buttons) button.EnableInClassList("horse-button--lit", false);
             roll.EnableInClassList("btn--off", true);
@@ -322,16 +365,30 @@ namespace BaseGame.UI
             ShowNothingToDo();
             bool yours = IsYourTurn;
             bool picks = yours && State.Step == HomeStretchStep.Move;
-            bool movesItself = picks && Game.Config.AutoMove && match.Choices.Count == 1;
-            roll.EnableInClassList("btn--off", !yours || picks);
+            bool chooseDie = picks && Game.HasDieChoice;
+            if (!chooseDie) useSecond = Game.UseSecond;
+            bool movesItself = picks && !chooseDie && Game.Config.AutoMove && match.Choices.Count == 1;
+            roll.text = chooseDie ? "Switch" : "Roll";
+            roll.EnableInClassList("btn--off", !yours || (picks && !chooseDie));
             die.IsWaiting = yours && !picks;
+            secondDie.IsWaiting = Game.Config.TwoDice && die.IsWaiting;
+            if (State.Roll > 0) die.Value = State.Roll;
+            if (State.SecondRoll > 0) secondDie.Value = State.SecondRoll;
+            if (Game.Config.TwoDice && State.Step == HomeStretchStep.Move)
+            {
+                die.EnableInClassList("die--spent", !Game.CanUse(false));
+                secondDie.EnableInClassList("die--spent", !Game.CanUse(true));
+                if (picks) (useSecond ? secondDie : die).Selected = true;
+            }
             status.text = match.IsOver ? string.Empty : picks && !movesItself ? UiText.PickHorse : yours ? UiText.YourTurn : UiText.TurnOf(Players[State.Turn].Name);
             for (int seat = 0; seat < Players.Count; seat++) Plates[seat].SetNumber(Game.HorsesDone(seat) + "/" + Game.Config.Horses);
             for (int i = 0; i < Game.Config.Horses; i++) buttons[i].Show(UiText.HorsePlace(State.Steps[Near, i]), Game.ColourOf(Near));
             if (!picks) return;
-            IReadOnlyList<int> choices = match.Choices;
-            board.ShowChoices(Game.ColourOf(You), choices, horse => Game.TargetOf(You, horse, State.Roll));
-            foreach (int horse in choices) buttons[horse].EnableInClassList("horse-button--lit", true);
+            int face = State.Face(useSecond);
+            if (Game.Config.TwoDice) status.text = "Move " + face;
+            Game.Choices(You, face, selectedHorses);
+            board.ShowChoices(Game.ColourOf(You), selectedHorses, horse => Game.TargetOf(You, horse, face));
+            foreach (int horse in selectedHorses) buttons[horse].EnableInClassList("horse-button--lit", true);
         }
 
         protected override void ShowResults()

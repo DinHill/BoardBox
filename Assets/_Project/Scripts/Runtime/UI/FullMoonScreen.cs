@@ -105,7 +105,7 @@ namespace BaseGame.UI
             seer.clicked += () => Say(MoonLine.Seer, MoonGame.None);
             skipTalk.clicked += () => Say(MoonLine.Skip, MoonGame.None);
             voteNow.clicked += () => game?.WantVote();
-            skip.clicked += () => game?.Pick(MoonGame.Skip);
+            skip.clicked += () => game?.Pick(View.Phase == MoonPhase.Potions ? MoonGame.Heal : MoonGame.Skip);
             area.RegisterCallback<GeometryChangedEvent>(_ => OnLayoutChanged());
             middle.RegisterCallback<GeometryChangedEvent>(_ => FitCard());
         }
@@ -119,7 +119,8 @@ namespace BaseGame.UI
         public override void Begin(DraftRoom room, ulong seed)
         {
             TakeSeats(room);
-            Follow(new PracticeVillage(Players, Ui.Timing, RoomOptions.TalkSeconds[room.Choice(RoomOptions.TalkTime)], seed));
+            Follow(new PracticeVillage(Players, Ui.Timing, RoomOptions.TalkSeconds[room.Choice(RoomOptions.TalkTime)], seed,
+                deck: room.Deck));
         }
 
         /// <summary>Shows a game from its start, or from wherever it is when somebody comes in later.</summary>
@@ -254,20 +255,21 @@ namespace BaseGame.UI
                 }
                 title.text += " · " + voted + "/" + alive;
             }
-            line.text = aimed >= 0 ? UiText.CheckThem(NameOf(aimed)) : UiText.MoonNews(view, NameOf);
+            line.text = aimed < 0 ? UiText.MoonNews(view, NameOf) : view.Phase == MoonPhase.Night
+                ? UiText.CheckThem(NameOf(aimed)) : "Tap " + NameOf(aimed) + " again to " + (view.Phase == MoonPhase.Shot ? "shoot" : "poison");
             ShowMiddle(view);
 
             bool canTalk = view.Phase == MoonPhase.Talk && view.IsAlive;
-            Toggle(seer, canTalk);
+            Toggle(seer, canTalk && Ui.Room.IsOn(RoomOptions.Seer));
             Toggle(skipTalk, canTalk);
             Toggle(voteNow, canTalk);
             seer.EnableInClassList("btn--off", saidToday.Contains((MoonLine.Seer, MoonGame.None)));
             skipTalk.EnableInClassList("btn--off", saidToday.Contains((MoonLine.Skip, MoonGame.None)));
             voteNow.EnableInClassList("btn--off", canTalk && view.players[view.you].done);
-            Toggle(skip, view.Phase == MoonPhase.Vote && view.IsAlive);
+            Toggle(skip, view.canHeal || (view.Phase == MoonPhase.Vote && view.IsAlive));
             skip.EnableInClassList("btn--off", view.YourPick == MoonGame.Skip);
-            skip.text = view.YourPick == MoonGame.Skip ? "Skipped" : "Skip";
-            Toggle(buttons, view.IsAlive && view.Phase is MoonPhase.Talk or MoonPhase.Vote);
+            skip.text = view.canHeal ? "Heal" : view.YourPick == MoonGame.Skip ? "Skipped" : "Skip";
+            Toggle(buttons, view.canHeal || (view.IsAlive && view.Phase is MoonPhase.Talk or MoonPhase.Vote));
             if (asking >= 0 && (!canTalk || !view.IsLiving(asking))) CloseAbout();
         }
 
@@ -277,7 +279,7 @@ namespace BaseGame.UI
             PlayerPlate plate = Plates[seat];
             MoonSeatView shown = view.players[seat];
             plate.EnableInClassList("plate--out", !shown.alive && view.Phase != MoonPhase.Over);
-            plate.EnableInClassList("plate--picked", view.IsAlive && (view.YourPick == seat || aimed == seat));
+            plate.EnableInClassList("plate--picked", (view.IsAlive || view.Phase == MoonPhase.Shot) && (view.YourPick == seat || aimed == seat));
             plate.SetSecond(SecondLine(view, seat));
             string shownName = NameOf(seat);
             if (view.CanPick(seat)) plate.SetTap(shownName, () => Choose(target));
@@ -288,7 +290,7 @@ namespace BaseGame.UI
         // What the seer learns cannot be taken back, so the first tap only points.
         private void Choose(int seat)
         {
-            bool isFinal = View.Phase == MoonPhase.Night && View.YourRole == MoonRole.Seer;
+            bool isFinal = View.Phase is MoonPhase.Potions or MoonPhase.Shot || (View.Phase == MoonPhase.Night && View.YourRole == MoonRole.Seer);
             if (isFinal && aimed != seat)
             {
                 aimed = seat;
@@ -303,6 +305,9 @@ namespace BaseGame.UI
         private static string SecondLine(MoonView view, int seat)
         {
             MoonSeatView shown = view.players[seat];
+            if (seat == view.partner && shown.alive && view.Phase != MoonPhase.Over) return "Your love";
+            if (view.Phase == MoonPhase.Match && System.Array.IndexOf(view.lovers, seat) >= 0) return "Linked";
+            if (view.Phase == MoonPhase.Potions && seat == view.victim) return "Attacked";
             if (view.Phase == MoonPhase.Verdict)
             {
                 int votes = 0;
@@ -361,7 +366,8 @@ namespace BaseGame.UI
         {
             MoonRole role = view.Phase switch
             {
-                MoonPhase.Roles or MoonPhase.Night => view.YourRole,
+                MoonPhase.Roles or MoonPhase.Night or MoonPhase.Match or MoonPhase.Potions => view.YourRole,
+                MoonPhase.Shot => MoonRole.Hunter,
                 MoonPhase.Morning or MoonPhase.Verdict when view.@out >= 0 => view.players[view.@out].Role,
                 _ => MoonRole.Unknown
             };
@@ -468,10 +474,11 @@ namespace BaseGame.UI
         private void ReadKeys()
         {
             MoonView view = View;
-            if (!view.IsAlive) return;
+            if (!view.IsAlive && view.Phase != MoonPhase.Shot) return;
             if (GameInput.DrawPressed)
             {
-                if (view.Phase == MoonPhase.Talk) game.WantVote();
+                if (view.canHeal) game.Pick(MoonGame.Heal);
+                else if (view.Phase == MoonPhase.Talk) game.WantVote();
                 else if (view.Phase == MoonPhase.Vote) game.Pick(MoonGame.Skip);
                 return;
             }
@@ -493,8 +500,10 @@ namespace BaseGame.UI
             for (int seat = 0; seat < View.players.Length; seat++)
             {
                 MoonRole role = View.players[seat].Role;
-                bool won = role == MoonRole.Wolf == (View.winner == "wolves");
-                results.Add(new ResultLine(seated[seat], won ? 1 : 2, seat, UiText.RoleName(role)));
+                bool lover = System.Array.IndexOf(View.lovers, seat) >= 0;
+                bool mixed = lover && (View.players[View.lovers[0]].Role == MoonRole.Wolf) != (View.players[View.lovers[1]].Role == MoonRole.Wolf);
+                bool won = View.winner == "lovers" ? lover : View.winner != "draw" && !mixed && (role == MoonRole.Wolf) == (View.winner == "wolves");
+                results.Add(new ResultLine(seated[seat], won ? 1 : 2, seat, UiText.RoleName(role) + (lover ? " + Lover" : "")));
             }
             Ui.ShowResults(results, UiText.TeamWins(View.winner));
         }

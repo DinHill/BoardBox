@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using BaseGame.Gameplay.Draft;
+using BaseGame.Rules.FullMoon;
 using UnityEngine.UIElements;
 
 namespace BaseGame.UI
@@ -18,6 +20,7 @@ namespace BaseGame.UI
         private readonly DraftRoom room;
         private readonly SeatTile[] seats = new SeatTile[SeatCount];
         private readonly ScrollView options;
+        private readonly Label deck = new Label();
         private readonly Button start;
         private readonly Button askHost;
         private readonly Button changeGame;
@@ -264,6 +267,12 @@ namespace BaseGame.UI
             options.Add(watching);
             options.Add(guideRow);
             options.Add(listRow);
+            if (room.Game == BoardGame.FullMoon)
+            {
+                deck.AddToClassList("body-text");
+                deck.style.whiteSpace = WhiteSpace.Normal;
+                options.Add(deck);
+            }
             foreach (DraftOption option in room.Options)
             {
                 DraftOption current = option;
@@ -321,6 +330,23 @@ namespace BaseGame.UI
         // One line under every setting. It follows the choice.
         private void Explain()
         {
+            if (room.Game == BoardGame.FullMoon)
+            {
+                int seats = 0;
+                foreach (DraftPlayer player in room.Players) if (player.Seat >= 0) seats++;
+                int count = System.Math.Max(seats, room.Deck.Minimum);
+                var roles = MoonGame.RolesFor(count, room.Deck);
+                int villagers = roles.Count(role => role == MoonRole.Villager);
+                var cards = new List<string> { roles.Count(role => role == MoonRole.Wolf) == 1 ? "1 wolf" : "2 wolves" };
+                if (roles.Contains(MoonRole.Seer)) cards.Add("1 seer");
+                if (roles.Contains(MoonRole.Guard)) cards.Add("1 guard");
+                if (roles.Contains(MoonRole.Witch)) cards.Add("1 witch");
+                if (roles.Contains(MoonRole.Hunter)) cards.Add("1 hunter");
+                if (roles.Contains(MoonRole.Cupid)) cards.Add("1 cupid");
+                cards.Add(villagers + (villagers == 1 ? " villager" : " villagers"));
+                string opening = room.Deck.StartsWithTalk(count) ? "Discussion first" : room.Deck.QuietOpening(count) ? "Quiet first night" : "Attack on night one";
+                deck.text = (seats < count ? "Deck needs " : "Secret deal for ") + count + " players\n" + string.Join(" · ", cards) + "\n" + opening;
+            }
             foreach ((DraftOption option, Label line) in lines) line.text = GuideText.About(option, room.Game, Ui.Numbers);
         }
 
@@ -331,8 +357,8 @@ namespace BaseGame.UI
             if (player == null)
             {
                 if (!room.You.IsHost) Ui.Link.TakeSeat(seat);
-                else Ui.Dialog.Show("Empty seat", "Who should sit here?", "Add bot", () => room.AddBot(seat),
-                    null, extraAction: Ui.ActionButton("Sit here", "btn--secondary", () => room.MoveTo(seat)), closeOnly: true);
+                else Ui.Dialog.Show("Empty seat", "Add a bot to this seat?", "Add bot", () => room.AddBot(seat),
+                    null, closeOnly: true);
                 return;
             }
             if (player.IsBot)
@@ -419,7 +445,7 @@ namespace BaseGame.UI
                 Toggle(crown, taken && who.IsHost);
                 Toggle(tick, taken && who.IsReady && !who.IsHost);
                 Toggle(voice, taken && who.InVoice);
-                playerName.text = taken ? who.Name : canChange ? "Sit or add bot" : "Sit here";
+                playerName.text = taken ? who.Name : canChange ? "Add bot" : "Sit here";
                 Toggle(playerName, true);
                 status.text = !taken ? "Empty seat"
                     : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsHost ? "Host" : who.IsReady ? "Ready" : "Not ready";

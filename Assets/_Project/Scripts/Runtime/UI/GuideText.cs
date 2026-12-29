@@ -13,7 +13,7 @@ namespace BaseGame.UI
         Dice, Buy, Build, Coin, Swap, Trophy,
         Cross, Five, Blocked, Warning,
         Firecracker, Bucket, Tiptoe, Peek, NoWay,
-        Role, Moon, Seer, Guard, Talk, Vote
+        Role, Moon, Seer, Guard, Talk, Vote, Witch, Hunter, Cupid
     }
 
     /// <summary>One step of a guide: a picture, a few words and a line.</summary>
@@ -88,11 +88,12 @@ namespace BaseGame.UI
                 case RoomOptions.SevenZero: return "A 7 swaps your hand with somebody. A 0 passes every hand on.";
                 case RoomOptions.JumpIn: return "Play a card that is exactly like the top one, even out of turn.";
                 case RoomOptions.NoChallenge: return "Nobody can call a +4 a bluff.";
-                case RoomOptions.RuleSet: return picked == 0 ? "A 6 lets a horse out. Stars and starts are safe." : "A 1 or a 6 lets a horse out. No passing, and nowhere is safe.";
+                case RoomOptions.Dice: return picked == 0 ? "One roll, one move." : "Use each die once, in either order, on one or two horses.";
+                case RoomOptions.RuleSet: return picked == 0 ? "Stars and starts are safe. Finish on an exact roll." : "No passing or safe squares. Stop on the gate before climbing.";
                 case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race. Default for Vietnamese games with three or four players.";
                 case RoomOptions.ExtraAfterCapture: return "Roll again after you send a horse back.";
                 case RoomOptions.ExtraAfterHome: return "Roll again when a horse gets home.";
-                case RoomOptions.AutoMove: return "When only one horse can move, it does so without a tap.";
+                case RoomOptions.AutoMove: return "Moves automatically only when both die and horse are unambiguous.";
                 case RoomOptions.Match:
                     BillionStreetConfig street = numbers.Street(picked == 1);
                     return "The richest wins after " + street.RoundCap + " rounds" + (street.TimeCap > 0f ? " or " + (int)(street.TimeCap / 60f) + " minutes." : ".");
@@ -107,6 +108,11 @@ namespace BaseGame.UI
                 case RoomOptions.BlockedEnds: return "Exactly five does not win with the other player's marks at both ends.";
                 case RoomOptions.Swap2: return "After X, O, X, the other player chooses a side or adds two marks.";
                 case RoomOptions.Ghosts: return "Players who are out vote on who gets a card.";
+                case RoomOptions.Seer: return "Checks one player each night. Adds a second wolf at 6+ players.";
+                case RoomOptions.Guard: return "Protects one player each night. Must switch targets.";
+                case RoomOptions.Witch: return "One heal and one poison per game. Can use both in one night.";
+                case RoomOptions.Hunter: return "When out, takes one living player down with them.";
+                case RoomOptions.Cupid: return "Links two lives. A mixed pair wins only as the last two.";
                 case RoomOptions.TalkTime: return "How long the village can talk before every vote.";
                 default: return string.Empty;
             }
@@ -148,12 +154,14 @@ namespace BaseGame.UI
             bool isVietnamese = room.Choice(RoomOptions.RuleSet) == 1;
             int horses = numbers.Horses(room.Choice(RoomOptions.Horses) == 1).Horses;
             int limit = numbers.Horses(false).BonusLimit;
-            string lucky = isVietnamese ? "a 1 or a 6" : "a 6";
+            bool pair = room.Choice(RoomOptions.Dice) == 1;
+            string lucky = pair ? (isVietnamese ? "doubles or 1 + 6" : "a 6 or doubles") : isVietnamese ? "a 1 or a 6" : "a 6";
+            string bonus = pair && !isVietnamese ? "doubles" : lucky;
             var steps = new List<GuideStep>
             {
-                new GuideStep(GuidePicture.Die, "Roll and move", "Tap the die, then a lit horse. Hover to preview its path. Tap a name for the last ten rolls."),
+                new GuideStep(GuidePicture.Die, "Roll and move", pair ? "Tap a die, then a lit horse. Use the other die on the same horse or another. Each landing counts." : "Tap the die, then a lit horse. Hover to preview its path. Tap a name for the last ten rolls."),
                 new GuideStep(GuidePicture.Horse, "Leave the stable", "You need " + lucky + " to bring a horse out."),
-                new GuideStep(GuidePicture.DieSix, "Roll again", "After " + lucky + " you roll once more. The " + Nth(limit) + " one in a row is lost."),
+                new GuideStep(GuidePicture.DieSix, "Roll again", "After " + bonus + " you roll once more. The " + Nth(limit) + " one in a row is lost."),
                 new GuideStep(GuidePicture.Sent, "Send them back", "Land exactly on another player's horse, and it goes back to its stable.")
             };
             if (isVietnamese)
@@ -221,15 +229,31 @@ namespace BaseGame.UI
             new GuideStep(GuidePicture.NoWay, "No Way and Snacks", "No Way stops a card if you are quick: " + numbers.StopSeconds + " seconds. Two of the same Snack take a card from somebody.")
         };
 
-        private static List<GuideStep> FullMoon(DraftRoom room) => new List<GuideStep>
+        private static List<GuideStep> FullMoon(DraftRoom room)
         {
-            new GuideStep(GuidePicture.Role, "Your secret role", "Only you can see it. Wolves know each other."),
-            new GuideStep(GuidePicture.Moon, "Night", "The village sleeps, and the wolves pick somebody to attack."),
-            new GuideStep(GuidePicture.Seer, "Seer", "Finds out about one player every night: wolf or not."),
-            new GuideStep(GuidePicture.Guard, "Guard", "Protects one player every night, but not the same one twice in a row."),
-            new GuideStep(GuidePicture.Talk, "Day", "Talk for " + RoomOptions.TalkSeconds[room.Choice(RoomOptions.TalkTime)] + " seconds. Tap a player to say what you think of them."),
-            new GuideStep(GuidePicture.Vote, "Vote", "Most votes: out, and the role is shown. A tie or Skip: nobody goes.")
-        };
+            var steps = new List<GuideStep>
+            {
+                new GuideStep(GuidePicture.Role, "Your secret role", "Only you can see it. Wolves know each other."),
+                new GuideStep(GuidePicture.Moon, "First round", !room.Deck.Seer
+                    ? "One wolf. With 5 players, discuss and vote before the first attack. With 6 or more, the wolf attacks first."
+                    : room.Deck.Guard && room.Deck.Witch
+                        ? "The wolves can attack on the first night. There are two wolves at 6 or more players."
+                        : "At 5 players the lone wolf can attack right away. At 6 or more, two wolves wait until the second night.")
+            };
+            if (room.IsOn(RoomOptions.Seer))
+                steps.Add(new GuideStep(GuidePicture.Seer, "Seer", "Finds out whether one player is a wolf each night."));
+            if (room.IsOn(RoomOptions.Guard))
+                steps.Add(new GuideStep(GuidePicture.Guard, "Guard", "Protects one player every night. Must switch targets."));
+            if (room.IsOn(RoomOptions.Cupid))
+                steps.Add(new GuideStep(GuidePicture.Cupid, "Cupid", "Link two lives. Lovers cannot vote each other out. A wolf and a villager in love must be the last two alive."));
+            if (room.IsOn(RoomOptions.Witch))
+                steps.Add(new GuideStep(GuidePicture.Witch, "Witch", "Save the wolves' target or poison a player. Each potion works once. You may use both together."));
+            if (room.IsOn(RoomOptions.Hunter))
+                steps.Add(new GuideStep(GuidePicture.Hunter, "Hunter", "When you go out, choose one living player to take with you. If time runs out, the shot is random."));
+            steps.Add(new GuideStep(GuidePicture.Talk, "Day", "Talk for " + RoomOptions.TalkSeconds[room.Choice(RoomOptions.TalkTime)] + " seconds. Tap a player to say what you think of them."));
+            steps.Add(new GuideStep(GuidePicture.Vote, "Vote", "Most votes: out, and the role is shown. A tie or Skip: nobody goes."));
+            return steps;
+        }
 
         private static string Nth(int number) => number == 2 ? "second" : number == 3 ? "third" : number + "th";
 

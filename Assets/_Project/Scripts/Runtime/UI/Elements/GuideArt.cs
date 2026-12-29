@@ -41,6 +41,9 @@ namespace BaseGame.UI
                 case GuidePicture.NoWay: AddFuse(FuseCard.NoWay); break;
                 case GuidePicture.Role: AddRole(MoonRole.Unknown); break;
                 case GuidePicture.Seer: AddRole(MoonRole.Seer); break;
+                case GuidePicture.Witch: AddRole(MoonRole.Witch); break;
+                case GuidePicture.Cupid: AddRole(MoonRole.Cupid); break;
+                case GuidePicture.Hunter: AddRole(MoonRole.Hunter); break;
                 case GuidePicture.Guard: AddRole(MoonRole.Guard); break;
                 case GuidePicture.Die: AddDie(5, 0f); break;
                 case GuidePicture.DieSix: AddDie(6, 0f); break;

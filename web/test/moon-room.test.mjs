@@ -71,6 +71,52 @@ describe("Full Moon in a room", { concurrency: true }, () => {
     assert.ok(players.every((player) => !player.moon));
   });
 
+  test("only the host chooses the deck and each player sees a private deal", async () => {
+    const players = await table("MOON09", 5);
+    const setup = { game: 5, options: [1, 0, 1], seats: players.map(p => p.id) };
+    players[0].send({ t: "setup", setup });
+    await players[1].until(m => m.t === "setup" && m.setup.options[1] === 0);
+    players[1].send({ t: "setup", setup: { ...setup, options: [1, 1, 0] } });
+    players[0].send({ t: "moon-start", bots: 0, talk: 90 });
+    const views = await Promise.all(players.map(p => p.phase("roles")));
+    assert.deepEqual(views.map(v => v.players[v.you].role).sort(), ["guard", "villager", "villager", "villager", "wolf"]);
+    for (const view of views) assert.equal(view.players.filter(p => p.role).length, 1);
+  });
+
+  test("the expanded deck needs eight seats and private actions stay private", async () => {
+    const players = await table("MOON10", 8);
+    const setup = { game: 5, options: [1, 1, 1, 1, 1, 1], seats: players.map(p => p.id) };
+    players[0].send({ t: "setup", setup });
+    players[0].send({ t: "moon-start", bots: 0, talk: 60 });
+    await Promise.all(players.map(p => p.phase("match")));
+    const cupid = players.find(p => p.role === "cupid");
+    const witch = players.find(p => p.role === "witch");
+    const hunter = players.find(p => p.role === "hunter");
+    const wolf = players.find(p => p.role === "wolf");
+    const target = players.find(p => p.role === "villager");
+    cupid.send({ t: "moon-pick", target: cupid.moon.you });
+    cupid.send({ t: "moon-pick", target: hunter.moon.you });
+    const nights = await Promise.all(players.map(p => p.phase("night")));
+    for (const [i, p] of players.entries()) {
+      assert.equal(nights[i].partner, p === cupid ? hunter.moon.you : p === hunter ? cupid.moon.you : -1);
+      if (p !== cupid) assert.deepEqual(nights[i].lovers, []);
+    }
+    wolf.send({ t: "moon-pick", target: target.moon.you });
+    const potions = await Promise.all(players.map(p => p.phase("potions")));
+    for (const [i, p] of players.entries()) {
+      assert.equal(potions[i].victim, p === witch ? target.moon.you : -1);
+      assert.equal(potions[i].canPoison, p === witch);
+    }
+    witch.send({ t: "moon-pick", target: -3 });
+    witch.send({ t: "moon-pick", target: cupid.moon.you });
+    const shot = await hunter.phase("shot");
+    assert.equal(shot.players[shot.you].alive, false);
+    hunter.send({ t: "moon-pick", target: wolf.moon.you });
+    const morning = await hunter.phase("morning");
+    assert.deepEqual(morning.fallen, [cupid.moon.you, hunter.moon.you, wolf.moon.you]);
+    assert.ok(morning.players[target.moon.you].alive);
+  });
+
   test("two friends can play it with three bots, to the end", async () => {
     const players = await table("MOON06", 2);
     players[0].send({ t: "moon-start", bots: 3, talk: 60 });
@@ -83,6 +129,8 @@ describe("Full Moon in a room", { concurrency: true }, () => {
   test("night chat stays with the wolves, and secrets stay on the server", async () => {
     const players = await table("MOON02", 8);
     const watcher = await Player.join("MOON02", "Watcher");
+    // Both protectors enable an immediate attack so we can check private targeting.
+    players[0].send({ t: "setup", setup: { game: 5, options: [1, 1, 1, 1], seats: players.map(p => p.id) } });
     players[0].send({ t: "moon-start", bots: 2, talk: 90 });
     await Promise.all([...players, watcher].map((player) => player.phase("night")));
     const wolves = players.filter((player) => player.role === "wolf");

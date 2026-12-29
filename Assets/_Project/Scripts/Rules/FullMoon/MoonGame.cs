@@ -3,6 +3,27 @@ using System.Collections.Generic;
 
 namespace BaseGame.Rules.FullMoon
 {
+    public readonly struct MoonDeck
+    {
+        public readonly bool Seer, Guard, Witch, Hunter, Cupid;
+        public MoonDeck(bool seer, bool guard, bool witch = false, bool hunter = false, bool cupid = false)
+        {
+            Seer = seer;
+            Guard = guard;
+            Witch = witch;
+            Hunter = hunter;
+            Cupid = cupid;
+        }
+
+        public bool TwoWolves(int players) => players >= 6 && Seer;
+        public bool StartsWithTalk(int players) => players == 5 && !Seer;
+        public bool QuietOpening(int players) => TwoWolves(players) && !(Guard && Witch);
+
+        // One ordinary villager and room for the pack, as on the server.
+        public int Minimum => Math.Max(5, 3 + (Seer ? 1 : 0) + (Guard ? 1 : 0) + (Witch ? 1 : 0)
+            + (Hunter ? 1 : 0) + (Cupid ? 1 : 0));
+    }
+
     /// <summary>Something a player said with a button. About is a seat, or -1.</summary>
     public readonly struct MoonSaid
     {
@@ -33,6 +54,17 @@ namespace BaseGame.Rules.FullMoon
 
         /// <summary>A vote for sending nobody away.</summary>
         public const int Skip = -2;
+        public const int Heal = -3;
+        private readonly List<int> lovers = new List<int>();
+        private readonly List<int> fallen = new List<int>();
+        private bool healed, poisoned;
+        internal int Victim => victim;
+        private int victim = None, shot = None;
+        private MoonPhase afterShot;
+        private string specialOutcome;
+        public string Outcome => specialOutcome ?? (Winner == MoonRole.Unknown ? "" : Winner == MoonRole.Wolf ? "wolves" : "village");
+        private bool HasWinner => Winner != MoonRole.Unknown || specialOutcome != null;
+        public int Partner(int seat) => lovers.Count == 2 && lovers.Contains(seat) ? lovers[0] == seat ? lovers[1] : lovers[0] : None;
 
         private readonly Func<int, int> random;
         private readonly List<int> found = new List<int>();
@@ -53,9 +85,12 @@ namespace BaseGame.Rules.FullMoon
                 Alive[seat] = true;
                 Picks[seat] = None;
             }
+            bool Has(MoonRole role) => Array.IndexOf(Roles, role) >= 0;
+            Deck = new MoonDeck(Has(MoonRole.Seer), Has(MoonRole.Guard), Has(MoonRole.Witch), Has(MoonRole.Hunter), Has(MoonRole.Cupid));
         }
 
         public MoonRole[] Roles { get; }
+        public MoonDeck Deck { get; }
         public bool[] Alive { get; }
 
         /// <summary>What each seat chose in this night or vote.</summary>
@@ -80,20 +115,28 @@ namespace BaseGame.Rules.FullMoon
         public IReadOnlyList<MoonSaid> Said => said;
         public int Players => Roles.Length;
 
-        /// <summary>With 6 and 7 players the wolves would win too often if they attacked in the first night.</summary>
-        public bool IsQuietNight => Phase == MoonPhase.Night && Day == 1 && Players is 6 or 7;
+        private MoonPhase Opening => Deck.StartsWithTalk(Players) ? MoonPhase.Talk : MoonPhase.Night;
+        public bool IsQuietNight => Phase == MoonPhase.Night && Day == 1 && Deck.QuietOpening(Players);
 
-        public static List<MoonRole> RolesFor(int players)
+        public static List<MoonRole> RolesFor(int players, MoonDeck? deck = null)
         {
-            var roles = new List<MoonRole> { MoonRole.Seer, MoonRole.Guard, MoonRole.Wolf };
-            if (players >= 6) roles.Add(MoonRole.Wolf);
+            MoonDeck selected = deck ?? new MoonDeck(true, true);
+            if (players < selected.Minimum || players > MaxPlayers) throw new ArgumentOutOfRangeException(nameof(players));
+            var roles = new List<MoonRole>();
+            if (selected.Seer) roles.Add(MoonRole.Seer);
+            if (selected.Guard) roles.Add(MoonRole.Guard);
+            if (selected.Witch) roles.Add(MoonRole.Witch);
+            if (selected.Hunter) roles.Add(MoonRole.Hunter);
+            if (selected.Cupid) roles.Add(MoonRole.Cupid);
+            roles.Add(MoonRole.Wolf);
+            if (selected.TwoWolves(players)) roles.Add(MoonRole.Wolf);
             while (roles.Count < players) roles.Add(MoonRole.Villager);
             return roles;
         }
 
-        public static List<MoonRole> Deal(int players, Func<int, int> random)
+        public static List<MoonRole> Deal(int players, Func<int, int> random, MoonDeck? deck = null)
         {
-            List<MoonRole> roles = RolesFor(players);
+            List<MoonRole> roles = RolesFor(players, deck);
             for (int i = roles.Count - 1; i > 0; i--)
             {
                 int other = random(i + 1);
@@ -104,8 +147,13 @@ namespace BaseGame.Rules.FullMoon
 
         public bool CanPick(int seat, int target)
         {
+            if (seat < 0 || seat >= Players) return false;
+            if (Phase == MoonPhase.Shot) return Roles[seat] == MoonRole.Hunter && !Alive[seat] && shot == None && IsLiving(target);
             if (!IsLiving(seat)) return false;
-            if (Phase == MoonPhase.Vote) return target == Skip || (target != seat && IsLiving(target));
+            if (Phase == MoonPhase.Match) return Roles[seat] == MoonRole.Cupid && lovers.Count < 2 && IsLiving(target) && !lovers.Contains(target);
+            if (Phase == MoonPhase.Potions) return Roles[seat] == MoonRole.Witch && (target == Heal
+                ? !healed && victim >= 0 : !poisoned && IsLiving(target));
+            if (Phase == MoonPhase.Vote) return target == Skip || (target != seat && target != Partner(seat) && IsLiving(target));
             if (Phase != MoonPhase.Night || !IsLiving(target)) return false;
             return Roles[seat] switch
             {
@@ -121,6 +169,13 @@ namespace BaseGame.Rules.FullMoon
         public bool Pick(int seat, int target)
         {
             if (!CanPick(seat, target)) return false;
+            if (Phase == MoonPhase.Shot) { shot = target; return true; }
+            if (Phase == MoonPhase.Match) lovers.Add(target);
+            if (Phase == MoonPhase.Potions)
+            {
+                if (target == Heal) { healed = true; victim = None; return true; }
+                poisoned = true;
+            }
             Picks[seat] = target;
             if (Phase == MoonPhase.Night && Roles[seat] == MoonRole.Seer) found.Add(target);
             return true;
@@ -149,26 +204,37 @@ namespace BaseGame.Rules.FullMoon
             switch (Phase)
             {
                 case MoonPhase.Roles:
-                    Phase = MoonPhase.Night;
+                    Phase = Deck.Cupid ? MoonPhase.Match : Opening;
+                    break;
+                case MoonPhase.Match:
+                    while (lovers.Count < 2) lovers.Add(RandomLiving(excludeLovers: true));
+                    Phase = Opening;
                     break;
                 case MoonPhase.Night:
                     EndNight();
-                    Phase = MoonPhase.Morning;
+                    break;
+                case MoonPhase.Potions:
+                    Resolve(MoonPhase.Morning, victim, Picks[Array.IndexOf(Roles, MoonRole.Witch)]);
+                    break;
+                case MoonPhase.Shot:
+                    Eliminate(shot >= 0 ? shot : RandomLiving());
+                    CheckWinner();
+                    Phase = afterShot;
+                    if (Phase == MoonPhase.Verdict) return;
                     break;
                 case MoonPhase.Morning:
-                    Phase = Winner != MoonRole.Unknown ? MoonPhase.Over : MoonPhase.Talk;
+                    Phase = HasWinner ? MoonPhase.Over : MoonPhase.Talk;
                     Array.Clear(Ready, 0, Ready.Length);
                     break;
                 case MoonPhase.Talk:
                     Phase = MoonPhase.Vote;
                     break;
                 case MoonPhase.Vote:
-                    SendOut(MostVotes());
-                    Phase = MoonPhase.Verdict;
+                    Resolve(MoonPhase.Verdict, MostVotes());
                     return;
                 case MoonPhase.Verdict:
-                    Phase = Winner != MoonRole.Unknown ? MoonPhase.Over : MoonPhase.Night;
-                    if (Winner == MoonRole.Unknown) Day++;
+                    Phase = HasWinner ? MoonPhase.Over : MoonPhase.Night;
+                    if (!HasWinner) Day++;
                     break;
             }
             for (int seat = 0; seat < Players; seat++) Picks[seat] = None;
@@ -186,9 +252,11 @@ namespace BaseGame.Rules.FullMoon
                 if (Roles[seat] == MoonRole.Wolf && Picks[seat] >= 0) attacks.Add(Picks[seat]);
                 if (Roles[seat] == MoonRole.Guard) guard = Picks[seat];
             }
-            int victim = attacks.Count == 0 ? None : attacks.TrueForAll(target => target == attacks[0]) ? attacks[0] : attacks[random(attacks.Count)];
+            victim = attacks.Count == 0 ? None : attacks.TrueForAll(target => target == attacks[0]) ? attacks[0] : attacks[random(attacks.Count)];
             Guarded = guard;
-            SendOut(victim == guard ? None : victim);
+            if (victim == guard) victim = None;
+            if (IsLiving(Array.IndexOf(Roles, MoonRole.Witch)) && !IsQuietNight) Phase = MoonPhase.Potions;
+            else Resolve(MoonPhase.Morning, victim);
         }
 
         // The player with the most votes. Nobody after a tie, or when Skip has as many.
@@ -208,10 +276,40 @@ namespace BaseGame.Rules.FullMoon
 
         private int Votes(int target) => Array.FindAll(Picks, pick => pick == target).Length;
 
-        private void SendOut(int seat)
+        private int RandomLiving(bool excludeLovers = false)
         {
-            Out = seat;
-            if (seat >= 0) Alive[seat] = false;
+            var choices = new List<int>();
+            for (int i = 0; i < Players; i++)
+                if (Alive[i] && (!excludeLovers || !lovers.Contains(i))) choices.Add(i);
+            return choices[random(choices.Count)];
+        }
+
+        private void Eliminate(int seat)
+        {
+            if (!IsLiving(seat)) return;
+            Alive[seat] = false;
+            fallen.Add(seat);
+            Eliminate(Partner(seat));
+        }
+
+        private void Resolve(MoonPhase phase, int target, int poison = None)
+        {
+            fallen.Clear();
+            Eliminate(target);
+            Eliminate(poison);
+            Out = fallen.Count > 0 ? fallen[0] : None;
+            Phase = phase;
+            if (fallen.Contains(Array.IndexOf(Roles, MoonRole.Hunter)) && Array.Exists(Alive, alive => alive))
+            {
+                afterShot = phase;
+                Phase = MoonPhase.Shot;
+                shot = None;
+            }
+            else CheckWinner();
+        }
+
+        private void CheckWinner()
+        {
             int wolves = 0;
             int others = 0;
             for (int other = 0; other < Players; other++)
@@ -219,6 +317,12 @@ namespace BaseGame.Rules.FullMoon
                 if (!Alive[other]) continue;
                 if (Roles[other] == MoonRole.Wolf) wolves++;
                 else others++;
+            }
+            if (wolves + others == 0) { specialOutcome = "draw"; return; }
+            if (lovers.Count == 2 && Alive[lovers[0]] && (Roles[lovers[0]] == MoonRole.Wolf) != (Roles[lovers[1]] == MoonRole.Wolf))
+            {
+                if (wolves + others == 2) specialOutcome = "lovers";
+                return;
             }
             Winner = wolves == 0 ? MoonRole.Villager : wolves >= others ? MoonRole.Wolf : MoonRole.Unknown;
         }
@@ -232,7 +336,14 @@ namespace BaseGame.Rules.FullMoon
             view.day = Day;
             view.you = you;
             view.@out = Phase is MoonPhase.Morning or MoonPhase.Verdict or MoonPhase.Over ? Out : None;
-            view.winner = !isOver ? string.Empty : Winner == MoonRole.Wolf ? "wolves" : "village";
+            view.winner = !isOver ? string.Empty : Outcome;
+            view.partner = Phase == MoonPhase.Match ? None : Partner(you);
+            view.lovers = isOver || yours == MoonRole.Cupid ? lovers.ToArray() : Array.Empty<int>();
+            view.fallen = Phase is MoonPhase.Morning or MoonPhase.Verdict or MoonPhase.Shot ? fallen.ToArray() : Array.Empty<int>();
+            bool witch = Phase == MoonPhase.Potions && yours == MoonRole.Witch && IsLiving(you);
+            view.victim = witch ? victim : None;
+            view.canHeal = witch && !healed && victim >= 0;
+            view.canPoison = witch && !poisoned;
             view.guarded = yours == MoonRole.Guard && Phase == MoonPhase.Night ? Guarded : None;
             view.quiet = IsQuietNight;
             for (int seat = 0; seat < Players; seat++)
@@ -241,7 +352,7 @@ namespace BaseGame.Rules.FullMoon
                 bool isPack = yours == MoonRole.Wolf && Roles[seat] == MoonRole.Wolf;
                 shown.alive = Alive[seat];
                 shown.role = seat == you || isPack || !Alive[seat] || isOver ? MoonNames.Of(Roles[seat]) : string.Empty;
-                shown.pick = seat == you || Phase == MoonPhase.Verdict || (Phase == MoonPhase.Night && isPack && Alive[you]) ? Picks[seat] : None;
+                shown.pick = Phase == MoonPhase.Shot ? (seat == you && yours == MoonRole.Hunter ? shot : None) : seat == you || Phase == MoonPhase.Verdict || (Phase == MoonPhase.Night && isPack && Alive[you]) ? Picks[seat] : None;
                 shown.done = Phase == MoonPhase.Vote ? Picks[seat] != None : Phase == MoonPhase.Talk && Ready[seat];
                 shown.found = yours == MoonRole.Seer && found.Contains(seat) ? Roles[seat] == MoonRole.Wolf ? "wolf" : "clear" : string.Empty;
             }

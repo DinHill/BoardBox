@@ -24,13 +24,14 @@ namespace BaseGame.Gameplay
         /// <param name="players">You first. Everyone else is played by a bot.</param>
         /// <param name="talkSeconds">How long the village may talk.</param>
         /// <param name="roles">Null to deal. Tests choose them.</param>
-        public PracticeVillage(IReadOnlyList<DraftPlayer> players, MatchTiming timing, float talkSeconds, ulong seed, IReadOnlyList<MoonRole> roles = null)
+        public PracticeVillage(IReadOnlyList<DraftPlayer> players, MatchTiming timing, float talkSeconds, ulong seed, IReadOnlyList<MoonRole> roles = null,
+            MoonDeck? deck = null)
         {
             this.timing = timing;
             talk = talkSeconds;
             random = new Pcg32(seed);
             acts = new float[players.Count];
-            Game = new MoonGame(roles ?? MoonGame.Deal(players.Count, random.Next), random.Next);
+            Game = new MoonGame(roles ?? MoonGame.Deal(players.Count, random.Next, deck), random.Next);
             View = new MoonView { players = new MoonSeatView[players.Count] };
             for (int seat = 0; seat < players.Count; seat++)
                 View.players[seat] = new MoonSeatView { id = players[seat].Id, name = players[seat].Name, avatar = players[seat].Avatar, bot = seat != You };
@@ -47,7 +48,8 @@ namespace BaseGame.Gameplay
         public void Pick(int target)
         {
             if (!Game.Pick(You, target)) return;
-            if (Game.Phase == MoonPhase.Night) Hurry(timing.MoonAfterPick);
+            if (Game.Phase == MoonPhase.Night || (Game.Phase is MoonPhase.Match or MoonPhase.Shot or MoonPhase.Potions && !CanAct()))
+                Hurry(timing.MoonAfterPick);
             Changed();
         }
 
@@ -93,7 +95,7 @@ namespace BaseGame.Gameplay
 
         private void Act(int seat)
         {
-            if (!Game.Alive[seat]) return;
+            if (!Game.Alive[seat] && Game.Phase != MoonPhase.Shot) return;
             if (Game.Phase == MoonPhase.Talk)
             {
                 Game.WantVote(seat);
@@ -126,18 +128,22 @@ namespace BaseGame.Gameplay
             {
                 MoonPhase.Roles => timing.MoonRoles,
                 MoonPhase.Night => CanAct() ? timing.MoonNight : timing.MoonShortNight,
+                MoonPhase.Match => CanAct() ? 18f : timing.MoonShortNight,
+                MoonPhase.Potions => CanAct() ? 16f : timing.MoonShortNight,
+                MoonPhase.Shot => CanAct() ? 12f : timing.MoonShortNight,
                 MoonPhase.Talk => talk,
                 MoonPhase.Vote => timing.MoonVote,
                 MoonPhase.Over => 0f,
                 _ => timing.MoonNews
             };
-            bool isActive = Game.Phase is MoonPhase.Night or MoonPhase.Talk or MoonPhase.Vote;
+            bool isActive = Game.Phase is MoonPhase.Night or MoonPhase.Match or MoonPhase.Potions or MoonPhase.Shot or MoonPhase.Talk or MoonPhase.Vote;
             for (int seat = 1; seat < acts.Length; seat++)
                 acts[seat] = isActive ? Mathf.Lerp(timing.MoonBotShortest, timing.MoonBotLongest, random.Next(101) / 100f) : 0f;
         }
 
         private bool CanAct()
         {
+            if (Game.CanPick(You, MoonGame.Heal)) return true;
             for (int target = 0; target < Game.Players; target++)
             {
                 if (Game.CanPick(You, target)) return true;

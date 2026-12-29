@@ -568,6 +568,9 @@
 .race-board__number { position: absolute; -unity-font-definition: var(--display-font); color: rgba(255, 244, 226, 0.8); -unity-text-align: middle-center; }
 .die { width: 88px; height: 88px; flex-shrink: 0; }
 .phone .die { width: 68px; height: 68px; }
+.race-dice { flex-direction: row; align-items: center; flex-shrink: 0; }
+.race-dice > #second-die { margin-left: 8px; }
+.race-dice > .die--spent { opacity: 0.33; }
 .roll { align-items: center; justify-content: center; }
 .roll__side { align-items: center; margin-top: 8px; }
 .roll__status { height: 28px; max-width: 100%; margin-bottom: 4px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--cream); -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
