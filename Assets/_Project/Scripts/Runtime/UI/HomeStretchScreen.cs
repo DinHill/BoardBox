@@ -15,11 +15,8 @@ namespace BaseGame.UI
     public sealed class HomeStretchScreen : GameScreen
     {
         private const int MaxHorses = 4;
-        private const float RollTime = 0.9f;
         private const float HopTime = 0.12f;
 
-        // With Reduce motion the die does not roll, so the number stays in view this long before the horse moves.
-        private const float StillDie = 0.5f;
         private const float LeaveTime = 0.3f;
         private const float BackTime = 0.5f;
         private const float ThrownHop = 2.2f;
@@ -248,10 +245,8 @@ namespace BaseGame.UI
             switch (happened.Kind)
             {
                 case HomeStretchEventKind.Rolled:
-                    timeline.Then(() => Sound(SoundId.Die, seat));
-                    timeline.Add(RollTime, amount => die.ShowRoll(amount, happened.To));
+                    die.QueueRoll(timeline, happened.To, () => Sound(SoundId.Die, seat), () => Sound(SoundId.Step, seat));
                     timeline.Then(RefreshHistory);
-                    if (UiMotion.Reduced) timeline.Wait(StillDie);
                     break;
                 case HomeStretchEventKind.Moved:
                     if (happened.From == HomeStretchBoard.Stable)

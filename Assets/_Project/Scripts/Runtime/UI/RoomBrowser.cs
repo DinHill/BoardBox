@@ -12,6 +12,7 @@ namespace BaseGame.UI
         private readonly UIService ui;
         private readonly RoomList list;
         private readonly ScrollView view = new ScrollView();
+        private readonly Button refresh;
         private BoardGame? game;
         private bool isOpen;
 
@@ -21,6 +22,10 @@ namespace BaseGame.UI
             this.list = list;
             view.AddToClassList("room-list");
             view.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            refresh = new Button(() => { list.Open(); Fill(); }) { text = UiText.RefreshRooms };
+            refresh.RemoveFromClassList(Button.ussClassName);
+            refresh.AddToClassList("btn");
+            refresh.AddToClassList("btn--secondary");
             list.OnChanged += Fill;
         }
 
@@ -30,7 +35,9 @@ namespace BaseGame.UI
             isOpen = true;
             list.Open();
             Fill();
-            ui.Dialog.Show(game.HasValue ? UiText.GameName(game.Value) : UiText.BrowseRooms, UiText.OpenRooms, UiText.CreateNewRoom, () => ui.CreateRoom(game), "Close", content: view);
+            view.scrollOffset = UnityEngine.Vector2.zero;
+            ui.Dialog.Show(game.HasValue ? UiText.GameName(game.Value) + " rooms" : UiText.BrowseRooms, string.Empty,
+                UiText.CreateNewRoom, () => ui.CreateRoom(game), null, content: view, extraAction: refresh, closeOnly: true);
         }
 
         public void Tick(float deltaTime)
@@ -63,23 +70,37 @@ namespace BaseGame.UI
         private void Fill()
         {
             view.Clear();
-            var refresh = new Button(() => { list.Open(); Fill(); }) { text = UiText.RefreshRooms };
-            refresh.RemoveFromClassList(Button.ussClassName);
-            refresh.AddToClassList("btn");
-            refresh.AddToClassList("btn--secondary");
+            view.RemoveFromClassList("room-list--status");
             refresh.SetEnabled(list.State != RoomListState.Loading);
-            view.Add(refresh);
             if (list.State != RoomListState.Ready)
             {
+                ShowStatus(list.State == RoomListState.Loading ? "icon-clock" : "icon-warning");
                 AddLine(list.State == RoomListState.Loading ? UiText.LookingForRooms : UiText.NoRoomList, "body-text");
                 return;
             }
             (List<RoomListing> here, List<RoomListing> others) = Split(list.Rooms, game);
-            if (here.Count == 0) AddLine(game.HasValue ? UiText.NoOpenRooms : UiText.NoListedRooms, "body-text");
+            if (here.Count == 0 && others.Count == 0)
+            {
+                ShowStatus("icon-users");
+                AddLine(UiText.NoListedRooms, "h3");
+                AddLine(UiText.EmptyRoomHint, "body-text");
+                return;
+            }
+            if (here.Count == 0) AddLine(UiText.NoOpenRooms, "body-text");
             foreach (RoomListing room in here) view.Add(Row(room));
             if (others.Count == 0) return;
             AddLine(UiText.OtherGames, "h3");
             foreach (RoomListing room in others) view.Add(Row(room));
+        }
+
+        private void ShowStatus(string symbol)
+        {
+            view.scrollOffset = UnityEngine.Vector2.zero;
+            view.AddToClassList("room-list--status");
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("icon");
+            icon.AddToClassList(symbol);
+            view.Add(icon);
         }
 
         private void AddLine(string text, string look)

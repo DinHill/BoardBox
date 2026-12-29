@@ -5,7 +5,7 @@
             <ui:VisualElement name="guide-tabs" class="guide__tabs" />
             <ui:Button name="guide-close" class="icon-button guide__close" tooltip="Close"><ui:VisualElement class="icon icon-x" /></ui:Button>
         </ui:VisualElement>
-        <ui:ScrollView name="guide-body" class="fit guide__body" horizontal-scroller-visibility="Hidden">
+        <ui:ScrollView name="guide-body" class="grow guide__body" horizontal-scroller-visibility="Hidden">
             <ui:VisualElement class="guide__top">
                 <bb:GameCover name="guide-cover" class="guide__cover" />
                 <ui:VisualElement class="guide__words"><ui:Label name="guide-title" class="h2" /><ui:Label name="guide-line" class="caption" /><ui:Label name="guide-goal" class="guide__goal" /></ui:VisualElement>

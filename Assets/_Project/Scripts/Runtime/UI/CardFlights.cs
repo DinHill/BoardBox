@@ -31,7 +31,7 @@ namespace BaseGame.UI
     public sealed class CardFlights<TCard, TView> where TCard : struct where TView : VisualElement, ICardView<TCard>, new()
     {
         private const int CardCount = 14;
-        private const float Seconds = 0.26f;
+        private const float Seconds = UiMotion.CardMs / 1000f;
         private const float Bow = 0.1f;
 
         private readonly List<TView> free = new List<TView>();
@@ -82,7 +82,11 @@ namespace BaseGame.UI
                 if (flight.Time < 0f) continue;
                 if (flight.View == null)
                 {
-                    if (free.Count == 0) continue;
+                    if (free.Count == 0)
+                    {
+                        flight.Time = 0f;
+                        continue;
+                    }
                     Leave(flight);
                 }
                 float amount = Mathf.Clamp01(flight.Time / Seconds);
@@ -106,7 +110,6 @@ namespace BaseGame.UI
 
         private void Leave(Flight flight)
         {
-            flight.Time = 0f;
             flight.View = free[free.Count - 1];
             free.RemoveAt(free.Count - 1);
             flight.View.SetHeight(Mathf.Max(flight.From.Height, flight.To.Height));

@@ -50,11 +50,47 @@ namespace BaseGame.UI
             }
         }
 
-        /// <param name="amount">How far the roll is, from 0 to 1.</param>
-        /// <param name="result">The number it lands on.</param>
-        public void ShowRoll(float amount, int result)
+        /// <summary>One throw, with a second die for Billion Street. Keep the result readable before instant moves.</summary>
+        public void QueueRoll(Timeline timeline, int result, System.Action tumble, System.Action tap,
+            DieView partner = null, int other = 0)
+        {
+            if (UiMotion.Reduced)
+            {
+                timeline.Wait(0.3f, t =>
+                {
+                    Shake(t, result);
+                    partner?.Shake(t, other);
+                });
+                timeline.Then(tap);
+                timeline.Wait(0.5f);
+                return;
+            }
+            timeline.Then(tumble);
+            timeline.Add(0.9f, t =>
+            {
+                ShowRoll(t, result);
+                partner?.ShowRoll(t, other, true);
+            });
+        }
+
+        private void Shake(float amount, int result)
         {
             IsWaiting = false;
+            if (amount >= 1f)
+            {
+                ShowRoll(1f, result);
+                return;
+            }
+            style.translate = new Translate(2f * Mathf.Sin(amount * 4f * Mathf.PI) * (1f - amount), 0f);
+        }
+
+        /// <param name="amount">How far the roll is, from 0 to 1.</param>
+        /// <param name="result">The number it lands on.</param>
+        /// <param name="second">The second die turns the other way and touches down 24 ms earlier.</param>
+        public void ShowRoll(float amount, int result, bool second = false)
+        {
+            IsWaiting = false;
+            if (second) amount += 0.024f / 0.9f * Mathf.Clamp01(amount * 2.2f);
             if (amount >= 1f)
             {
                 Value = result;
@@ -72,7 +108,7 @@ namespace BaseGame.UI
             float phase = Mathf.Clamp01((amount - start) / duration);
             float relativeHeight = duration * duration / (0.5f * 0.5f);
             float hop = 4f * phase * (1f - phase) * relativeHeight;
-            style.rotate = new Rotate(left * left * Turns);
+            style.rotate = new Rotate((second ? -1f : 1f) * left * left * Turns);
             style.translate = new Translate(0f, -hop * HopHeight * Mathf.Max(1f, contentRect.height));
             // Compress briefly at the two impacts, then settle square on the table.
             float hit = Mathf.Max(0f, 1f - Mathf.Abs(amount - 0.5f) / 0.065f)

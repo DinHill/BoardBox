@@ -74,6 +74,10 @@ namespace BaseGame.UI
         private PanelSettings panel;
         private VisualElement app;
         private VisualElement stage;
+        private VisualElement guideFrame;
+        private VisualElement settingsFrame;
+        private VisualElement dialogFrame;
+        private VisualElement promptFrame;
         private VisualElement topBar;
         private VisualElement side;
         private VisualElement scrim;
@@ -280,6 +284,7 @@ namespace BaseGame.UI
             {
                 reloadAt = float.PositiveInfinity;
                 var actions = new VisualElement();
+                actions.AddToClassList("player-actions");
                 actions.Add(ActionButton("Retry", "btn--secondary", () =>
                 {
                     WebTransport.BoardBoxRetry();
@@ -430,8 +435,9 @@ namespace BaseGame.UI
             {
                 isRoomWaiting = false;
                 Show(ScreenId.Home);
-                Dialog.Show(UiText.RoomAccess, UiText.RoomPrivacy, UiText.ListRoom, () => OpenChosenRoom(true),
-                    "Cancel", content: ActionButton(UiText.PrivateRoom, "btn--secondary", () => OpenChosenRoom(false)));
+                string title = gameToOpen.HasValue ? "Create a " + UiText.GameName(gameToOpen.Value) + " room" : UiText.RoomAccess;
+                Dialog.Show(title, UiText.RoomPrivacy, UiText.PrivateRoom, () => OpenChosenRoom(false),
+                    null, extraAction: ActionButton(UiText.ListRoom, "btn--secondary", () => OpenChosenRoom(true)), closeOnly: true);
                 return;
             }
             OpenChosenRoom(false);
@@ -547,7 +553,7 @@ namespace BaseGame.UI
             Button other = null;
             if (table != null && Room.You.IsHost) other = ActionButton(UiText.EndForAll, "btn--secondary", link.StopTable);
             else if (IsInGame && table == null && onlineVillage == null) other = ActionButton(UiText.BackToRoom, "btn--secondary", () => Show(ScreenId.Room));
-            Dialog.Show(UiText.LeaveTitle, WhatLeavingDoes(), "Leave", () => Show(ScreenId.Home), "Stay", danger: true, content: other);
+            Dialog.Show(UiText.LeaveTitle, WhatLeavingDoes(), "Leave", () => Show(ScreenId.Home), "Stay", danger: true, extraAction: other);
         }
 
         private string WhatLeavingDoes()
@@ -777,12 +783,16 @@ namespace BaseGame.UI
             tray = new ReactionTray(app.Q("tray"), React);
             Dialog = new DialogView(app.Q("dialog"));
             Prompt = new DialogView(app.Q("prompt"));
+            dialogFrame = app.Q("dialog").Q(className: "dialog");
+            promptFrame = app.Q("prompt").Q(className: "dialog");
             asleep = app.Q("asleep");
             sideContent = new SidePanel(this, Place(sidePanel, side));
             Numbers = new GameNumbers(timing, lastCardRules, homeStretchRules, billionStreetRules, shortFuseRules);
-            guidePanel = new GuidePanel(this, app.Q("guide"), Make(guide));
+            guideFrame = Make(guide);
+            guidePanel = new GuidePanel(this, app.Q("guide"), guideFrame);
             helpButton = app.Q("help");
-            settingsPanel = new SettingsPanel(this, app.Q("settings"), Make(settings));
+            settingsFrame = Make(settings);
+            settingsPanel = new SettingsPanel(this, app.Q("settings"), settingsFrame);
 #if UNITY_WEBGL && !UNITY_EDITOR
             touchFields = new TouchFields(app, new WebPageFields(), side.Q<TextField>("entry"));
             touchFields.OnEscape += GoBack;
@@ -835,6 +845,21 @@ namespace BaseGame.UI
                     return;
                 }
                 app.AddToClassList("kbd");
+                // Unity's default tab order includes the board behind the dimmed layer.
+                if (move.direction is NavigationMoveEvent.Direction.Next or NavigationMoveEvent.Direction.Previous)
+                {
+                    VisualElement frame = Dialog.IsOpen ? dialogFrame : settingsPanel.IsOpen ? settingsFrame
+                        : guidePanel.IsOpen ? guideFrame : Prompt.IsOpen && !IsSideOpen ? promptFrame : null;
+                    if (frame == null) return;
+                    var ring = new VisualElementFocusRing(frame);
+                    var direction = move.direction == NavigationMoveEvent.Direction.Next
+                        ? VisualElementFocusChangeDirection.right : VisualElementFocusChangeDirection.left;
+                    var currentFocus = app.panel.focusController.focusedElement as VisualElement;
+                    if (currentFocus != null && !frame.Contains(currentFocus)) currentFocus = null;
+                    app.panel.focusController.IgnoreEvent(move);
+                    move.StopImmediatePropagation();
+                    ring.GetNextFocusable(currentFocus, direction)?.Focus();
+                }
             }, TrickleDown.TrickleDown);
             app.RegisterCallback<NavigationSubmitEvent>(press =>
             {
@@ -1379,13 +1404,14 @@ namespace BaseGame.UI
             if (!Page.CanShare)
             {
                 var content = new VisualElement();
+                content.AddToClassList("invite");
                 content.style.alignItems = Align.Center;
                 if (link.Length <= QrCode.MaxLength) content.Add(new QrView(link));
                 var code = new Label(RoomCode.Format(Room.Code));
                 code.AddToClassList("h2");
                 code.AddToClassList("invite__code");
                 content.Add(code);
-                Page.Copy(link, worked => Dialog.Show(UiText.InviteFriends, worked ? UiText.InviteText : UiText.ScanText, null, null, "Close", content: content));
+                Page.Copy(link, worked => Dialog.Show(UiText.InviteFriends, worked ? UiText.InviteText : UiText.ScanText, null, null, null, content: content, closeOnly: true));
                 return;
             }
             Page.Share(UiText.InviteTitle, link, worked => { if (!worked) Copy(link, UiText.LinkCopied); });
@@ -1447,6 +1473,14 @@ namespace BaseGame.UI
                 layer.style.paddingTop = top;
                 layer.style.paddingBottom = bottom;
             }
+            Vector2 available = Fit.Size - new Vector2(left + right, top + bottom);
+            Vector2 guideSize = Fit.GuideSize(available);
+            Vector2 settingsSize = Fit.SettingsSize(available);
+            guideFrame.style.width = guideSize.x;
+            guideFrame.style.height = guideSize.y;
+            settingsFrame.style.width = settingsSize.x;
+            settingsFrame.style.maxHeight = settingsSize.y;
+
             // On an ultrawide screen the stage stays in the middle, and only the background goes on.
             stage.style.maxWidth = Fit.Size.y * MaxShape;
             topBar.style.height = Fit.BarHeight;

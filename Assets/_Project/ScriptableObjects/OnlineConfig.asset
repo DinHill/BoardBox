@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1134637eda16e3c44b120d6a5706883c, type: 3}
   m_Name: OnlineConfig
   m_EditorClassIdentifier: BaseGame.Runtime::BaseGame.Data.OnlineConfig
-  onlineInEditor: 0
+  onlineInEditor: 1
   editorServer: http://127.0.0.1:8787

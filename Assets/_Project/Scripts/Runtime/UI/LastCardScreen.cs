@@ -468,7 +468,7 @@ namespace BaseGame.UI
                     bigCard.Show(State.Drawn);
                     playOne.style.display = DisplayStyle.None;
                     prompt.Show(UiText.DrewCard, string.Empty, UiText.PlayIt, () => PlayFromPrompt(LastCardAction.Play, State.Drawn), UiText.KeepIt,
-                        content: drawnCard, onSecondary: () => Move(LastCardAction.Keep));
+                        content: drawnCard, onSecondary: () => Move(LastCardAction.Keep), secondaryCommits: true);
                     break;
                 case Question.PlayTwo:
                     bigCard.Show(twin);
@@ -480,7 +480,7 @@ namespace BaseGame.UI
                     LastCardConfig rules = Game.Config;
                     prompt.Show(UiText.ChallengeTitle,
                         UiText.ChallengeText(Players[State.Accused].Name, State.ColourBefore, rules.WildDrawFour, rules.WildDrawFour + rules.LostChallengeExtra),
-                        UiText.Challenge, () => Move(LastCardAction.Challenge), UiText.Draw(rules.WildDrawFour), onSecondary: () => Move(LastCardAction.Draw));
+                        UiText.Challenge, () => Move(LastCardAction.Challenge), UiText.Draw(rules.WildDrawFour), onSecondary: () => Move(LastCardAction.Draw), secondaryCommits: true);
                     break;
                 case Question.Scores:
                     FillScores();

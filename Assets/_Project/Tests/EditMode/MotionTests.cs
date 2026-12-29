@@ -59,6 +59,45 @@ namespace BaseGame.Tests
         }
 
         [Test]
+        public void Flight_KeepsTimeLeftOverAfterDealDelay()
+        {
+            var cards = new CardFlights<PlayingCard, CardView>(new VisualElement());
+            var spot = new CardSpot(Vector2.zero, 100f);
+            int landed = 0;
+            cards.Fly(spot, spot, null, false, 0.04f, () => landed++);
+            cards.Tick(0.10f);
+            cards.Tick(0.159f);
+            Assert.AreEqual(0, landed);
+            cards.Tick(0.002f);
+            Assert.AreEqual(1, landed);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Pair_PlaysOneCueAndLandsOnBothResults(bool reduced)
+        {
+            UiMotion.Reduced = reduced;
+            var timeline = new Timeline();
+            var first = new DieView();
+            var second = new DieView();
+            int rolls = 0, taps = 0;
+            first.QueueRoll(timeline, 2, () => rolls++, () => taps++, second, 4);
+            timeline.Tick(0.25f);
+            Assert.AreEqual(reduced ? 0 : 1, rolls);
+            Assert.AreEqual(0, taps);
+            if (reduced) Assert.AreEqual(6, first.Value);
+            else Assert.Less(second.style.rotate.value.angle.value, 0f);
+            timeline.Tick(reduced ? 0.06f : 0.66f);
+            Assert.AreEqual(2, first.Value);
+            Assert.AreEqual(4, second.Value);
+            Assert.AreEqual(reduced, timeline.IsBusy);
+            timeline.Tick(1f);
+            Assert.AreEqual(reduced ? 1 : 0, taps);
+            Assert.AreEqual(1, taps + rolls);
+            Assert.IsFalse(timeline.IsBusy);
+        }
+
+        [Test]
         public void Roll_LandsUprightOnTheRequestedFace()
         {
             var die = new DieView();

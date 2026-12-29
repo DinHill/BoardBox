@@ -14,6 +14,8 @@ namespace BaseGame.UI
         private readonly VisualElement scenery;
         private readonly VisualElement gameRow;
         private readonly VisualElement shade;
+        private readonly VisualElement logo;
+        private float fadeTop, fadeBottom, titleTop, sideInset;
         private const float FadeSeconds = 0.48f;
         private readonly HomeStage props;
         private int outgoing = -1, incoming = -1;
@@ -49,6 +51,10 @@ namespace BaseGame.UI
             sparkles = stage.Q("sparkles");
             sparkles.generateVisualContent += DrawSparkles;
             title = root.Q<Label>("featured-title");
+            logo = root.Q(className: "home__logo");
+            root.Q(className: "home__stage").RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
+            title.parent.RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
+            logo.RegisterCallback<GeometryChangedEvent>(_ => FrameScene());
             count = root.Q<Label>("featured-count");
             root.Q<Button>("previous").clicked += () => Select(selected - 1);
             root.Q<Button>("next").clicked += () => Select(selected + 1);
@@ -149,14 +155,59 @@ namespace BaseGame.UI
             // All six paintings share the same canvas. Scale both axes together,
             // keeping the subject above the tiles and the stage independent.
             const float aspect = 1672f / 941f;
-            float width = frame.height * (upright ? 1.12f : Mathf.Clamp(frame.width / frame.height, 1.55f, 1.9f));
+            float width = frame.height * Mathf.Clamp(frame.width / frame.height, 1.55f, 1.9f);
+            if (upright)
+            {
+                // Measure the open space between the header and title, including the device's safe area.
+                float header = StageY(logo) + logo.layout.height;
+                titleTop = StageY(title);
+                if (!(titleTop > header)) return;
+                width = Mathf.Clamp((titleTop - header) * 3.8f, frame.width * 0.85f, frame.width * 2.12f);
+                float middle = (header + titleTop) * 0.5f;
+                float h = width / aspect;
+                fadeTop = Mathf.Max(0f, middle - 0.38f * h);
+                fadeBottom = middle + 0.46f * h;
+                titleTop = Mathf.Min(titleTop, fadeBottom - 2f);
+                sideInset = 0f;
+                for (int i = 0; i < scenery.childCount; i++)
+                {
+                    Vector2 focus = PortraitFocus(DraftRoom.Games[i]);
+                    float x = frame.width * 0.5f - focus.x * width;
+                    // Keep the same blended margins throughout a crossfade on short screens.
+                    sideInset = Mathf.Max(sideInset, Mathf.Max(x, frame.width - x - width));
+                    scenery[i].style.translate = new Translate(x, middle - focus.y * h);
+                }
+            }
+            else
+            {
+                foreach (VisualElement painting in scenery.Children()) painting.style.translate = StyleKeyword.Null;
+            }
             float height = width / aspect;
             scenery.style.width = width;
             scenery.style.height = height;
-            scenery.style.left = (frame.width - width) * (upright ? 0.71f : 0.5f);
+            scenery.style.left = upright ? 0f : (frame.width - width) * 0.5f;
             scenery.style.top = upright ? 0f : (frame.height * 0.88f - height) * 0.42f;
             shade.MarkDirtyRepaint();
         }
+
+        // Use layout positions so the screen entrance animation cannot move the crop.
+        private float StageY(VisualElement item)
+        {
+            float y = 0f;
+            for (; item != null && item != scenery.parent.parent; item = item.parent) y += item.layout.y;
+            return y;
+        }
+
+        // Normalized centres of the subjects, independent for both paintings during a crossfade.
+        private static Vector2 PortraitFocus(BoardGame game) => game switch
+        {
+            BoardGame.LastCard => new Vector2(0.614f, 0.52f),
+            BoardGame.HomeStretch => new Vector2(0.637f, 0.39f),
+            BoardGame.BillionStreet => new Vector2(0.65f, 0.42f),
+            BoardGame.FiveInARow => new Vector2(0.655f, 0.42f),
+            BoardGame.ShortFuse => new Vector2(0.60f, 0.40f),
+            _ => new Vector2(0.595f, 0.39f)
+        };
 
         private void Select(int index)
         {
@@ -255,45 +306,70 @@ namespace BaseGame.UI
         private void DrawShade(MeshGenerationContext context)
         {
             var area = context.visualElement.contentRect;
-            bool upright = Ui.Fit.IsUpright;
+            if (Ui.Fit.IsUpright)
+            {
+                DrawPortraitShade(context, area.width, area.height);
+                if (sideInset > 0f) DrawWings(context, area, sideInset + 1f, area.width * 0.09f);
+                return;
+            }
             // Feather the edges into the plum stage on ultrawide displays.
             float inset = (area.width - area.height * 1.9f) * 0.5f;
             if (inset > 0f)
             {
-                float feather = area.height * 0.16f;
-                DrawWing(context, inset - 1f, inset + feather, area.height);
-                DrawWing(context, area.width - inset - feather, area.width - inset + 1f, area.height, true);
+                DrawWings(context, area, inset + 1f, area.height * 0.16f);
             }
             var mesh = context.Allocate(8, 18);
             for (int i = 0; i < 4; i++)
             {
-                float t = upright ? i switch { 0 => 0.29f, 1 => 0.42f, 2 => 0.58f, _ => 1f }
-                                  : i switch { 0 => 0f, 1 => 0.12f, 2 => 0.29f, _ => 0.5f };
+                float t = i switch { 0 => 0f, 1 => 0.12f, 2 => 0.29f, _ => 0.5f };
                 var tint = new Color32(32, 12, 44, (byte)(i == 1 || i == 2 ? 160 : 0));
                 for (int edge = 0; edge < 2; edge++)
                 {
-                    var point = new Vector3(area.width * (upright ? edge : t),
-                        area.height * (upright ? t : edge), Vertex.nearZ);
+                    var point = new Vector3(area.width * t, area.height * edge, Vertex.nearZ);
                     mesh.SetNextVertex(new Vertex { position = point, tint = tint });
                 }
             }
-            mesh.SetAllIndices(upright
-                ? new ushort[] { 0, 3, 2, 0, 1, 3, 2, 5, 4, 2, 3, 5, 4, 7, 6, 4, 5, 7 }
-                : new ushort[] { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3, 4, 6, 7, 4, 7, 5 });
+            mesh.SetAllIndices(new ushort[] { 0, 2, 3, 0, 3, 1, 2, 4, 5, 2, 5, 3, 4, 6, 7, 4, 7, 5 });
         }
 
-        private static void DrawWing(MeshGenerationContext context, float left, float right, float height, bool reverse = false)
+        private void DrawPortraitShade(MeshGenerationContext context, float width, float height)
         {
-            var mesh = context.Allocate(4, 6);
-            for (int i = 0; i < 4; i++)
+            // Both edges reach the solid stage colour before any painting ends.
+            var mesh = context.Allocate(14, 36);
+            float feather = (titleTop - fadeTop) * 0.22f;
+            void Row(float y, byte opacity)
             {
-                bool start = i < 2;
-                mesh.SetNextVertex(new Vertex {
-                    position = new Vector3(start ? left : right, i % 2 * height, Vertex.nearZ),
-                    tint = new Color32(35, 19, 47, start != reverse ? (byte)255 : (byte)0)
-                });
+                var tint = new Color32(35, 19, 47, opacity);
+                mesh.SetNextVertex(new Vertex { position = new Vector3(0, y, Vertex.nearZ), tint = tint });
+                mesh.SetNextVertex(new Vertex { position = new Vector3(width, y, Vertex.nearZ), tint = tint });
             }
-            mesh.SetAllIndices(new ushort[] { 0, 2, 3, 0, 3, 1 });
+            Row(0, 255);
+            Row(fadeTop + 1f, 255);
+            Row(fadeTop + feather, 0);
+            Row(titleTop - feather, 0);
+            Row(titleTop, 175);
+            Row(fadeBottom - 1f, 255);
+            Row(height, 255);
+            mesh.SetAllIndices(new ushort[] { 0,3,2, 0,1,3, 2,5,4, 2,3,5, 4,7,6, 4,5,7,
+                6,9,8, 6,7,9, 8,11,10, 8,9,11, 10,13,12, 10,11,13 });
+        }
+
+        private static void DrawWings(MeshGenerationContext context, Rect area, float inset, float feather)
+        {
+            var mesh = context.Allocate(12, 24);
+            void Column(float x, byte opacity)
+            {
+                var tint = new Color32(35, 19, 47, opacity);
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x, 0, Vertex.nearZ), tint = tint });
+                mesh.SetNextVertex(new Vertex { position = new Vector3(x, area.height, Vertex.nearZ), tint = tint });
+            }
+            Column(0, 255);
+            Column(inset, 255);
+            Column(inset + feather, 0);
+            Column(area.width - inset - feather, 0);
+            Column(area.width - inset, 255);
+            Column(area.width, 255);
+            mesh.SetAllIndices(new ushort[] { 0,2,3, 0,3,1, 2,4,5, 2,5,3, 6,8,9, 6,9,7, 8,10,11, 8,11,9 });
         }
 
         private void PickGame(BoardGame game)

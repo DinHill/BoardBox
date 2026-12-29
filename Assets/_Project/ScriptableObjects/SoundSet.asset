@@ -51,12 +51,12 @@ MonoBehaviour:
   - id: 7
     clip: {fileID: 8300000, guid: 704fbea7e572c68488d689da72795534, type: 3}
     volume: 1
-    pitchSpread: 0.05
+    pitchSpread: 0
     gap: 0.05
   - id: 8
     clip: {fileID: 8300000, guid: 21d2b59c119c40941b601f4fc8283a86, type: 3}
     volume: 1
-    pitchSpread: 0.05
+    pitchSpread: 0
     gap: 0.05
   - id: 9
     clip: {fileID: 8300000, guid: 0977c4988988d6c43a1cef94063b7123, type: 3}

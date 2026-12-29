@@ -20,6 +20,8 @@ namespace BaseGame.UI
 
         private readonly UIService ui;
         private readonly VisualElement veil;
+        private readonly Button close;
+        private VisualElement opener;
         private readonly SegmentedChoice size;
         private readonly VolumeSlider sound;
         private readonly VolumeSlider music;
@@ -33,7 +35,8 @@ namespace BaseGame.UI
             this.ui = ui;
             this.veil = veil;
             veil.Add(content);
-            veil.Q<Button>("close").clicked += Hide;
+            close = veil.Q<Button>("close");
+            close.clicked += Hide;
             // Tapping beside the panel closes it.
             veil.RegisterCallback<ClickEvent>(click => { if (click.target == veil) Hide(); });
 
@@ -77,6 +80,7 @@ namespace BaseGame.UI
             version.text = "Version " + Application.version;
             var stats = new Label();
             stats.AddToClassList("caption");
+            stats.AddToClassList("settings__stats");
             stats.style.whiteSpace = WhiteSpace.Normal;
             version.parent.parent.Add(stats);
             int frame = Time.frameCount;
@@ -124,14 +128,18 @@ namespace BaseGame.UI
 
         public void Show()
         {
+            if (!IsOpen) opener = veil.panel?.focusController.focusedElement as VisualElement;
             IsOpen = true;
             veil.AddToClassList(OpenClass);
+            close.schedule.Execute(() => { if (IsOpen && !ui.Dialog.IsOpen) close.Focus(); });
         }
 
         public void Hide()
         {
             IsOpen = false;
             veil.RemoveFromClassList(OpenClass);
+            if (opener?.panel != null && opener.canGrabFocus) opener.Focus();
+            opener = null;
         }
 
         /// <summary>A slider from 0 to 100 that works at once, and is saved when it rests.</summary>

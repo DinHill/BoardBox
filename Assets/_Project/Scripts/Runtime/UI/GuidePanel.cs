@@ -24,6 +24,7 @@ namespace BaseGame.UI
         private readonly VisualElement roomRules;
         private readonly ScrollView body;
         private readonly Button close;
+        private VisualElement opener;
         private readonly Dictionary<BoardGame, Button> tabs = new Dictionary<BoardGame, Button>();
 
         public GuidePanel(UIService ui, VisualElement veil, VisualElement content)
@@ -66,6 +67,7 @@ namespace BaseGame.UI
         /// <param name="room">The room you are in, or null on Home: then every game can be picked.</param>
         public void Show(BoardGame game, DraftRoom room)
         {
+            if (!IsOpen) opener = veil.panel?.focusController.focusedElement as VisualElement;
             panel.EnableInClassList("guide--all", room == null);
             Fill(game, room);
             IsOpen = true;
@@ -81,6 +83,8 @@ namespace BaseGame.UI
             cover.Stop();
             // Otherwise Enter would still press a button nobody can see.
             if (veil.panel?.focusController.focusedElement is VisualElement focused && veil.Contains(focused)) focused.Blur();
+            if (opener?.panel != null && opener.canGrabFocus) opener.Focus();
+            opener = null;
         }
 
         private void Fill(BoardGame game, DraftRoom room)

@@ -25,6 +25,7 @@ namespace BaseGame.UI
         private float time, elapsed, bounce, pop, popTime = -6f;
         private float lift;
         private float extraWidth;
+        private float extraHeight;
 
         public HomeStage(VisualElement frame)
         {
@@ -70,17 +71,24 @@ namespace BaseGame.UI
             if (texture == null) return;
             var size = frame.contentRect.size;
             var scale = new Vector2(Mathf.Min(size.x / Width, size.y / Height), size.y / Height);
+            // Keep the bulbs, tassels, tabletop and props at their painted proportions.
+            // Only the plain side curtains between the tassels and leaves can grow taller.
+            if (size.y > size.x) scale.y = scale.x;
+            extraHeight = Mathf.Max(0f, size.y - Height * scale.y);
             // On wide screens extend only the plain fabric between the strings
             // and the empty table between the props.
             extraWidth = size.x - Width * scale.x;
             // Leave the large transparent middle out of the draw entirely.
             int cols = X.Length, rows = Y.Length;
-            var mesh = context.Allocate(20 + cols * rows, 30 + (cols - 1) * (rows - 1) * 6, texture);
+            const int borderVertices = 28;
+            var mesh = context.Allocate(borderVertices + cols * rows, 42 + (cols - 1) * (rows - 1) * 6, texture);
             Strip(mesh, scale, 0, 0, 705, 160, 0);
             Strip(mesh, scale, 705, 0, Width - 705, 160, 4);
             Strip(mesh, scale, Width - 705, 0, Width, 160, 8);
-            Strip(mesh, scale, 0, 160, 150, 600, 12);
-            Strip(mesh, scale, Width - 150, 160, Width, 600, 16);
+            Strip(mesh, scale, 0, 160, 150, 400, 12);
+            Strip(mesh, scale, Width - 150, 160, Width, 400, 16);
+            Strip(mesh, scale, 0, 400, 150, 600, 20);
+            Strip(mesh, scale, Width - 150, 400, Width, 600, 24);
             float left = 3f * Mathf.Sin(time * 0.93f);
             float right = 3.5f * Mathf.Sin(time * 0.79f);
             for (int row = 0; row < rows; row++)
@@ -97,7 +105,7 @@ namespace BaseGame.UI
                     if (x >= 1458 && x <= 1527 && y >= 800 && y <= 880)
                         dy = -lift * (x == 1458 || x == 1527 ? 0.35f : 1f);
                     Point(mesh, scale, x, y, dx, dy);
-                    if (row + 1 < rows && col + 1 < cols) Quad(mesh, 20 + row * cols + col, cols);
+                    if (row + 1 < rows && col + 1 < cols) Quad(mesh, borderVertices + row * cols + col, cols);
                 }
             }
             DrawLights(context, scale);
@@ -117,7 +125,7 @@ namespace BaseGame.UI
         private void Point(MeshWriteData mesh, Vector2 scale, float x, float y, float dx = 0f, float dy = 0f)
         {
             mesh.SetNextVertex(new Vertex {
-                position = new Vector3((x + dx) * scale.x + Offset(x), (y + dy) * scale.y, Vertex.nearZ),
+                position = new Vector3((x + dx) * scale.x + Offset(x), (y + dy) * scale.y + (y >= 600f ? extraHeight : 0f), Vertex.nearZ),
                 uv = new Vector2(x / Width, 1f - y / Height), tint = Color.white
             });
         }

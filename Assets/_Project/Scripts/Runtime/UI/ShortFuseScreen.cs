@@ -563,6 +563,16 @@ namespace BaseGame.UI
         private void MakePeek()
         {
             peek.AddToClassList("row");
+            peek.AddToClassList("fuse-preview");
+            peek.RegisterCallback<GeometryChangedEvent>(change =>
+            {
+                if (change.newRect.width <= 0f) return;
+                // Narrow phones show three cards above two. Leave room for the prompt and action on short screens.
+                int columns = change.newRect.width < 600f ? 3 : 5;
+                float maxHeight = Ui.Fit.IsCompact && !Ui.Fit.IsUpright ? 124f : PeekCard;
+                float height = Mathf.Min(maxHeight, Mathf.Floor((change.newRect.width / columns - 13f) * 7f / 5f));
+                foreach (VisualElement child in peek.Children()) ((FuseCardView)child).SetHeight(Mathf.Max(1f, height));
+            });
             for (int i = 0; i < 5; i++)
             {
                 var card = new FuseCardView();

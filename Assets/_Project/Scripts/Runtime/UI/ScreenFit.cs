@@ -70,5 +70,25 @@ namespace BaseGame.UI
 
         /// <summary>True when chat slides over the screen, because there is no room for it at the side.</summary>
         public bool IsDrawer => IsCompact || IsUpright || Size.x < ChatBesideWidth;
+
+        // Fit the frame once per window change. A tab's text never participates in sizing.
+        public Vector2 GuideSize(Vector2 available)
+        {
+            if (IsUpright) return Contain(available, new Vector2(720f, 1080f));
+            return Contain(available, IsCompact ? new Vector2(960f, 500f) : new Vector2(1080f, 720f));
+        }
+
+        public Vector2 SettingsSize(Vector2 available)
+        {
+            // Keep room for the three interface-size buttons on short landscape screens.
+            if (IsCompact && !IsUpright) return Contain(available, new Vector2(720f, 500f));
+            return Contain(available, IsCompact ? new Vector2(540f, 756f) : new Vector2(720f, 720f));
+        }
+
+        private static Vector2 Contain(Vector2 available, Vector2 frame)
+        {
+            float scale = Mathf.Min(available.x / frame.x, available.y / frame.y);
+            return frame * Mathf.Clamp01(scale);
+        }
     }
 }

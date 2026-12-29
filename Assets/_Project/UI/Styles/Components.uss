@@ -97,14 +97,30 @@
 .veil > .panel { scale: 0.92; translate: 0 14px; transition: scale 220ms ease-out-back, translate 220ms ease-out; }
 .veil--open > .panel { scale: 1; translate: 0 0; }
 
-.dialog { min-width: 480px; max-width: 780px; max-height: 100%; padding: 24px; align-items: center; }
+.dialog { width: 620px; max-width: 100%; max-height: 100%; padding: 24px; align-items: center; }
+.dialog--framed { padding-top: 0; }
+.dialog__header { align-self: stretch; margin: 0 -24px; height: auto; min-height: 80px; padding-top: 8px; padding-bottom: 8px; }
+.dialog__header > .dialog__title { white-space: normal; margin-right: 12px; }
+.dialog__close:hover { background-color: var(--cream-edge); }
+.kbd .dialog Button:focus { border-width: 3px; border-color: var(--ink); }
+.dialog--wide { width: 780px; }
 .phone .dialog { padding: 20px 16px; }
-.phone.upright .dialog { min-width: 0; }
+.phone .dialog--framed { padding-top: 0; padding-bottom: 14px; }
+.phone .dialog__header { margin: 0 -16px; min-height: 68px; padding: 6px 8px 6px 16px; }
+.phone .dialog__header > .dialog__title { font-size: 28px; }
+.phone .dialog__close { width: 56px; height: 56px; }
 .dialog > .h2 { max-width: 100%; -unity-text-align: middle-center; white-space: normal; }
-.dialog > .body-text { margin-top: 8px; -unity-text-align: middle-center; }
-.dialog__content { margin-top: 24px; align-items: center; }
-.dialog__buttons { flex-direction: row; justify-content: center; margin-top: 24px; }
+.dialog > .body-text { max-width: 100%; margin-top: 8px; -unity-text-align: middle-center; }
+.dialog--framed > .body-text { width: 100%; margin-top: 18px; -unity-text-align: middle-left; }
+.dialog__content { width: 100%; flex-shrink: 1; min-height: 0; margin-top: 24px; align-items: center; }
+.dialog__buttons { width: 100%; flex-shrink: 0; flex-direction: row; justify-content: center; margin-top: 24px; }
 .dialog__buttons > .btn { min-width: 160px; }
+.dialog__buttons--three > .btn { min-width: 0; padding: 0 18px; margin: 0 5px; }
+.dialog__buttons--three > .btn--text { padding: 0 12px; border-bottom-width: 0; }
+.phone.upright .dialog__buttons--three { flex-direction: column; align-items: stretch; }
+.phone.upright .dialog__buttons--three > .btn { margin: 4px 0; min-height: 54px; }
+.phone.upright .dialog__buttons > .btn { min-width: 112px; flex-shrink: 1; padding: 0 12px; margin: 0 4px; white-space: normal; }
+.phone .dialog__content, .phone .dialog__buttons { margin-top: 12px; }
 
 /* In the top bar's strip on wide screens, and just under it where the bar has no free middle. */
 .toast-place { position: absolute; left: 0; right: 0; top: 0; align-items: center; }
@@ -158,6 +174,9 @@
 }
 .app .code-input__box { margin: 0 4px; }
 .app .code-input__box--gap { margin-left: 28px; }
+.phone.upright .code-input { width: 100%; max-width: 456px; }
+.phone.upright .code-input__box { flex-basis: 0; flex-grow: 1; }
+.phone.upright .code-input__box--gap { margin-left: 18px; }
 .code-input__box--next { border-width: 3px; border-color: var(--gold-dark); }
 .code-input__field { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: 0; opacity: 0; }
 

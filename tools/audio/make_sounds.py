@@ -153,14 +153,14 @@ def last_card():
 def dice(hits):
     """Dice on cloth. The game shows a number after 0.9 seconds, so the last hit lands there."""
     made = silence(1.05)
-    at, step = 0.03, 0.1
-    while at < 0.8:
-        for _ in range(hits):
-            hit = wood(330 + 260 * rng.random(), 0.12, 0.016, 0.5)
-            add(made, band(hit, 120, 2600), at + 0.03 * rng.random(), 0.35 + 0.45 * rng.random())
-        at += step
-        step *= 1.09
-    add(made, band(wood(290, 0.16, 0.03, 0.4), 90, 2200), 0.86, 1.1)
+    # A brief rattle in the hand, then cloth contacts at DieView's three landings.
+    for at in (0.005, 0.048, 0.082):
+        add(made, wood(rng.uniform(510, 690), 0.07, 0.009, 0.5), at, 0.24)
+    for die in range(hits):
+        for at, pitch, gain in ((0.45, 380, 1.0), (0.72, 350, 0.76), (0.90, 300, 0.58)):
+            hit = wood(pitch + die * 85 + rng.uniform(-15, 15), 0.14, 0.022, 0.45)
+            cloth = noise(0.14, 220, 1650) * swell(0.14, 0.002, 0.032)
+            add(made, band(hit, 110, 2600) + 0.32 * cloth, at - die * 0.024, gain)
     return made
 
 

@@ -107,7 +107,7 @@ git lfs install
 git clone https://github.com/DinHill/BoardBox.git
 ```
 
-- **In Unity:** open the folder as a project, press **Play** and pick a game. You play against bots.
+- **In Unity:** press **Play** to play against bots. To test the browser's room flow, run `npm install` and `npm start` in `web/` before entering Play mode. The Editor uses the local server on port 8787 when available. Adult profiles can browse rooms and choose public or private creation. Voice requires a browser.
 - **In a browser, with rooms, chat and voice:** in Unity choose **Tools > BaseGame > Build Web**, then:
 
   ```sh

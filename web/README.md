@@ -67,8 +67,7 @@ npm start
 - **The game:** http://127.0.0.1:8787, after **Tools > BaseGame > Build Web** in Unity.
 - **Local voice test page:** http://127.0.0.1:8787/voice-test.html. Open it in two tabs with the same room code. Use headphones.
   Only the loopback development server loads `tools/voice-test.html`. It assumes adult testers and stays outside the deployed assets.
-- **Unity's Play mode:** tick **Online In Editor** on `Assets/_Project/ScriptableObjects/OnlineConfig`. Chat then uses this
-  server. Voice only works in a browser.
+- **Unity's Play mode:** start this server before pressing Play. **Online In Editor** in `Assets/_Project/ScriptableObjects/OnlineConfig` is enabled by default. With no local listener, Play starts offline with bots. Restart Play after starting the server. Adult profiles can test public and private rooms and the room list. Untick the option to force offline play. Voice requires a browser.
 
 ## Use the real voice service
 

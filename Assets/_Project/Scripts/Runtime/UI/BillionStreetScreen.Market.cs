@@ -193,7 +193,7 @@ namespace BaseGame.UI
             isAsking = true;
             Ui.Prompt.Show("Offer from " + Players[State.Turn].Name, "Check both sides before accepting.", "Accept",
                 () => Submit(StreetAction.AcceptTrade), "Decline", content: Terms(State.Trade, false),
-                onSecondary: () => Submit(StreetAction.DeclineTrade));
+                onSecondary: () => Submit(StreetAction.DeclineTrade), secondaryCommits: true);
         }
     }
 }

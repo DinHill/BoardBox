@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using BaseGame.UI;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace BaseGame.Tests
 {
@@ -9,6 +11,34 @@ namespace BaseGame.Tests
     public sealed class UiLayoutTests
     {
         private const float Tolerance = 0.5f;
+
+        [TestCase("dialog")]
+        [TestCase("prompt")]
+        public void Dialog_CloseIsOnlyAvailableForSafeDismissal(string layer)
+        {
+            var shell = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/UI/Screens/Shell.uxml").Instantiate();
+            var veil = shell.Q(layer);
+            var dialog = new DialogView(veil);
+            var header = veil.Q(className: "dialog__header");
+            var close = header.Q<Button>(className: "dialog__close");
+            dialog.Show("Leave?", "", "Leave", () => { }, "Stay", danger: true);
+            Assert.AreEqual("Leave?", header.Q<Label>(className: "dialog__title").text);
+            Assert.AreEqual(DisplayStyle.Flex, close.style.display.value);
+            dialog.Show("Trade", "", "Accept", () => { }, "Decline", onSecondary: Assert.Fail, secondaryCommits: true);
+            Assert.IsFalse(dialog.CanDismiss);
+            Assert.AreEqual(DisplayStyle.None, close.style.display.value);
+            dialog.Show("Pick a colour", "", null, null, null);
+            Assert.IsFalse(dialog.CanDismiss);
+            var list = new ScrollView();
+            list.AddToClassList("room-list");
+            dialog.Show("Browse rooms", "", "Create", () => { }, null, content: list, extraAction: new Button(), closeOnly: true);
+            Assert.IsTrue(header.parent.ClassListContains("dialog--rooms"));
+            Assert.IsTrue(dialog.CanDismiss);
+            Assert.AreEqual(DisplayStyle.Flex, close.style.display.value);
+            dialog.Show("Join", "", "Join", () => { }, "Cancel");
+            Assert.IsFalse(header.parent.ClassListContains("dialog--rooms"));
+            Assert.AreEqual(2, veil.Q(className: "dialog__buttons").childCount);
+        }
 
         // Browser window sizes: phones both ways up (with and without the browser's bars), tablets, laptops, desktops, ultrawide.
         private static readonly Vector2[] Windows =
@@ -21,6 +51,24 @@ namespace BaseGame.Tests
         };
 
         private static readonly float[] InterfaceSizes = { 0.9f, 1f, 1.15f };
+
+        [Test]
+        public void PopupFrames_KeepTheirShapeInsideSafeArea(
+            [ValueSource(nameof(Windows))] Vector2 window, [ValueSource(nameof(InterfaceSizes))] float interfaceSize)
+        {
+            var fit = new ScreenFit(window, interfaceSize);
+            Vector2 available = fit.Size - Vector2.one * (2f * fit.Margin);
+            Vector2 guide = fit.GuideSize(available);
+            Vector2 settings = fit.SettingsSize(available);
+            float guideRatio = fit.IsUpright ? 2f / 3f : fit.IsCompact ? 1.92f : 1.5f;
+            float settingsRatio = !fit.IsCompact ? 1f : fit.IsUpright ? 5f / 7f : 1.44f;
+            Assert.AreEqual(guideRatio, guide.x / guide.y, 0.001f);
+            Assert.AreEqual(settingsRatio, settings.x / settings.y, 0.001f);
+            Assert.That(guide.x, Is.InRange(410f, Mathf.Min(1080f, available.x) + 0.01f));
+            Assert.That(settings.x, Is.InRange(410f, Mathf.Min(720f, available.x) + 0.01f));
+            Assert.LessOrEqual(guide.y, Mathf.Min(1080f, available.y) + 0.01f);
+            Assert.LessOrEqual(settings.y, Mathf.Min(756f, available.y) + 0.01f);
+        }
 
         [Test]
         public void Fit_EveryWindow_KeepsTextReadable([ValueSource(nameof(Windows))] Vector2 window)

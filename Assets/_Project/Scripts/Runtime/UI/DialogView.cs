@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace BaseGame.UI
 {
     /// <summary>
-    /// A dialog: a title, a line of text, anything extra, and at most two buttons. There are two: one over
+    /// A dialog with a fixed header, optional scrolling content and a row of actions. There are two: one over
     /// the whole window, and one over the game table for the game's own questions, which leaves the top bar free.
     /// </summary>
     public sealed class DialogView
@@ -19,8 +19,12 @@ namespace BaseGame.UI
         private readonly Label title;
         private readonly Label text;
         private readonly VisualElement content;
+        private readonly ScrollView overflow = new ScrollView(ScrollViewMode.Vertical);
         private readonly Button primary;
         private readonly Button secondary;
+        private readonly Button close;
+        private VisualElement opener;
+        private Button extra;
         private Action onPrimary;
         private Action onSecondary;
         private Func<bool> canConfirm;
@@ -32,36 +36,59 @@ namespace BaseGame.UI
             title = veil.Q<Label>(className: "dialog__title");
             text = veil.Q<Label>(className: "dialog__text");
             content = veil.Q(className: "dialog__content");
+            overflow.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            overflow.AddToClassList("fit");
+            overflow.style.width = Length.Percent(100);
+            overflow.contentContainer.style.alignItems = Align.Center;
             primary = veil.Q<Button>(className: "dialog__primary");
             secondary = veil.Q<Button>(className: "dialog__secondary");
             primary.clicked += Confirm;
-            secondary.clicked += Cancel;
+            secondary.clicked += ChooseSecondary;
+            close = veil.Q<Button>(className: "dialog__close");
+            close.clicked += Cancel;
             veil.RegisterCallback<KeyDownEvent>(key =>
             {
                 // Enter in a text field confirms. On a focused button, Unity already turns Enter into a click.
-                if (key.keyCode is KeyCode.Return or KeyCode.KeypadEnter && !(key.target is Button)) Confirm();
+                if (key.keyCode is KeyCode.Return or KeyCode.KeypadEnter &&
+                    key.target is VisualElement target && (target is TextField || target.GetFirstAncestorOfType<TextField>() != null))
+                    Confirm();
             }, TrickleDown.TrickleDown);
         }
 
         public bool IsOpen { get; private set; }
         public bool IsShowing(Action action) => IsOpen && onPrimary == action;
 
-        /// <summary>True when the player may close it without choosing.</summary>
+        /// <summary>True when closing cannot commit a game move.</summary>
         public bool CanDismiss { get; private set; }
 
         /// <param name="primaryText">The main button, on the right. Null for none.</param>
         /// <param name="secondaryText">The button that closes the dialog, also with Esc. Null for a dialog that needs a choice.</param>
         /// <param name="canConfirm">While this returns false, the main button is disabled. Call <see cref="Refresh"/> when it may have changed.</param>
-        /// <param name="onSecondary">What closing it does. Null for nothing.</param>
+        /// <param name="onSecondary">What the secondary button does.</param>
+        /// <param name="closeOnly">Provide an X instead of a separate cancel button.</param>
+        /// <param name="secondaryCommits">The second button makes a move. Neither X nor Back should choose it.</param>
         /// <param name="danger">Makes the main button red, for actions that cannot be undone.</param>
         public void Show(string titleText, string bodyText, string primaryText, Action onPrimary, string secondaryText,
-            VisualElement content = null, Func<bool> canConfirm = null, bool danger = false, Action onSecondary = null)
+            VisualElement content = null, Func<bool> canConfirm = null, bool danger = false, Action onSecondary = null,
+            Button extraAction = null, bool closeOnly = false, bool secondaryCommits = false)
         {
+            if (!IsOpen) opener = veil.panel?.focusController.focusedElement as VisualElement;
             title.text = titleText;
             text.text = bodyText;
             SetShown(text, !string.IsNullOrEmpty(bodyText));
             this.content.Clear();
-            if (content != null) this.content.Add(content);
+            bool rooms = content != null && content.ClassListContains("room-list");
+            this.content.parent.EnableInClassList("dialog--rooms", rooms);
+            this.content.parent.EnableInClassList("dialog--wide", content != null && !rooms);
+            overflow.Clear();
+            // Lists already own a scroll view. Give other content one without moving the actions.
+            if (content is ScrollView) this.content.Add(content);
+            else if (content != null)
+            {
+                overflow.Add(content);
+                overflow.scrollOffset = Vector2.zero;
+                this.content.Add(overflow);
+            }
             SetShown(this.content, content != null);
 
             primary.text = primaryText;
@@ -70,27 +97,33 @@ namespace BaseGame.UI
             primary.EnableInClassList("btn--primary", !danger);
             secondary.text = secondaryText;
             SetShown(secondary, secondaryText != null);
-            SetShown(primary.parent, primaryText != null || secondaryText != null);
+            extra?.RemoveFromHierarchy();
+            extra = extraAction;
+            if (extra != null) primary.parent.Insert(1, extra);
+            primary.parent.EnableInClassList("dialog__buttons--three", extra != null && secondaryText != null);
+            secondary.EnableInClassList("btn--text", extra != null);
+            secondary.EnableInClassList("btn--secondary", extra == null);
+            SetShown(primary.parent, primaryText != null || secondaryText != null || extra != null);
 
             this.onPrimary = onPrimary;
             this.onSecondary = onSecondary;
             this.canConfirm = canConfirm;
-            CanDismiss = secondaryText != null;
+            CanDismiss = !secondaryCommits && (secondaryText != null || closeOnly);
+            SetShown(close, CanDismiss);
             IsOpen = true;
             openedAt = Time.unscaledTime;
             veil.AddToClassList(OpenClass);
             Refresh();
-            FocusFirst();
+            FocusFirst(danger);
         }
 
-        // A dialog with a text field is ready for typing. In the others, Enter and a gamepad press the main button straight away.
-        // Somebody who is typing keeps their text field.
-        private void FocusFirst()
+        // Enter must never leave the room or erase a profile just because a dialog opened.
+        private void FocusFirst(bool danger)
         {
-            if (veil.panel?.focusController.focusedElement is VisualElement focused
-                && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null)) return;
-            VisualElement first = content.Q<TextField>()
-                ?? (VisualElement)(primary.style.display == DisplayStyle.None ? content.Q<Button>() ?? secondary : primary);
+            VisualElement first = content.Q<TextField>();
+            if (first == null && danger && CanDismiss) first = secondary;
+            if (first == null && primary.style.display != DisplayStyle.None) first = primary;
+            if (first == null) first = CanDismiss ? close : content.Q<Button>() ?? secondary;
             focusing?.Pause();
             focusing = veil.schedule.Execute(() =>
             {
@@ -118,12 +151,19 @@ namespace BaseGame.UI
             veil.RemoveFromClassList(OpenClass);
             // Otherwise Enter would still press a button nobody can see.
             if (veil.panel?.focusController.focusedElement is VisualElement focused && veil.Contains(focused)) focused.Blur();
+            if (opener?.panel != null && opener.canGrabFocus) opener.Focus();
+            opener = null;
         }
 
-        /// <summary>Closes the dialog the way its second button does.</summary>
+        /// <summary>X and Back only dismiss a question when it is safe to do so.</summary>
         public void Cancel()
         {
-            if (!IsOpen || !CanDismiss || IsTooSoon) return;
+            if (CanDismiss) ChooseSecondary();
+        }
+
+        private void ChooseSecondary()
+        {
+            if (!IsOpen || IsTooSoon) return;
             Hide();
             onSecondary?.Invoke();
         }

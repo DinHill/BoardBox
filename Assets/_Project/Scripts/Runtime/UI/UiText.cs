@@ -63,7 +63,7 @@ namespace BaseGame.UI
         public const string Scores = "Scores";
         public const string BackToRoom = "Back to the room";
         public const string KeepPlaying = "Keep playing";
-        public const string EndForAll = "End the game for everyone";
+        public const string EndForAll = "End game for all";
         public const string PlayTogether = "Go back to the room to start a game together.";
         public const string RoomEnded = "You're out of the room";
         public const string VoiceMuted = "You're muted";
@@ -139,7 +139,7 @@ namespace BaseGame.UI
         public const string TapToPlay = "Tap again to play";
         public const string TapToGive = "Tap again to give";
         public const string WindowIsYours = "Wait a moment: somebody may stop your card";
-        public const string PeekText = "The one on the left comes first.";
+        public const string PeekText = "Read left to right, starting at the top.";
         public const string GotIt = "Got it";
         public const string HideTitle = "Hide the Firecracker";
         public const string HideText = "Nobody sees where you put it.";
@@ -162,13 +162,13 @@ namespace BaseGame.UI
         public const string HiddenByCapacity = "Hidden while full. Remove a bot or free a seat.";
         public const string BrowseRooms = "Browse rooms";
         public const string RefreshRooms = "Refresh";
-        public const string NoListedRooms = "No rooms available. Ask your host to list the room and leave a seat open, or join with a code.";
+        public const string NoListedRooms = "No open rooms yet";
+        public const string EmptyRoomHint = "Create a room or join with a code from Home.";
         public const string RoomAccess = "Who can join?";
-        public const string RoomPrivacy = "Listing shows your name, avatar and room to strangers. They can join and chat. Private rooms require a code or link.";
-        public const string ListRoom = "List room";
-        public const string PrivateRoom = "Create private room";
-        public const string OpenRooms = "Join an open room, or make your own.";
-        public const string CreateNewRoom = "Create new room";
+        public const string RoomPrivacy = "Private rooms require a code or link. In a public room, anyone can see your name and avatar, join and chat.";
+        public const string ListRoom = "Create public";
+        public const string PrivateRoom = "Create private";
+        public const string CreateNewRoom = "Create room";
         public const string LookingForRooms = "Looking for open rooms...";
         public const string NoOpenRooms = "No open rooms for this game right now.";
         public const string NoRoomList = "The room list is not available right now. You can still create a room or join with a code.";
@@ -181,7 +181,7 @@ namespace BaseGame.UI
         public const string LeaveTitle = "Leave the room?";
         public const string LeaveText = "Your seat is freed for someone else.";
         public static string LeaveTable(string code) => "A bot plays for you. Come back with the code " + code + " to take your seat again.";
-        public const string LeaveBots = "This game against the bots ends.";
+        public const string LeaveBots = "Leaving ends your game against the bots.";
         public const string LeaveEmpty = "Nobody else is here. The room code works for 10 more minutes.";
         public const string ForgetTitle = "Forget me?";
         public const string ForgetText = "This clears your name, avatar, age answer and settings, and forgets the rooms in this tab.";

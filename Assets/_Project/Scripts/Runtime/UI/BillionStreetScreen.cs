@@ -16,7 +16,6 @@ namespace BaseGame.UI
     /// </summary>
     public sealed partial class BillionStreetScreen : GameScreen
     {
-        private const float RollTime = 0.9f;
         private const float HopTime = 0.12f;
         private const float LongestWalk = 1.8f;
         private const float ReadTime = 0.6f;
@@ -24,8 +23,6 @@ namespace BaseGame.UI
         private const float CardTime = 1.6f;
         private const float PayTime = 0.4f;
 
-        // With Reduce motion the dice do not roll, so their numbers stay in view this long first.
-        private const float StillDice = 0.5f;
         private const int CoinsPerPay = 6;
         private const float LandmarkChime = 0.35f;
 
@@ -353,7 +350,7 @@ namespace BaseGame.UI
                 content.Add(row);
             }
             isAsking = true;
-            Ui.Prompt.Show(title, StreetText.YouHave(State.Cash[You]), textFor(count), () => Submit(action, count), StreetText.Skip, content: content, onSecondary: () => Submit(StreetAction.Skip));
+            Ui.Prompt.Show(title, StreetText.YouHave(State.Cash[You]), textFor(count), () => Submit(action, count), StreetText.Skip, content: content, onSecondary: () => Submit(StreetAction.Skip), secondaryCommits: true);
         }
 
         private void AskToBuyOut()
@@ -361,7 +358,7 @@ namespace BaseGame.UI
             int tile = Game.CurrentTile;
             isAsking = true;
             Ui.Prompt.Show(StreetText.BuyOutTitle(TileName(tile), NameOf(State.Owner[tile])), StreetText.YouHave(State.Cash[You]), StreetText.Buy(Game.BuyoutPrice(tile)),
-                () => Submit(StreetAction.BuyOut), StreetText.Skip, content: CardOf(tile, State.Level[tile]), onSecondary: () => Submit(StreetAction.Skip));
+                () => Submit(StreetAction.BuyOut), StreetText.Skip, content: CardOf(tile, State.Level[tile]), onSecondary: () => Submit(StreetAction.Skip), secondaryCommits: true);
         }
 
         private StreetTileCard CardOf(int tile, int level) =>
@@ -404,17 +401,9 @@ namespace BaseGame.UI
                     });
                     break;
                 case StreetEventKind.Rolled:
-                    timeline.Then(() =>
-                    {
-                        ShowCard(false);
-                        Sound(SoundId.Dice, seat);
-                    });
-                    timeline.Add(RollTime, amount =>
-                    {
-                        dies[0].ShowRoll(amount, happened.Amount);
-                        dies[1].ShowRoll(amount, happened.Other);
-                    });
-                    if (UiMotion.Reduced) timeline.Wait(StillDice);
+                    timeline.Then(() => ShowCard(false));
+                    dies[0].QueueRoll(timeline, happened.Amount, () => Sound(SoundId.Dice, seat),
+                        () => Sound(SoundId.Step, seat), dies[1], happened.Other);
                     break;
                 case StreetEventKind.Moved: AddWalk(happened); break;
                 case StreetEventKind.Drew:

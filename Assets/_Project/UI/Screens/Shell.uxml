@@ -34,8 +34,11 @@
                     <ui:VisualElement class="cloth" picking-mode="Ignore"><bb:DashedLine class="cloth__stitches" /></ui:VisualElement>
                     <ui:VisualElement name="screen-list" class="fill" picking-mode="Ignore" />
                     <ui:VisualElement name="prompt" class="veil veil--table">
-                        <ui:VisualElement class="panel dialog">
-                            <ui:Label class="h2 dialog__title" />
+                        <ui:VisualElement class="panel dialog dialog--framed">
+                            <ui:VisualElement class="row panel__header dialog__header">
+                                <ui:Label class="h2 grow dialog__title" />
+                                <ui:Button class="icon-button dialog__close" tooltip="Close"><ui:VisualElement class="icon icon-x" picking-mode="Ignore" /></ui:Button>
+                            </ui:VisualElement>
                             <ui:Label class="body-text dialog__text" />
                             <ui:VisualElement class="dialog__content" />
                             <ui:VisualElement class="dialog__buttons">
@@ -55,7 +58,9 @@
                 <ui:VisualElement name="tray" class="tray">
                     <ui:VisualElement class="panel tray__panel">
                         <ui:VisualElement name="tray-emotes" class="tray__list" />
-                        <ui:VisualElement name="tray-phrases" class="tray__list tray__phrases" />
+                        <ui:ScrollView class="fit" horizontal-scroller-visibility="Hidden">
+                            <ui:VisualElement name="tray-phrases" class="tray__list tray__phrases" />
+                        </ui:ScrollView>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="scrim" class="scrim" />
@@ -66,8 +71,11 @@
         <ui:VisualElement name="guide" class="veil" />
         <ui:VisualElement name="settings" class="veil" />
         <ui:VisualElement name="dialog" class="veil">
-            <ui:VisualElement class="panel dialog">
-                <ui:Label class="h2 dialog__title" />
+            <ui:VisualElement class="panel dialog dialog--framed">
+                <ui:VisualElement class="row panel__header dialog__header">
+                    <ui:Label class="h2 grow dialog__title" />
+                    <ui:Button class="icon-button dialog__close" tooltip="Close"><ui:VisualElement class="icon icon-x" picking-mode="Ignore" /></ui:Button>
+                </ui:VisualElement>
                 <ui:Label class="body-text dialog__text" />
                 <ui:VisualElement class="dialog__content" />
                 <ui:VisualElement class="dialog__buttons">

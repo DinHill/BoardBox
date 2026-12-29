@@ -332,7 +332,7 @@ namespace BaseGame.UI
             {
                 if (!room.You.IsHost) Ui.Link.TakeSeat(seat);
                 else Ui.Dialog.Show("Empty seat", "Who should sit here?", "Add bot", () => room.AddBot(seat),
-                    "Cancel", content: Ui.ActionButton("Sit here", "btn--secondary", () => room.MoveTo(seat)));
+                    null, extraAction: Ui.ActionButton("Sit here", "btn--secondary", () => room.MoveTo(seat)), closeOnly: true);
                 return;
             }
             if (player.IsBot)

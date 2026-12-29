@@ -58,7 +58,7 @@ namespace BaseGame.UI
             invite = root.Q<Button>("empty-invite");
             invite.clicked += ui.Invite;
             emptyKey.text = UiText.ChatKey;
-            Show(emptyKey, !Application.isMobilePlatform);
+            if (Application.isMobilePlatform) Show(emptyKey, false);
             entryRow = root.Q("entry-row");
             voiceRow = root.Q("voice-row");
             phrases = root.Q<ScrollView>("phrases");

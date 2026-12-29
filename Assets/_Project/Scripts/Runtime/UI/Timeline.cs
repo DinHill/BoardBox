@@ -20,7 +20,10 @@ namespace BaseGame.UI
         }
 
         /// <summary>Time to read what just appeared. Reading is not motion, so Reduce motion does not shorten it.</summary>
-        public void Wait(float seconds) => steps.Enqueue((seconds, _ => { }, true));
+        public void Wait(float seconds) => Wait(seconds, _ => { });
+
+        /// <summary>Keep a timed reveal even when ordinary movement is skipped.</summary>
+        public void Wait(float seconds, Action<float> show) => steps.Enqueue((seconds, show, true));
 
         /// <summary>Something that happens at once when its turn comes.</summary>
         public void Then(Action happen) => Add(0f, _ => happen());
