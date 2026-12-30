@@ -10,11 +10,13 @@ https://github.com/user-attachments/assets/e559137d-ac83-4103-abb9-65854baf8d74
 
 ## The games
 
+Select a screenshot to see the full WebGL table.
+
 | | | |
 |---|---|---|
-| ![Last Card](docs/images/last-card.png) | ![Home Stretch](docs/images/home-stretch.png) | ![Billion Street](docs/images/billion-street.png) |
+| [![Last Card](docs/images/last-card.png)](docs/images/last-card.png) | [![Home Stretch](docs/images/home-stretch.png)](docs/images/home-stretch.png) | [![Billion Street](docs/images/billion-street.png)](docs/images/billion-street.png) |
 | **Last Card**, 2 to 8 players, 5 to 15 min. Match the top card by colour, number or symbol, and be the first with no cards. Call "Last card!" before somebody catches you. | **Home Stretch**, 2 to 4 players. Roll the die and race your horses home, with International or Vietnamese (cờ cá ngựa) rules. | **Billion Street**, 2 to 4 players. Buy cities on a journey through Vietnam, build landmarks and collect rent. |
-| ![Five in a Row](docs/images/five-in-a-row.png) | ![Short Fuse](docs/images/short-fuse.png) | ![Full Moon](docs/images/full-moon.png) |
+| [![Five in a Row](docs/images/five-in-a-row.png)](docs/images/five-in-a-row.png) | [![Short Fuse](docs/images/short-fuse.png)](docs/images/short-fuse.png) | [![Full Moon](docs/images/full-moon.png)](docs/images/full-moon.png) |
 | **Five in a Row** (cờ caro), 2 play and up to 6 queue. The first line of five wins. Three bot levels. | **Short Fuse**, 2 to 6 players. Draw cards and don't get the firecracker, unless you hold a bucket of water. The last one in wins. | **Full Moon** (ma sói), 5 to 8 players. Wolves hunt at night; by day the village talks and votes somebody out. |
 
 The names, cards and boards are our own.
@@ -138,11 +140,13 @@ Full Moon's rules exist twice, in C# and TypeScript, and both run the same test 
 
 ## Deployment
 
-GitHub Actions does it all: a push to `main` runs the tests, builds the game with Unity, puts it on Cloudflare and checks the site.
-A push to any other branch does nothing. The secrets it needs are listed in
+GitHub Actions does it all: a code push to `main` runs the tests, builds the game with Unity, puts it on Cloudflare and checks the site.
+Documentation and screenshot updates skip automatic deployment. To deploy those changes, run **Build and deploy** manually on `main`. The secrets it needs are listed in
 [web/README.md](web/README.md#deploy-with-github-actions).
 
 ## Documents
+
+- [Game design document](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit) and [balance workbook](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit#gid=123025) with the starting seats and bots for all six games
 
 - [Game brief](design/game-brief.md): the short version of the design, with links to the full design document
 - [Tasks for 0.0.1](production/todo-0.0.1.md) and the [changelog](CHANGELOG.md)

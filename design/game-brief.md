@@ -3,10 +3,10 @@
 > Board Box 0.0.1 is a free portfolio demo (28 Dec 2026). All six games support bots and online rooms.
 > The owner has tested multiplayer, chat and voice with a friend. The owner also confirmed phone and PC testing.
 > The full design is in the design doc
-> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.24, nine
+> ([Board Box](https://docs.google.com/document/d/1S3MKhQxtOp_n55mNr_bdKeu5d_J9O2YHNnrVCoNXj1o/edit), v1.25, nine
 > tabs: Overview, Style guide, Rooms and social, Last Card, Home Stretch, Billion Street, Strategy, bluffing and deduction,
 > Technology, Release record). Hosts can add a bot from an empty seat. Guests tap an empty seat to move there. See the
-> [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) and [Moon simulations](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit#gid=122901) (29 Dec 2026).
+> [Board Box balance sheet](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit) and [Moon simulations](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit#gid=122901) (29 Dec 2026). See [Solo practice](https://docs.google.com/spreadsheets/d/1WwGUAcp9YXZxveqWNv1slYzMantNIJMNrO9zrcPTyQQ/edit#gid=123025) for starting seats and bot counts.
 
 ## In your words
 
@@ -15,7 +15,7 @@ opens a room and shares its code or link; everyone in the room plays, chats and 
 account, nothing kept after the session.
 
 It is also a portfolio project: it shows multiplayer, live chat and voice, performance and running a web game, so it
-must be easy to try alone (**Play now** starts Last Card against bots) and show its engineering (a stats panel and a
+must be easy to try alone (**Play vs bots** starts the highlighted game) and show its engineering (a stats panel and a
 How it's made page).
 
 ## Games
@@ -24,15 +24,15 @@ How it's made page).
 |---|---|---|---|
 | **Last Card** | Shedding card game | 2 to 8 | 108-card deck; One round or a Points race to 500; house rules Stacking (on), Mix, Double play, Draw until play, 7-0, Jump-in, No challenge; "Last card!" and Catch buttons |
 | **Home Stretch** | Race game | 2 to 4 | One 15 by 15 board, 52-square track, home column H1 to H6; the host picks International (default) or Vietnamese and one die (default) or two dice. See the race rules below. |
-| **Billion Street** | Property game, Vietnamese mobile style | 2 to 4 | Vietnam Journey board of 32 tiles (Hanoi, Saigon, Ha Long Bay and others); Lunar New Year Festival, Deserted Island, Travel; buyouts; instant wins; Quick (20 rounds) or Classic (30 rounds, 25 minutes) |
+| **Billion Street** | Property game, Vietnamese mobile style | 2 to 4 | Vietnam Journey board of 32 tiles (Hanoi, Saigon, Ha Long Bay and others); Lunar New Year Festival, Deserted Island, Travel; buyouts; instant wins; Quick (20 rounds) or Classic (24 rounds, 25 minutes) |
 
 English everywhere, including place and rule names. Rules are free to use; the UNO, Monopoly and Ludo King names,
 card designs and board art are not. All three names still need a trademark search before launch.
 
-### Next games (designed and built 2026-12-23)
+### Strategy, bluffing and deduction
 
 All three are well known in Vietnam, and none uses normal playing cards (owner, 2026-12-23). Names are working names. Full
-rules, bots, screens and acceptance criteria: the doc's Next games tab. Win rates come from quick tests with simple bots.
+rules, bots, screens and acceptance criteria: the doc's Strategy, bluffing and deduction tab. Win rates come from quick tests with simple bots.
 
 | Game | Known as | Players | Version 1 | Main risk and answer |
 |---|---|---|---|---|
@@ -91,7 +91,9 @@ components, layouts and motion are in the doc's Style guide tab.
 Home opens on Full Moon after profile setup. A room invitation goes straight to the room after setup.
 Use either arrow to cycle through the games or select a box directly. The gold border, title and player count
 change immediately. **Create room** always uses the highlighted game. Selecting that box again opens its room
-list when available, or creates a room otherwise. **Play now** starts Last Card with three bots.
+list when available, or creates a room otherwise. **Play vs bots** starts the featured game.
+Five in a Row adds one bot. Full Moon fills the deck minimum, with four bots for the default Seer and Guard deck.
+Last Card, Home Stretch, Billion Street and Short Fuse each add three bots.
 
 Keep the six game buttons in one row in [landscape](../docs/images/home.png) and two rows of three in
 [portrait](../docs/images/home-phone.png). Each button stays square, including its title and player count.
@@ -119,6 +121,10 @@ decorations and covers and changes paintings immediately.
 See the [WebGL measurements](../production/qa/home-webgl.md) for the desktop test setup and results.
 
 ## Rooms
+
+**Join with code** accepts a room code or an invitation link. When public listing is available, new rooms
+default to **Private**. Hosts can select **Public** or change **Room access** later. Select **Add bot** on an empty
+seat to fill it. To keep the room and change games, select **Change**, preview a game and confirm with **Switch game**.
 
 6-character codes (`ABC-234`, no look-alike letters), links `/r/CODE`, nickname and avatar only (remembered on the
 device, with Forget me), bots in empty seats and in place of dropped players (a bot plays after a few seconds), a game that goes on when the host leaves,
