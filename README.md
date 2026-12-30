@@ -4,7 +4,9 @@ Classic board and card games to play with friends, in the browser, on a phone or
 code or link and everyone can play together. No install or account required. The browser remembers your profile and settings.
 Read the [privacy notice](web/public/privacy.html) and [terms of play](web/public/terms.html) for details.
 
-![Board Box's first screen with its six games](docs/images/home.png)
+## Trailer
+
+https://github.com/user-attachments/assets/e559137d-ac83-4103-abb9-65854baf8d74
 
 ## The games
 
@@ -22,6 +24,8 @@ The names, cards and boards are our own.
 Board Box 0.0.1 is a free portfolio demo. The owner has tested multiplayer, chat and voice with a friend.
 
 ## Starting a game
+
+![Board Box's first screen with its six games](docs/images/home.png)
 
 Open `/` to load Unity. On your first visit, choose an avatar, enter your name and give your birth year. Only the age group is saved. Returning players go straight to Home.
 
