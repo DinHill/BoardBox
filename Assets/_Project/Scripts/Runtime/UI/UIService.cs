@@ -331,6 +331,7 @@ namespace BaseGame.UI
             else ArrangeChat();
             app.EnableInClassList("app--at-table", current.IsAtTable);
             app.EnableInClassList("app--in-game", IsInGame || id == ScreenId.Results);
+            app.EnableInClassList("app--room", id == ScreenId.Room);
             app.EnableInClassList("app--home", id == ScreenId.Home);
             // The name question shows the room it leads to: a refresh there still knows which one was meant.
             bool isOnTheWay = id == ScreenId.Name && isRoomWaiting;
@@ -435,12 +436,36 @@ namespace BaseGame.UI
             {
                 isRoomWaiting = false;
                 Show(ScreenId.Home);
-                string title = gameToOpen.HasValue ? "Create a " + UiText.GameName(gameToOpen.Value) + " room" : UiText.RoomAccess;
-                Dialog.Show(title, UiText.RoomPrivacy, UiText.PrivateRoom, () => OpenChosenRoom(false),
-                    null, extraAction: ActionButton(UiText.ListRoom, "btn--secondary", () => OpenChosenRoom(true)), closeOnly: true);
+                ChooseAccess(true);
                 return;
             }
             OpenChosenRoom(false);
+        }
+
+        internal void ChooseAccess(bool creating)
+        {
+            bool initial = !creating && link.IsListed;
+            var menu = new ChoiceMenu<bool>(initial, "access-list");
+            var locked = new VisualElement();
+            locked.AddToClassList("icon");
+            locked.AddToClassList("icon-lock-simple");
+            var people = new VisualElement();
+            people.AddToClassList("icon");
+            people.AddToClassList("icon-users");
+            menu.AddOption(false, "Private", UiText.PrivateRoom, locked);
+            menu.AddOption(true, "Public", UiText.ListRoom, people);
+            string title = creating ? "Create room · " + UiText.GameName(gameToOpen ?? BoardGame.LastCard) : UiText.RoomAccess;
+            string ActionLabel() => creating ? menu.Selected ? "Create public room" : "Create private room" : "Save changes";
+            menu.Changed += () =>
+            {
+                Dialog.SetPrimary(ActionLabel());
+                Dialog.Refresh();
+            };
+            Dialog.Show(title, string.Empty, ActionLabel(), () =>
+            {
+                if (creating) OpenChosenRoom(menu.Selected);
+                else SetListed(menu.Selected);
+            }, "Cancel", content: menu, canConfirm: () => creating || menu.Selected != initial);
         }
 
         private void OpenChosenRoom(bool listed)
@@ -451,11 +476,11 @@ namespace BaseGame.UI
             Show(ScreenId.Room);
         }
 
-        /// <summary>Straight to a Last Card table with three bots.</summary>
-        public void PlayNow()
+        /// <summary>Quick-play links default to Last Card. Home supplies the featured game.</summary>
+        public void PlayNow(BoardGame game = BoardGame.LastCard)
         {
             OpenRoom(NewCode(), Profile.Name, Profile.Avatar);
-            for (int i = 0; i < 3; i++) Room.AddBot();
+            Room.PreparePractice(game);
             StartGame();
         }
 
@@ -589,7 +614,7 @@ namespace BaseGame.UI
         public void ShowGuide()
         {
             if (current.HasTopBar) guidePanel.Show(Room.Game, Room);
-            else guidePanel.Show(Room.Game, null);
+            else guidePanel.Show(current is HomeScreen home ? home.FeaturedGame : Room.Game, null);
             helpButton.RemoveFromClassList("icon-button--gold");
         }
 

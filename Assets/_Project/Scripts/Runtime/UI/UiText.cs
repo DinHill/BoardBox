@@ -165,15 +165,13 @@ namespace BaseGame.UI
         public const string NoListedRooms = "No open rooms yet";
         public const string EmptyRoomHint = "Create a room or join with a code from Home.";
         public const string RoomAccess = "Who can join?";
-        public const string RoomPrivacy = "Private rooms require a code or link. In a public room, anyone can see your name and avatar, join and chat.";
-        public const string ListRoom = "Create public";
-        public const string PrivateRoom = "Create private";
+        public const string ListRoom = "Anyone can find your room, see your name and avatar, join and chat.";
+        public const string PrivateRoom = "Only people with your code or invite link can join.";
         public const string CreateNewRoom = "Create room";
         public const string LookingForRooms = "Looking for open rooms...";
         public const string NoOpenRooms = "No open rooms for this game right now.";
         public const string NoRoomList = "The room list is not available right now. You can still create a room or join with a code.";
         public const string OtherGames = "Other games";
-        public const string ShowInList = "Show in room list";
         public static string WhoCanJoin(bool isListed) => isListed ? "Anyone can join, chat and talk" : "Only people with your link or code can join";
         public const string SaveProfile = "Save";
         public const string Continue = "Continue";

@@ -16,11 +16,14 @@ namespace BaseGame.UI
             var knob = new VisualElement { pickingMode = PickingMode.Ignore };
             knob.AddToClassList("switch__knob");
             Add(knob);
-            clicked += () =>
-            {
-                SetWithoutNotify(!isOn);
-                OnChanged?.Invoke(isOn);
-            };
+            clicked += Toggle;
+        }
+
+        internal void Toggle()
+        {
+            if (!enabledInHierarchy) return;
+            SetWithoutNotify(!isOn);
+            OnChanged?.Invoke(isOn);
         }
 
         /// <summary>Raised when the player flips the switch.</summary>

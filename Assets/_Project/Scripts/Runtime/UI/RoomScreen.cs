@@ -1,3 +1,4 @@
+using static BaseGame.Gameplay.Draft.RoomOptions;
 using System.Collections.Generic;
 using System.Linq;
 using BaseGame.Gameplay.Draft;
@@ -9,7 +10,7 @@ namespace BaseGame.UI
     /// <summary>Seats, the chosen game and its settings, and Start.</summary>
     public sealed class RoomScreen : UiScreen
     {
-        private readonly List<(DraftOption Option, SegmentedChoice Pills)> choices = new List<(DraftOption, SegmentedChoice)>();
+        private readonly List<(DraftOption Option, ChoiceMenu<int> Menu)> choices = new();
         private readonly List<(DraftOption Option, SwitchToggle Toggle)> switches = new List<(DraftOption, SwitchToggle)>();
         private const int SeatCount = 8;
         private const int SeatsInRow = 4;
@@ -22,19 +23,22 @@ namespace BaseGame.UI
         private readonly ScrollView options;
         private readonly Label deck = new Label();
         private readonly Button start;
+        private readonly Button fillBots;
         private readonly Button askHost;
         private readonly Button changeGame;
         private readonly Label waiting;
         private readonly Label count;
         private readonly VisualElement[] rows;
         private readonly VisualElement listRow = new VisualElement();
-        private readonly SwitchToggle listToggle = new SwitchToggle();
+        private readonly Button access = new Button();
         private readonly Label watching = new Label();
         private bool? wasWatching;
         private readonly Label listWhy = new Label();
         private readonly VisualElement guideRow = new VisualElement();
         private readonly Button guideButton = new Button { text = GuideText.Open };
         private readonly List<(DraftOption Option, Label Line)> lines = new List<(DraftOption, Label)>();
+        private readonly List<(Label Value, DraftOption[] Settings)> summaries = new();
+        private readonly VisualElement settingsGrid = new VisualElement();
         private BoardGame? shownGame;
         private float waitedForHost;
         private string gameIcon;
@@ -44,7 +48,14 @@ namespace BaseGame.UI
         {
             room = ui.Room;
             options = root.Q<ScrollView>("options");
+            options.RegisterCallback<GeometryChangedEvent>(e =>
+                settingsGrid.EnableInClassList("setup-grid--tall", e.newRect.height >= 470f));
             start = root.Q<Button>("start");
+            fillBots = root.Q<Button>("fill-bots");
+            fillBots.clicked += () =>
+            {
+                if (Ui.MayChangeRoom()) room.FillMissingSeats();
+            };
             waiting = root.Q<Label>("waiting");
             count = root.Q<Label>("count");
 
@@ -73,14 +84,16 @@ namespace BaseGame.UI
             };
 
             guideRow.AddToClassList("option");
+            guideRow.AddToClassList("room__setup-header");
             guideRow.AddToClassList("row");
-            var newHere = new Label(GuideText.NewHere);
-            newHere.AddToClassList("body-text");
-            newHere.AddToClassList("option__label");
-            guideRow.Add(newHere);
+            var settingsTitle = new Label("Game settings");
+            settingsTitle.AddToClassList("h3");
+            settingsTitle.AddToClassList("option__label");
+            guideRow.Add(settingsTitle);
             guideButton.RemoveFromClassList(Button.ussClassName);
             guideButton.AddToClassList("btn");
             guideButton.AddToClassList("room__guide");
+            guideButton.AddToClassList("btn--secondary");
             guideButton.clicked += () =>
             {
                 ui.ShowGuide();
@@ -92,20 +105,19 @@ namespace BaseGame.UI
             listRow.AddToClassList("row");
             var words = new VisualElement();
             words.AddToClassList("option__label");
-            var name = new Label(UiText.ShowInList);
+            var name = new Label("Room access");
             name.AddToClassList("body-text");
             words.Add(name);
             listWhy.AddToClassList("caption");
             listWhy.AddToClassList("option__why");
             words.Add(listWhy);
             listRow.Add(words);
-            listRow.Add(listToggle);
-            listToggle.OnChanged += on =>
-            {
-                ui.SetListed(on);
-                // It moves when the server says so.
-                listToggle.SetWithoutNotify(ui.Link.IsListed);
-            };
+            access.RemoveFromClassList(Button.ussClassName);
+            access.AddToClassList("btn");
+            access.AddToClassList("btn--secondary");
+            access.AddToClassList("room__guide");
+            access.clicked += () => ui.ChooseAccess(false);
+            listRow.Add(access);
             room.OnChanged += Refresh;
         }
 
@@ -148,45 +160,51 @@ namespace BaseGame.UI
         public void PickGame()
         {
             if (!Ui.MayChangeRoom()) return;
-            var list = new VisualElement();
-            list.AddToClassList("game-list");
+            BoardGame initial = room.Game;
+            var menu = new ChoiceMenu<BoardGame>(initial, "game-list");
             foreach (BoardGame game in DraftRoom.Games)
             {
-                var button = new Button(() =>
-                {
-                    Ui.Dialog.Hide();
-                    if (Ui.Link.People.Count > DraftRoom.SeatsFor(game) + 10)
-                        Ui.Toast("Too many people for this game. Only ten can watch.");
-                    else room.SetGame(game);
-                });
-                button.RemoveFromClassList(Button.ussClassName);
-                button.AddToClassList("game-choice");
-                button.EnableInClassList("game-choice--on", game == room.Game);
-                var art = new VisualElement();
-                art.AddToClassList("room__game-art");
-                art.AddToClassList(ArtClass(game));
-                var icon = new VisualElement();
-                icon.AddToClassList("icon");
-                icon.AddToClassList(IconClass(game));
-                art.Add(icon);
-                button.Add(art);
-                var name = new Label(UiText.GameName(game));
-                name.AddToClassList("h3");
-                var words = new VisualElement();
-                words.AddToClassList("game-choice__words");
-                words.Add(name);
-                button.Add(words);
-                var line = new Label(UiText.GameLine(game).Replace(", ", "\n"));
-                line.AddToClassList("caption");
-                words.Add(line);
-                list.Add(button);
+                string details = UiText.GameLine(game).Replace(", ", "\n");
+                menu.AddOption(game, UiText.GameName(game), details, new GameCover { Game = game });
             }
-            Ui.Dialog.Show("Change game", string.Empty, null, null, "Cancel", content: list);
+            var hint = new Label();
+            hint.AddToClassList("game-list__hint");
+            menu.Add(hint);
+            void Preview()
+            {
+                int capacity = DraftRoom.SeatsFor(menu.Selected);
+                hint.text = Ui.Link.People.Count > capacity + 10 ? "Too many people for this game. Only ten can watch."
+                    : room.Players.Count(p => p.Seat >= 0) > capacity
+                        ? $"Only {capacity} seats. Extra players will watch and extra bots will leave."
+                        : menu.Selected == initial ? "Choose another game to switch." : GuideText.Goal(menu.Selected);
+                Ui.Dialog.Refresh();
+            }
+            menu.Changed += Preview;
+            Ui.Dialog.Show("Change game", string.Empty, "Switch game", () =>
+            {
+                if (!Ui.MayChangeRoom()) return;
+                if (Ui.Link.People.Count > DraftRoom.SeatsFor(menu.Selected) + 10)
+                    Ui.Toast("Too many people for this game. Only ten can watch.");
+                else room.SetGame(menu.Selected);
+            }, "Cancel", content: menu, canConfirm: () => menu.Selected != initial &&
+                Ui.Link.People.Count <= DraftRoom.SeatsFor(menu.Selected) + 10);
+            Preview();
         }
 
         private void Refresh()
         {
-            for (int i = 0; i < SeatCount; i++) seats[i].Show(room.AtSeat(i), room.You.IsHost);
+            // Keep a six-seat table balanced, with seat order unchanged.
+            int firstRow = room.MaxSeats == 6 ? 3 : SeatsInRow;
+            if (rows[0].childCount != firstRow)
+            {
+                if (firstRow == 3) rows[1].Insert(0, seats[3]);
+                else rows[0].Add(seats[3]);
+            }
+            for (int i = 0; i < SeatCount; i++)
+            {
+                seats[i].style.display = i < room.MaxSeats ? DisplayStyle.Flex : DisplayStyle.None;
+                seats[i].Show(room.AtSeat(i), room.You.IsHost);
+            }
             // Seats this game does not use are left out, so an empty seat always means "someone can sit here".
             rows[1].style.display = room.MaxSeats > SeatsInRow ? DisplayStyle.Flex : DisplayStyle.None;
             var queue = new List<string>();
@@ -219,29 +237,31 @@ namespace BaseGame.UI
             bool isHost = room.You.IsHost;
             changeGame.style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
             Root.Q("lock").style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
+            int missing = room.MissingPlayers;
+            fillBots.style.display = isHost && missing > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            fillBots.text = missing == 1 ? "Add 1 bot" : $"Add {missing} bots";
             waiting.text = reason;
-            waiting.style.display = reason.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (isHost && missing > 0 && Ui.Link.Status == BaseGame.Core.RoomStatus.Open)
+                waiting.text = missing == 1 ? "Invite a friend or add a bot to start." : $"Invite friends or add {missing} bots to start.";
+            waiting.style.display = waiting.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             bool isReady = room.You.IsReady;
             start.text = isHost ? UiText.Start : isReady ? UiText.NotReady : UiText.Ready;
             start.EnableInClassList("btn--primary", isHost || !isReady);
             start.EnableInClassList("btn--secondary", !isHost && isReady);
-            start.EnableInClassList("btn--off", isHost && !Ui.CanStart);
+            start.SetEnabled(!isHost || missing == 0);
+            start.EnableInClassList("btn--off", isHost && missing == 0 && !Ui.CanStart);
 
-            // Gold until this device has seen how the game works.
-            bool isKnown = Ui.Settings.KnowsGame(room.Game.ToString());
-            guideButton.EnableInClassList("btn--primary", !isKnown);
-            guideButton.EnableInClassList("btn--secondary", isKnown);
             listRow.style.display = Ui.HasRoomList ? DisplayStyle.Flex : DisplayStyle.None;
-            listToggle.SetWithoutNotify(Ui.Link.IsListed);
-            listToggle.SetEnabled(isHost);
+            access.text = Ui.Link.IsListed ? "Public" : "Private";
+            access.SetEnabled(isHost);
             listWhy.text = room.IsLocked ? UiText.HiddenByLock
                 : Ui.Link.IsListed && room.Players.Count >= room.MaxSeats ? UiText.HiddenByCapacity
                 : UiText.WhoCanJoin(Ui.Link.IsListed);
             // The room can change a setting by itself, for example when a fourth player makes a race too long.
-            foreach ((DraftOption option, SegmentedChoice pills) in choices)
+            foreach ((DraftOption option, ChoiceMenu<int> menu) in choices)
             {
-                pills.Select(option.Selected);
-                pills.SetEnabled(isHost);
+                menu.SetWithoutNotify(option.Selected);
+                menu.SetEnabled(isHost);
             }
             foreach ((DraftOption option, SwitchToggle toggle) in switches)
             {
@@ -258,7 +278,10 @@ namespace BaseGame.UI
 
         private void BuildOptions()
         {
+            if (Ui.Dialog.IsShowing(FinishEditing)) Ui.Dialog.Hide();
             options.Clear();
+            settingsGrid.Clear();
+            summaries.Clear();
             choices.Clear();
             switches.Clear();
             lines.Clear();
@@ -266,21 +289,173 @@ namespace BaseGame.UI
             watching.style.whiteSpace = WhiteSpace.Normal;
             options.Add(watching);
             options.Add(guideRow);
+            options.scrollOffset = UnityEngine.Vector2.zero;
+            settingsGrid.AddToClassList("setup-grid");
+            options.Add(settingsGrid);
             options.Add(listRow);
-            if (room.Game == BoardGame.FullMoon)
+            switch (room.Game)
             {
-                deck.AddToClassList("body-text");
-                deck.style.whiteSpace = WhiteSpace.Normal;
-                options.Add(deck);
+                case BoardGame.HomeStretch:
+                    Group("Race rules", "horse-fill", RuleSet);
+                    Group("Horses & dice", "dice-five", Horses, Dice);
+                    TimerGroup();
+                    Group("Moves & rolls", "footprints-fill", AutoMove, ExtraAfterCapture, ExtraAfterHome);
+                    break;
+                case BoardGame.LastCard:
+                    Group("Game length", "trophy", GameLength);
+                    TimerGroup();
+                    Group("Draw rules", "cards-three-fill", Stacking, Mix, DrawUntilPlay, NoChallenge);
+                    Group("Special plays", "shuffle", DoublePlay, SevenZero, JumpIn);
+                    break;
+                case BoardGame.BillionStreet:
+                    Group("Match type", "buildings-fill", Match);
+                    TimerGroup();
+                    Group("Instant wins", "trophy", WinBySide, WinByGroups, WinByResorts);
+                    Group("Property deals", "arrows-left-right", Trading, Auctions, Buyouts);
+                    break;
+                case BoardGame.FiveInARow:
+                    Group("Bot difficulty", "robot", BotLevel);
+                    TimerGroup();
+                    Group("Wins needed", "trophy", WinsNeeded);
+                    Group("Board rules", "hash-straight-fill", BlockedEnds, Swap2);
+                    break;
+                case BoardGame.ShortFuse:
+                    TimerGroup();
+                    Group("Ghost voting", "ghost-fill", Ghosts);
+                    break;
+                case BoardGame.FullMoon:
+                    Group("Talk time", "chat-circle-dots", TalkTime);
+                    Group("Village roles", "moon-stars-fill", Seer, Guard, Witch, Hunter, Cupid);
+                    deck.AddToClassList("room__deck");
+                    deck.style.whiteSpace = WhiteSpace.Normal;
+                    options.Add(deck);
+                    break;
             }
-            foreach (DraftOption option in room.Options)
+        }
+
+        private void TimerGroup() => Group("Turn timer", "timer", TurnSpeed);
+
+        private void Group(string title, string icon, params string[] keys)
+        {
+            var settings = keys.Select(key => room.Options.Single(o => o.Label == key)).ToArray();
+            var tile = new Button(() => EditGroup(title, settings)) { name = "setup-" + icon };
+            tile.RemoveFromClassList(Button.ussClassName);
+            tile.AddToClassList("setup-tile");
+            var symbol = new VisualElement { pickingMode = PickingMode.Ignore };
+            symbol.AddToClassList("icon");
+            symbol.AddToClassList("icon-" + icon);
+            symbol.AddToClassList("setup-tile__art");
+            symbol.AddToClassList("setup-tile__art--" + settingsGrid.childCount);
+            tile.Add(symbol);
+            var arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+            arrow.AddToClassList("icon");
+            arrow.AddToClassList("icon-caret-right");
+            arrow.AddToClassList("setup-tile__arrow");
+            tile.Add(arrow);
+            var heading = new Label(title) { pickingMode = PickingMode.Ignore };
+            heading.AddToClassList("setup-tile__heading");
+            tile.Add(heading);
+            var value = new Label { pickingMode = PickingMode.Ignore };
+            value.AddToClassList("setup-tile__value");
+            tile.Add(value);
+            summaries.Add((value, settings));
+            settingsGrid.Add(tile);
+        }
+
+        private string Summary(DraftOption[] settings)
+        {
+            DraftOption first = settings[0];
+            if (first.Label == TurnSpeed)
             {
-                DraftOption current = option;
+                int seconds = Ui.Numbers.TurnSeconds(room.Game, (BaseGame.Data.TurnSpeed)first.Selected);
+                return seconds == 0 ? "No limit" : seconds + " sec";
+            }
+            if (first.Label == Horses)
+                return first.Choices[first.Selected] + " horses · " + settings[1].Choices[settings[1].Selected];
+            if (first.Label == WinsNeeded) return "First to " + first.Choices[first.Selected];
+            if (first.Choices != null) return first.Choices[first.Selected];
+            if (settings.Length == 1) return first.IsOn ? "On" : "Off";
+            int active = settings.Count(o => o.IsOn);
+            if (active == 0) return "All off";
+            if (active == settings.Length) return "All on";
+            if (active == 1)
+            {
+                string key = settings.First(o => o.IsOn).Label;
+                if (key == AutoMove) return "Auto-move";
+                if (key.Length <= 12) return key;
+            }
+            return active + " of " + settings.Length + " on";
+        }
+
+        // Room options are live. Done, Back and the close button all keep changes.
+        private void FinishEditing()
+        {
+            choices.Clear();
+            switches.Clear();
+            lines.Clear();
+        }
+
+        private void EditGroup(string title, DraftOption[] settings)
+        {
+            choices.Clear();
+            switches.Clear();
+            lines.Clear();
+            var detail = new VisualElement();
+            detail.AddToClassList("setup-detail");
+            foreach (DraftOption option in settings)
+            {
+                if (option.Choices != null)
+                {
+                    if (settings.Length > 1)
+                    {
+                        var heading = new Label(option.Label == Horses ? "Horses per player" : "Dice per turn");
+                        heading.AddToClassList("h3");
+                        detail.Add(heading);
+                    }
+                    var menu = new ChoiceMenu<int>(option.Selected, "setup-choices");
+                    if (settings.Length > 1) menu.AddToClassList("setup-choices--pair");
+                    for (int i = 0; i < option.Choices.Length; i++)
+                    {
+                        var preview = new DraftOption { Label = option.Label, Selected = i, Choices = option.Choices };
+                        string caption = GuideText.About(preview, room.Game, Ui.Numbers);
+                        string name = option.Choices[i];
+                        if (option.Label == Horses)
+                        {
+                            name += " horses";
+                            caption = i == 0 ? "Full race" : "Short race";
+                        }
+                        if (option.Label == Dice) caption = i == 0 ? "One move" : "Move once per die";
+                        if (option.Label == WinsNeeded) name = "First to " + name;
+                        if (option.Label == TalkTime) caption = "Discussion before each vote";
+                        menu.AddOption(i, name, caption, Picture(option.Label, i));
+                    }
+                    menu.Changed += () =>
+                    {
+                        room.SetChoice(option, menu.Selected);
+                        Explain();
+                    };
+                    menu.SetEnabled(room.You.IsHost);
+                    choices.Add((option, menu));
+                    detail.Add(menu);
+                    continue;
+                }
+
                 var row = new VisualElement();
                 row.AddToClassList("option");
+                row.AddToClassList("row");
                 var words = new VisualElement();
                 words.AddToClassList("option__label");
-                var label = new Label(option.Label);
+                words.AddToClassList("grow");
+                var label = new Label(option.Label switch
+                {
+                    Mix => "Mix +2 and +4 cards",
+                    AutoMove => "Automatic moves",
+                    ExtraAfterCapture => "Capture bonus",
+                    ExtraAfterHome => "Home bonus",
+                    Ghosts => "Eliminated players vote",
+                    Trading => "Trading",
+                    _ => option.Label
+                });
                 label.AddToClassList("body-text");
                 words.Add(label);
                 var line = new Label();
@@ -288,40 +463,65 @@ namespace BaseGame.UI
                 line.AddToClassList("option__why");
                 words.Add(line);
                 lines.Add((option, line));
+                var art = Picture(option.Label, 0);
+                row.Add(art);
                 row.Add(words);
-                if (option.Choices != null)
-                {
-                    row.AddToClassList("option--stacked");
-                    var choice = new SegmentedChoice();
-                    choice.SetChoices(option.Choices, option.Selected);
-                    choice.OnPicked += index =>
-                    {
-                        room.SetChoice(current, index);
-                        // One choice can change another.
-                        foreach ((DraftOption other, SegmentedChoice pills) in choices) pills.Select(other.Selected);
-                        foreach ((DraftOption other, SwitchToggle toggle) in switches)
-                        {
-                            toggle.SetWithoutNotify(other.IsOn);
-                            toggle.SetEnabled(room.You.IsHost && CanChange(other));
-                        }
-                        Explain();
-                    };
-                    choice.SetEnabled(room.You.IsHost);
-                    choices.Add((option, choice));
-                    row.Add(choice);
-                }
-                else
-                {
-                    row.AddToClassList("row");
-                    var toggle = new SwitchToggle();
-                    toggle.SetWithoutNotify(option.IsOn);
-                    toggle.OnChanged += on => room.SetSwitch(current, on);
-                    toggle.SetEnabled(room.You.IsHost && CanChange(option));
-                    switches.Add((option, toggle));
-                    row.Add(toggle);
-                }
-                options.Add(row);
+                var toggle = new SwitchToggle();
+                toggle.SetWithoutNotify(option.IsOn);
+                toggle.OnChanged += on => { room.SetSwitch(option, on); Explain(); };
+                toggle.SetEnabled(room.You.IsHost && CanChange(option));
+                switches.Add((option, toggle));
+                words.RegisterCallback<ClickEvent>(_ => toggle.Toggle());
+                row.Add(toggle);
+                detail.Add(row);
             }
+            Explain();
+            Ui.Dialog.Show(title, room.You.IsHost ? string.Empty : "Only the host can change these settings.",
+                "Done", FinishEditing, null, content: detail, closeOnly: true, onSecondary: FinishEditing);
+        }
+
+        private static VisualElement Picture(string key, int index)
+        {
+            if (key == Horses)
+            {
+                var pieces = new VisualElement { pickingMode = PickingMode.Ignore };
+                pieces.AddToClassList("guide-art");
+                pieces.AddToClassList("setup-horses");
+                int count = index == 0 ? 4 : 2;
+                for (int i = 0; i < count; i++) pieces.Add(new HorseView());
+                return pieces;
+            }
+            GuidePicture picture = key switch
+            {
+                AutoMove => GuidePicture.Horse,
+                Dice => index == 0 ? GuidePicture.Die : GuidePicture.Dice,
+                RuleSet => index == 0 ? GuidePicture.Star : GuidePicture.Home,
+                ExtraAfterCapture => GuidePicture.Sent,
+                ExtraAfterHome => GuidePicture.Home,
+                Stacking or Mix or NoChallenge => GuidePicture.CardWild,
+                DoublePlay or JumpIn => GuidePicture.CardOne,
+                SevenZero => GuidePicture.CardSeven,
+                DrawUntilPlay or GameLength => GuidePicture.CardBack,
+                Seer => GuidePicture.Seer,
+                Witch => GuidePicture.Witch,
+                Guard => GuidePicture.Guard,
+                Hunter => GuidePicture.Hunter,
+                Cupid => GuidePicture.Cupid,
+                TalkTime => GuidePicture.Talk,
+                Match or Buyouts => GuidePicture.Buy,
+                Auctions => GuidePicture.Coin,
+                Trading or Swap2 => GuidePicture.Swap,
+                BlockedEnds => GuidePicture.Blocked,
+                Ghosts => GuidePicture.Firecracker,
+                BotLevel => GuidePicture.Cross,
+                _ => GuidePicture.Trophy
+            };
+            if (key != TurnSpeed) return new GuideArt(picture);
+            var clock = new VisualElement { pickingMode = PickingMode.Ignore };
+            clock.AddToClassList("icon");
+            clock.AddToClassList(index == 3 ? "icon-prohibit" : "icon-timer");
+            clock.AddToClassList("setup-clock");
+            return clock;
         }
 
         private bool CanChange(DraftOption option) =>
@@ -347,6 +547,7 @@ namespace BaseGame.UI
                 string opening = room.Deck.StartsWithTalk(count) ? "Discussion first" : room.Deck.QuietOpening(count) ? "Quiet first night" : "Attack on night one";
                 deck.text = (seats < count ? "Deck needs " : "Secret deal for ") + count + " players\n" + string.Join(" · ", cards) + "\n" + opening;
             }
+            foreach (var summary in summaries) summary.Value.text = Summary(summary.Settings);
             foreach ((DraftOption option, Label line) in lines) line.text = GuideText.About(option, room.Game, Ui.Numbers);
         }
 
@@ -446,9 +647,9 @@ namespace BaseGame.UI
                 Toggle(voice, taken && who.InVoice);
                 playerName.text = taken ? who.Name : canChange ? "Add bot" : "Sit here";
                 Toggle(playerName, true);
-                status.text = !taken ? "Empty seat"
-                    : who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsHost ? "Host" : who.IsReady ? "Ready" : "Not ready";
+                Toggle(status, taken);
                 if (!taken) return;
+                status.text = who.IsYou ? "You" : who.IsBot ? canChange ? "Remove" : "Bot" : who.IsHost ? "Host" : who.IsReady ? "Ready" : "Not ready";
                 avatar.Avatar = who.Avatar;
                 avatar.Seat = seat;
                 bool silent = who.IsMuted || who.IsMutedForMe;

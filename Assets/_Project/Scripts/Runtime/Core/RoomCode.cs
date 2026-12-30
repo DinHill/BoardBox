@@ -11,6 +11,25 @@ namespace BaseGame.Core
         public const string Alphabet = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
         public const int Length = 6;
 
+        /// <summary>Accept a code, the shared invite URL, or the address after its redirect.</summary>
+        public static string FromInput(string input)
+        {
+            if (string.IsNullOrEmpty(input) || !input.Contains("/")) return Normalize(input);
+            if (!System.Uri.TryCreate(input.Trim(), System.UriKind.Absolute, out var url) ||
+                (url.Scheme != "https" && url.Scheme != "http")) return string.Empty;
+
+            string path = url.AbsolutePath.TrimEnd('/');
+            string value;
+            if (path.StartsWith("/r/", System.StringComparison.Ordinal)) value = path.Substring(3);
+            else if (path.Length == 0 && url.Query.StartsWith("?room=", System.StringComparison.Ordinal))
+                value = url.Query.Substring(6).Split('&')[0];
+            else return string.Empty;
+
+            string code = value.ToUpperInvariant();
+            if (code.Length == Length + 1 && code[3] == '-') code = code.Remove(3, 1);
+            return IsComplete(code) ? code : string.Empty;
+        }
+
         /// <summary>Keeps only allowed characters, in upper case, at most <see cref="Length"/> of them.</summary>
         public static string Normalize(string typed)
         {

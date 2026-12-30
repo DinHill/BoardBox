@@ -14,7 +14,47 @@ namespace BaseGame.Tests
             return room;
         }
 
+        [Test]
+        public void PracticeStartsTheSelectedGameWithPlayableSeats()
+        {
+            foreach (BoardGame game in DraftRoom.Games)
+            {
+                DraftRoom room = OpenRoom();
+                room.PreparePractice(game);
+                Assert.AreEqual(game, room.Game);
+                Assert.AreEqual(string.Empty, room.WaitingFor(), game.ToString());
+                int bots = game == BoardGame.FullMoon ? room.Deck.Minimum - 1 :
+                    game == BoardGame.FiveInARow ? 1 : 3;
+                Assert.AreEqual(bots, room.BotCount, game.ToString());
+            }
+        }
+
+        [Test]
+        public void FillMissingSeatsStopsAtTheMinimumAndDoesNotStartTheGame()
+        {
+            foreach (BoardGame game in DraftRoom.Games)
+            {
+                var room = OpenRoom();
+                room.SetGame(game);
+                int needed = game == BoardGame.FullMoon ? room.Deck.Minimum - 1 : 1;
+                Assert.AreEqual(needed, room.MissingPlayers);
+                room.FillMissingSeats();
+                room.FillMissingSeats();
+                Assert.AreEqual(needed, room.BotCount);
+                Assert.AreEqual(0, room.MissingPlayers);
+                Assert.AreEqual(string.Empty, room.WaitingFor());
+            }
+        }
+
         // ---- Room codes ----
+
+        [TestCase("abc 234", "ABC234")]
+        [TestCase("https://example.org/r/abc-234/?from=chat", "ABC234")]
+        [TestCase("http://localhost:8787/?room=KTM482", "KTM482")]
+        [TestCase("https://example.org/r/ABC2345", "")]
+        [TestCase("https://example.org/other", "")]
+        public void RoomInputReadsOnlyTheInviteCode(string input, string expected) =>
+            Assert.AreEqual(expected, RoomCode.FromInput(input));
 
         [TestCase("abc-234", "ABC234")]
         [TestCase(" a b c 2 3 4 5 6", "ABC234")]

@@ -39,7 +39,6 @@ namespace BaseGame.UI
     {
         public const string Title = "How to play";
         public const string InThisRoom = "In this room";
-        public const string NewHere = "New here?";
         public const string Hint = "First time? The ? at the top explains the game";
         public const string Open = "How to play";
 
@@ -93,7 +92,7 @@ namespace BaseGame.UI
                 case RoomOptions.Horses: return picked == 0 ? "The full race." : "A shorter race. Default for Vietnamese games with three or four players.";
                 case RoomOptions.ExtraAfterCapture: return "Roll again after you send a horse back.";
                 case RoomOptions.ExtraAfterHome: return "Roll again when a horse gets home.";
-                case RoomOptions.AutoMove: return "Moves automatically only when both die and horse are unambiguous.";
+                case RoomOptions.AutoMove: return "Move for me when there’s only one choice of die and horse.";
                 case RoomOptions.Match:
                     BillionStreetConfig street = numbers.Street(picked == 1);
                     return "The richest wins after " + street.RoundCap + " rounds" + (street.TimeCap > 0f ? " or " + (int)(street.TimeCap / 60f) + " minutes." : ".");

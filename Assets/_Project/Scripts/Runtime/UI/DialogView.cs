@@ -121,6 +121,7 @@ namespace BaseGame.UI
         private void FocusFirst(bool danger)
         {
             VisualElement first = content.Q<TextField>();
+            first ??= content.Q<Button>(className: "choice-item--selected");
             if (first == null && danger && CanDismiss) first = secondary;
             if (first == null && primary.style.display != DisplayStyle.None) first = primary;
             if (first == null) first = CanDismiss ? close : content.Q<Button>() ?? secondary;

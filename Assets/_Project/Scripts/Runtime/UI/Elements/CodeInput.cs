@@ -48,7 +48,7 @@ namespace BaseGame.UI
 
         private void Apply(string typed)
         {
-            string clean = RoomCode.Normalize(typed);
+            string clean = RoomCode.FromInput(typed);
             if (typed != clean)
             {
                 field.SetValueWithoutNotify(clean);

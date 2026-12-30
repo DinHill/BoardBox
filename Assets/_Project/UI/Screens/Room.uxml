@@ -5,6 +5,7 @@
                 <ui:Label text="Players" class="h2 on-dark" />
                 <ui:Label name="count" class="h2 on-dark room__count" />
                 <ui:VisualElement class="grow" />
+                <ui:Button name="fill-bots" class="btn btn--secondary room__fill" />
                 <ui:Button name="lock" class="btn btn--secondary room__lock"><ui:VisualElement name="lock-icon" class="icon icon-lock-simple-open btn__icon" /><ui:Label name="lock-text" text="Lock" /></ui:Button>
             </ui:VisualElement>
             <ui:VisualElement class="room__seats">

@@ -53,6 +53,8 @@
 .react { display: none; }
 .help { display: none; }
 .app--in-game .help { display: flex; }
+.phone.app--room .help { display: flex; }
+.phone .room__setup-header { display: none; }
 .app .help__mark { -unity-font-definition: var(--display-font); font-size: 34px; -unity-text-align: middle-center; color: var(--ink); }
 .app--in-game .react--on { display: flex; }
 /* Copy and Invite are for the room. At the table their place goes to the reactions. */
@@ -159,6 +161,12 @@
 .game-tile__text { padding: 8px 4px; align-items: center; }
 .game-tile__name { font-size: 25px; }
 .game-tile--selected .small { color: var(--ink); }
+.game-tile__check { display: none; position: absolute; top: 6px; left: 6px; width: 38px; height: 38px; border-radius: 20px; background-color: var(--gold); background-size: 68% 68%; background-position: center; background-repeat: no-repeat; }
+.game-tile--selected .game-tile__check { display: flex; }
+.phone .game-tile__check { width: 24px; height: 24px; top: 3px; left: 3px; }
+.home__buttons .btn__icon { width: 28px; height: 28px; }
+.phone .home__feature .btn__icon, .phone .home__buttons .btn__icon { width: 22px; height: 22px; margin-right: 5px; }
+.phone.upright .home__buttons .btn__icon { display: none; }
 .short .home { padding: 64px 0 22px; }
 .short .home__games { margin: 22px 0 72px; }
 .short .game-tile__text { padding: 4px 0; }
@@ -208,6 +216,9 @@
 .phone.upright .home__buttons > .btn { font-size: 17px; padding: 0 10px; margin: 0 3px; }
 .home__top .icon-button { margin-left: 10px; }
 .home__help-label { display: none; margin-left: 10px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--ink); }
+.desktop .home__help { flex-direction: row; width: auto; padding: 0 20px; }
+.desktop .home__help-label { display: flex; }
+.desktop.upright .home__help-label { display: none; }
 
 /* ---- Name ---- */
 .name { align-items: center; justify-content: center; }
@@ -242,9 +253,13 @@
 .room__header { flex-shrink: 0; margin: 0 8px 8px 8px; }
 .app .room__count { margin-left: 12px; color: var(--gold); }
 .room__lock { margin: 0; }
+.room__fill { margin: 0 12px 0 0; padding: 0 18px; }
+.phone .room__fill { margin-right: 8px; min-height: 60px; padding: 0 12px; font-size: 20px; }
+.room__start:disabled { opacity: 1; background-color: var(--cream-shade); color: var(--ink-soft); border-bottom-color: var(--cream-edge); }
+.room__start:disabled:hover { scale: 1; }
 .room__seats { flex-grow: 1; flex-basis: 0; justify-content: center; }
 .room__row { flex-grow: 1; flex-shrink: 1; flex-basis: 0; max-height: 316px; flex-direction: row; justify-content: center; }
-.room__right { width: 420px; flex-shrink: 0; padding: 20px; }
+.room__right { width: 510px; flex-shrink: 0; padding: 20px; }
 .room__game { flex-shrink: 0; margin-bottom: 8px; }
 .room__game-art { width: 72px; height: 72px; flex-shrink: 0; margin-right: 16px; align-items: center; justify-content: center; border-radius: 16px; }
 .game-tile__art--red { background-color: var(--red); }
@@ -260,12 +275,19 @@
 .room__start { flex-grow: 1; flex-basis: 0; margin: 10px 0 0 0; }
 .room__ask { margin-left: 8px; }
 .room__buttons--two > .btn { padding: 0 6px; font-size: 18px; }
-.option { min-height: 56px; padding: 4px 10px 4px 4px; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: var(--cream-shade); }
-.option--stacked { min-height: 0; padding: 8px 10px 12px 4px; }
+.option { flex-shrink: 0; min-height: 70px; padding: 10px 12px 10px 6px; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: var(--cream-shade); }
 .option__label { flex-shrink: 1; }
+.option__label > .body-text { -unity-font-definition: var(--heavy-font); font-size: 22px; }
+.room__deck { font-size: 19px; -unity-font-definition: var(--bold-font); padding: 12px; margin: 10px 12px 0 0; background-color: var(--cream-shade); border-radius: 14px; }
+.room__game { border-bottom-width: 2px; border-bottom-color: var(--cream-edge); padding-bottom: 12px; }
+.room__options .caption { font-size: 18px; }
+.phone .room__options .caption, .narrow .room__options .caption { font-size: 16px; }
+.phone .option, .narrow .option { padding: 6px 10px 6px 2px; min-height: 58px; }
+.phone .option__label > .body-text, .narrow .option__label > .body-text { font-size: 19px; }
+.phone .option .h3, .narrow .option .h3 { font-size: 20px; }
+.phone .room__game { padding-bottom: 5px; }
 .option__why { margin: 0 12px 4px 0; white-space: normal; }
 .room__guide { min-height: 50px; margin: 4px 0; padding: 0 18px; border-radius: 22px; font-size: 18px; }
-.app .option--stacked > .option__label { margin-bottom: 6px; }
 
 .seat-tile {
     flex-grow: 1; flex-basis: 0; max-width: 340px; margin: 8px; padding: 8px; align-items: center; justify-content: center; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 30px;
@@ -285,11 +307,11 @@
 .seat-tile--empty .seat-tile__name, .seat-tile--empty .seat-tile__status { color: var(--cream); }
 
 .short .room__people { margin-right: 24px; }
-.short .room__right { width: 380px; padding: 16px; }
+.short .room__right { width: 438px; padding: 16px; }
 .short .seat-tile .avatar { width: 104px; height: 104px; }
 .short .seat-tile { border-radius: 24px; }
 .narrow .room__people { margin-right: 16px; }
-.narrow .room__right { width: 330px; padding: 14px; }
+.narrow .room__right { width: 360px; padding: 14px; }
 .narrow .room__game-art, .phone .room__game-art { width: 56px; height: 56px; margin-right: 12px; }
 .narrow .room__game-art > .icon, .phone .room__game-art > .icon { width: 36px; height: 36px; }
 .narrow .segmented__pill, .phone .segmented__pill { padding: 0 8px; font-size: 16px; }
@@ -335,22 +357,38 @@
 .phone.upright .seat-tile__crown { left: 5px; }
 .phone.upright .seat-tile__tick { right: 5px; }
 
-.game-list { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.game-choice { width: 220px; margin: 6px; padding: 14px 8px; align-items: center; border-width: 3px; border-color: var(--cream-shade); border-radius: 16px; background-color: var(--cream); color: var(--ink); }
-.game-choice:hover { background-color: var(--cream-shade); }
-.game-choice--on { border-color: var(--gold-dark); }
-.game-choice .room__game-art { margin: 0 0 12px 0; }
-.game-choice .caption { -unity-text-align: upper-center; }
-.game-choice__words { align-items: center; }
-.phone .game-choice__words { align-items: flex-start; }
-.phone .game-choice { flex-direction: row; width: 238px; margin: 4px; padding: 7px 8px; justify-content: flex-start; }
-.phone .game-choice .room__game-art { margin: 0 8px 0 0; }
-.phone .game-choice .caption { -unity-text-align: upper-left; }
-.phone .game-choice .h3 { font-size: 19px; }
-.phone.upright .game-choice { width: 47%; padding: 7px 5px; }
-.phone.upright .game-choice .room__game-art { width: 44px; height: 44px; margin-right: 6px; }
-.phone.upright .game-choice .room__game-art > .icon { width: 30px; height: 30px; }
-.phone.upright .game-choice .h3 { font-size: 17px; }
+.choice-menu { width: 100%; }
+.choice-item { margin: 6px; padding: 0; border-width: 3px; border-color: var(--cream-edge); border-radius: 20px; background-color: #FFFAF1; color: var(--ink); overflow: hidden; transition: background-color 120ms, scale 100ms; }
+.choice-item:hover { background-color: #FFE8B8; border-color: var(--gold-dark); }
+.choice-item:active { scale: 0.98; }
+.choice-item--selected { border-color: var(--gold-dark); background-color: #FFE4A4; }
+.choice-item__check { flex-shrink: 0; width: 34px; height: 34px; border-radius: 18px; background-color: var(--cream); border-width: 2px; border-color: var(--cream-edge); }
+.choice-item--selected .choice-item__check { background-image: url("../Icons/icon-check.png"); background-size: 70% 70%; background-position: center; background-repeat: no-repeat; -unity-background-image-tint-color: var(--ink); background-color: var(--gold); border-color: var(--gold-dark); }
+.access-list .choice-item { flex-direction: row; align-items: center; padding: 18px 22px; min-height: 124px; }
+.access-list .choice-item__art { width: 44px; height: 44px; }
+.access-list .choice-item__words { flex-grow: 1; flex-basis: 0; margin: 0 20px; }
+.access-list .caption { font-size: 21px; -unity-text-align: upper-left; }
+.access-list .h3 { font-size: 28px; -unity-text-align: upper-left; }
+.phone .access-list .choice-item { margin: 4px 0; padding: 12px; min-height: 100px; }
+.phone .access-list .caption { font-size: 18px; }
+.phone .access-list .choice-item__words { margin: 0 12px; }
+.phone .access-list .choice-item__art { width: 34px; height: 34px; }
+.game-list { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.game-list .choice-item { width: 31%; align-items: center; }
+.game-list .choice-item__art { width: 100%; height: 108px; overflow: hidden; }
+.game-list .choice-item__words { align-items: center; padding: 6px 0 10px; }
+.game-list .caption { -unity-text-align: upper-center; font-size: 17px; }
+.game-list .choice-item__check { position: absolute; top: 6px; left: 6px; display: none; }
+.game-list .choice-item--selected .choice-item__check { display: flex; }
+.game-list__hint { width: 96%; font-size: 20px; white-space: normal; -unity-text-align: middle-center; margin-top: 10px; }
+.phone .game-list .choice-item { margin: 4px; }
+.phone .game-list .choice-item__art { height: 56px; }
+.phone .game-list .choice-item__words { padding: 2px 0 4px; }
+.phone .game-list .h3 { font-size: 20px; }
+.phone .game-list .caption { font-size: 15px; }
+.phone .game-list__hint { font-size: 17px; margin-top: 4px; }
+.phone.upright .game-list .choice-item { width: 46%; }
+.phone.upright .game-list .choice-item__art { height: 88px; }
 
 /* ---- Last Card table: TableLayout.cs sets every place and size ---- */
 .table__area { flex-grow: 1; }
@@ -794,9 +832,59 @@
 .guide__cover { width: 230px; height: 132px; flex-shrink: 0; margin-right: 22px; border-radius: 20px; overflow: hidden; }
 .guide__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .app .guide__goal { margin-top: 4px; -unity-font-definition: var(--bold-font); font-size: 22px; white-space: normal; }
+/* A compact overview in the lobby. The selected group opens at full dialog width. */
+.setup-grid { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin: 12px 10px 0 0; flex-shrink: 0; }
+.setup-tile { width: 48.5%; margin: 0 0 12px; padding: 12px 14px; align-items: flex-start; background-color: #FFFAF1; border-radius: 18px; border-width: 2px; border-bottom-width: 5px; border-color: var(--cream-edge); color: var(--ink); transition: background-color 120ms, scale 100ms; }
+.setup-tile:hover { background-color: #FFE9BD; border-color: var(--gold-dark); }
+.setup-tile:active { scale: 0.98; }
+.setup-tile__art { width: 46px; height: 46px; border-radius: 14px; background-size: 68% 68%; background-position: center; background-repeat: no-repeat; -unity-background-image-tint-color: var(--cream); margin-bottom: 5px; }
+.setup-tile__art--0 { background-color: #237660; }
+.setup-tile__art--1 { background-color: #4864B5; }
+.setup-tile__art--2 { background-color: #AC4A26; }
+.setup-tile__art--3 { background-color: #8449A4; }
+.setup-tile__arrow { position: absolute; top: 18px; right: 10px; width: 24px; height: 24px; -unity-background-image-tint-color: var(--ink-soft); }
+.setup-tile__heading { font-size: 22px; -unity-font-definition: var(--heavy-font); }
+.setup-tile__value { font-size: 19px; -unity-font-definition: var(--bold-font); color: var(--ink-soft); }
+.phone .setup-tile, .narrow .setup-tile { padding: 8px 10px; margin-bottom: 8px; }
+.phone .setup-tile__heading, .narrow .setup-tile__heading { font-size: 18px; }
+.phone .setup-tile__value, .narrow .setup-tile__value { font-size: 16px; }
+.phone .setup-tile__art, .narrow .setup-tile__art { width: 36px; height: 36px; margin-bottom: 2px; border-radius: 10px; }
+.phone .setup-grid { margin-top: 3px; }
+.phone .setup-tile { padding: 5px 8px; }
+.phone .setup-tile__art { width: 30px; height: 30px; margin-bottom: 0; }
+.phone .setup-tile__arrow { top: 7px; }
+.phone.upright .setup-tile { padding: 8px 10px; }
+.phone.upright .setup-tile__art { width: 36px; height: 36px; }
+.phone.upright .setup-grid--tall { margin-top: 14px; }
+.phone.upright .setup-grid--tall .setup-tile { padding: 16px; margin-bottom: 14px; }
+.phone.upright .setup-grid--tall .setup-tile__art { width: 54px; height: 54px; margin-bottom: 8px; border-radius: 16px; }
+.phone.upright .setup-grid--tall .setup-tile__heading { font-size: 23px; }
+.phone.upright .setup-grid--tall .setup-tile__value { font-size: 20px; }
+.phone.upright .setup-grid--tall .setup-tile__arrow { top: 28px; right: 16px; }
+.setup-detail { width: 100%; }
+.setup-detail > .h3 { margin: 4px 6px; }
+.setup-detail .caption { font-size: 19px; -unity-text-align: upper-left; }
+.setup-detail .option { min-height: 108px; padding: 12px 10px; }
+.setup-detail .option__label > .body-text { font-size: 24px; }
+.setup-choices .choice-item { flex-direction: row; align-items: center; padding: 12px 16px; min-height: 108px; }
+.setup-choices .choice-item__words { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
+.setup-choices .h3 { -unity-text-align: upper-left; }
+.setup-choices--pair { flex-direction: row; justify-content: space-between; margin-bottom: 12px; }
+.setup-choices--pair .choice-item { width: 48%; margin: 0; }
+.setup-clock { width: 54px; height: 54px; margin: 0 24px 0 10px; -unity-background-image-tint-color: var(--cloth); }
+.phone .setup-detail .caption { font-size: 17px; }
+.phone .setup-detail .h3, .phone .setup-detail .option__label > .body-text { font-size: 21px; }
+.phone .setup-choices .choice-item { padding: 8px 10px; min-height: 92px; }
+.phone.upright .setup-choices--pair .choice-item { flex-direction: column; align-items: center; }
+.phone.upright .setup-choices--pair .choice-item__words { flex-basis: auto; align-items: center; margin: 0; }
+.phone.upright .setup-choices--pair .choice-item__check { position: absolute; right: 6px; top: 6px; }
+.phone.upright .setup-choices--pair .guide-art { margin: 0; }
+
 .guide__steps { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .guide__step { flex-direction: row; align-items: center; width: 49%; min-height: 100px; padding: 8px 0; }
 .guide-art { width: 76px; height: 76px; flex-shrink: 0; margin-right: 16px; align-items: center; justify-content: center; }
+.setup-horses { flex-direction: row; flex-wrap: wrap; align-content: center; }
+.setup-horses > * { width: 30px; height: 36px; }
 .guide-art--icon { border-radius: 20px; }
 .guide-art__icon { width: 46px; height: 46px; -unity-background-image-tint-color: var(--cream); }
 .app .guide__heading { -unity-font-definition: var(--heavy-font); font-size: 21px; }

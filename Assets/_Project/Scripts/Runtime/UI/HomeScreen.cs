@@ -73,6 +73,11 @@ namespace BaseGame.UI
                 painting.style.display = DisplayStyle.None;
                 scenery.Add(painting);
                 var tile = root.Q<Button>("game-" + game);
+                var check = new VisualElement { pickingMode = PickingMode.Ignore };
+                check.AddToClassList("icon");
+                check.AddToClassList("icon-check");
+                check.AddToClassList("game-tile__check");
+                tile.Add(check);
                 int index = tiles.Count;
                 tile.clicked += () =>
                 {
@@ -82,7 +87,7 @@ namespace BaseGame.UI
                 tiles.Add(tile);
             }
             Select(selected);
-            root.Q<Button>("play-now").clicked += ui.PlayNow;
+            root.Q<Button>("play-now").clicked += () => ui.PlayNow(FeaturedGame);
             root.Q<Button>("join").clicked += AskCode;
         }
 
@@ -209,14 +214,26 @@ namespace BaseGame.UI
             _ => new Vector2(0.595f, 0.39f)
         };
 
+        public BoardGame FeaturedGame => DraftRoom.Games[selected];
+
         private void Select(int index)
         {
             selected = (index + tiles.Count) % tiles.Count;
-            BoardGame game = DraftRoom.Games[selected];
+            BoardGame game = FeaturedGame;
             for (int i = 0; i < tiles.Count; i++)
                 tiles[i].EnableInClassList("game-tile--selected", i == selected);
             title.text = UiText.GameName(game);
-            count.text = tiles[selected].Q<Label>(className: "small").text;
+            string genre = game switch
+            {
+                BoardGame.LastCard => "Card matching",
+                BoardGame.HomeStretch => "Dice race",
+                BoardGame.BillionStreet => "Property trading",
+                BoardGame.FiveInARow => "Strategy",
+                BoardGame.ShortFuse => "Push your luck",
+                BoardGame.FullMoon => "Social deduction",
+                _ => string.Empty
+            };
+            count.text = genre + "  ·  " + tiles[selected].Q<Label>(className: "small").text;
             if (!moving || UiMotion.Reduced)
             {
                 ShowImmediately();
@@ -393,7 +410,7 @@ namespace BaseGame.UI
         public void AskCode(string previous)
         {
             code.SetCode(previous, true);
-            Ui.Dialog.Show("Join with code", previous.Length == 0 ? "Type the 6 characters your friend sent you." : UiText.Ended(RoomEnd.NoRoom), "Join",
+            Ui.Dialog.Show("Join with code", previous.Length == 0 ? "Enter the 6-character code or paste an invite link." : UiText.Ended(RoomEnd.NoRoom), "Join",
                 () => Ui.JoinRoom(code.Code), "Cancel", content: code, canConfirm: () => RoomCode.IsComplete(code.Code));
             code.OnChanged -= OnCodeChanged;
             code.OnChanged += OnCodeChanged;

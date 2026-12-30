@@ -217,6 +217,19 @@ namespace BaseGame.Gameplay.Draft
             Changed();
         }
 
+        /// <summary>Set up a freshly opened room without queuing bots as spectators.</summary>
+        public void PreparePractice(BoardGame game)
+        {
+            SetGame(game);
+            int seats = game switch
+            {
+                BoardGame.FiveInARow => 2,
+                BoardGame.FullMoon => Deck.Minimum,
+                _ => 4
+            };
+            for (int i = players.Count; i < seats; i++) AddBot();
+        }
+
         /// <summary>Fills one seat with a bot. False when the table is full.</summary>
         public bool AddBot(int seat = -1)
         {
@@ -475,6 +488,22 @@ namespace BaseGame.Gameplay.Draft
             IsOn(RoomOptions.Witch), IsOn(RoomOptions.Hunter), IsOn(RoomOptions.Cupid));
 
         private int FewestPlayers => Game == BoardGame.FullMoon ? Deck.Minimum : 2;
+
+        public int MissingPlayers
+        {
+            get
+            {
+                int missing = FewestPlayers;
+                foreach (DraftPlayer player in players) if (player.Seat >= 0) missing--;
+                return Math.Max(0, missing);
+            }
+        }
+
+        public void FillMissingSeats()
+        {
+            int needed = MissingPlayers;
+            for (int i = 0; i < needed; i++) AddBot();
+        }
 
         private static DraftOption SpeedOption() =>
             new DraftOption { Label = RoomOptions.TurnSpeed, Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };

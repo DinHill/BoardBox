@@ -27,9 +27,11 @@ Open `/` to load Unity. On your first visit, choose an avatar, enter your name a
 
 Home opens on Full Moon. Use the arrows or select a game tile to change the scenery behind the curtains. Turn on **Reduce motion** in Settings to stop the animations and switch scenes instantly. [See the portrait layout](docs/images/home-phone.png).
 
-**Create room** uses the featured game. Select its highlighted tile again to find rooms for that game, or create one if browsing is unavailable. **Browse rooms** shows the full list for eligible players. **Play now** starts Last Card with three bots.
+**Create room** uses the featured game. Select its highlighted tile again to find rooms for that game, or create one if browsing is unavailable. **Browse rooms** shows the full list for eligible players. **Play vs bots** starts the featured game. **How to play** opens its rules.
 
-A friend's `/r/ABC234` link opens the room directly after any required profile setup. Older `/play/` links keep their room or game selection when redirected to the root. Saved preferences carry over in the same browser on the same origin.
+When public rooms are available, **Create room** starts with **Private** selected. Choose **Public** to list the room, then confirm. Hosts can change **Room access** later. To switch games, select **Change**, preview a game and confirm with **Switch game**. **Add bots** fills the minimum seats needed to play. **Start** begins the game.
+
+A friend's `/r/ABC234` link opens the room directly after any required profile setup. **Join with code** also accepts pasted invite links. Older `/play/` links keep their room or game selection when redirected to the root. Saved preferences carry over in the same browser on the same origin.
 
 | Part | State |
 |---|---|
@@ -48,7 +50,7 @@ What comes next is in the [task list](production/todo-0.0.1.md), and what change
 
 - **Play together:** the host picks the game, the settings and the bots, and everyone in the room sees them and starts at the same
   time. Whoever refreshes the page or loses the connection comes back to their seat, and people who come late can watch.
-- **Bots** fill empty seats and take over for a player who drops out or stops reacting, until they are back. **Play now** starts Last Card at once.
+- **Bots** fill empty seats and take over for a player who drops out or stops reacting, until they are back. Practice uses one opponent in Five in a Row, enough bots for the selected Full Moon deck, and three bots in other games.
 - **Chat and voice** are our own: text, quick phrases, emotes and a group call, with mute, volume per player and push to talk.
   At the table chat stays closed: what people say pops up next to their name, and reactions are one tap away.
   An English and Vietnamese word filter and a rate limit keep it friendly.
