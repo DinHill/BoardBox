@@ -499,12 +499,6 @@ namespace BaseGame.Gameplay.Draft
             }
         }
 
-        public void FillMissingSeats()
-        {
-            int needed = MissingPlayers;
-            for (int i = 0; i < needed; i++) AddBot();
-        }
-
         private static DraftOption SpeedOption() =>
             new DraftOption { Label = RoomOptions.TurnSpeed, Choices = new[] { "Relaxed", "Normal", "Fast", "Off" }, Selected = 1 };
 

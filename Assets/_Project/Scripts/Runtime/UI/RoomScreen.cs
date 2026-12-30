@@ -23,7 +23,6 @@ namespace BaseGame.UI
         private readonly ScrollView options;
         private readonly Label deck = new Label();
         private readonly Button start;
-        private readonly Button fillBots;
         private readonly Button askHost;
         private readonly Button changeGame;
         private readonly Label waiting;
@@ -51,11 +50,6 @@ namespace BaseGame.UI
             options.RegisterCallback<GeometryChangedEvent>(e =>
                 settingsGrid.EnableInClassList("setup-grid--tall", e.newRect.height >= 470f));
             start = root.Q<Button>("start");
-            fillBots = root.Q<Button>("fill-bots");
-            fillBots.clicked += () =>
-            {
-                if (Ui.MayChangeRoom()) room.FillMissingSeats();
-            };
             waiting = root.Q<Label>("waiting");
             count = root.Q<Label>("count");
 
@@ -67,7 +61,6 @@ namespace BaseGame.UI
                 rows[i / SeatsInRow].Add(seats[i]);
             }
 
-            root.Q<Button>("lock").clicked += () => ui.SetLocked(!room.IsLocked);
             changeGame = root.Q<Button>("change-game");
             changeGame.clicked += PickGame;
             start.clicked += () =>
@@ -228,18 +221,10 @@ namespace BaseGame.UI
             Swap(Root.Q("game-icon"), ref gameIcon, IconClass(room.Game));
             Swap(Root.Q("game-art"), ref gameArt, ArtClass(room.Game));
 
-            Root.Q<Label>("lock-text").text = room.IsLocked ? "Unlock" : "Lock";
-            VisualElement lockIcon = Root.Q("lock-icon");
-            lockIcon.EnableInClassList("icon-lock-simple", room.IsLocked);
-            lockIcon.EnableInClassList("icon-lock-simple-open", !room.IsLocked);
-
             string reason = Ui.WhyNoStart();
             bool isHost = room.You.IsHost;
             changeGame.style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
-            Root.Q("lock").style.display = isHost ? DisplayStyle.Flex : DisplayStyle.None;
             int missing = room.MissingPlayers;
-            fillBots.style.display = isHost && missing > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            fillBots.text = missing == 1 ? "Add 1 bot" : $"Add {missing} bots";
             waiting.text = reason;
             if (isHost && missing > 0 && Ui.Link.Status == BaseGame.Core.RoomStatus.Open)
                 waiting.text = missing == 1 ? "Invite a friend or add a bot to start." : $"Invite friends or add {missing} bots to start.";

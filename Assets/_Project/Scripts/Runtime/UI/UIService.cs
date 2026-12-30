@@ -711,12 +711,6 @@ namespace BaseGame.UI
             year.schedule.Execute(() => year.Focus());
         }
 
-        public void SetLocked(bool locked)
-        {
-            if (Room.You.IsHost) link.SetLocked(locked);
-            else Toast(UiText.OnlyHost);
-        }
-
         /// <summary>Host only: lets strangers find the room on the first screen, or not.</summary>
         public void SetListed(bool listed)
         {

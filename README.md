@@ -29,7 +29,7 @@ Home opens on Full Moon. Use the arrows or select a game tile to change the scen
 
 **Create room** uses the featured game. Select its highlighted tile again to find rooms for that game, or create one if browsing is unavailable. **Browse rooms** shows the full list for eligible players. **Play vs bots** starts the featured game. **How to play** opens its rules.
 
-When public rooms are available, **Create room** starts with **Private** selected. Choose **Public** to list the room, then confirm. Hosts can change **Room access** later. To switch games, select **Change**, preview a game and confirm with **Switch game**. **Add bots** fills the minimum seats needed to play. **Start** begins the game.
+When public rooms are available, **Create room** starts with **Private** selected. Choose **Public** to list the room, then confirm. Hosts can change **Room access** later. To switch games, select **Change**, preview a game and confirm with **Switch game**. Select **Add bot** on an empty seat to fill it. **Start** begins the game.
 
 A friend's `/r/ABC234` link opens the room directly after any required profile setup. **Join with code** also accepts pasted invite links. Older `/play/` links keep their room or game selection when redirected to the root. Saved preferences carry over in the same browser on the same origin.
 

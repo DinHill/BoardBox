@@ -30,7 +30,7 @@ namespace BaseGame.Tests
         }
 
         [Test]
-        public void FillMissingSeatsStopsAtTheMinimumAndDoesNotStartTheGame()
+        public void MissingPlayersCountsDownAsBotsTakeSeats()
         {
             foreach (BoardGame game in DraftRoom.Games)
             {
@@ -38,8 +38,7 @@ namespace BaseGame.Tests
                 room.SetGame(game);
                 int needed = game == BoardGame.FullMoon ? room.Deck.Minimum - 1 : 1;
                 Assert.AreEqual(needed, room.MissingPlayers);
-                room.FillMissingSeats();
-                room.FillMissingSeats();
+                for (int i = 0; i < needed; i++) Assert.IsTrue(room.AddBot(i + 1));
                 Assert.AreEqual(needed, room.BotCount);
                 Assert.AreEqual(0, room.MissingPlayers);
                 Assert.AreEqual(string.Empty, room.WaitingFor());
