@@ -623,7 +623,8 @@ namespace BaseGame.UI
                 previous = state;
                 button.style.display = state == WebPage.FullscreenState.Unavailable ? DisplayStyle.None : StyleKeyword.Null;
                 button.tooltip = state == WebPage.FullscreenState.Fullscreen ? "Exit full screen" :
-                    state == WebPage.FullscreenState.HomeScreenHelp ? "Full screen help" : "Full screen";
+                    state == WebPage.FullscreenState.SwipeToExpand ? "Shrink browser bars" :
+                    state == WebPage.FullscreenState.BarsCollapsed ? "Restore browser bars" : "Full screen";
                 if (icon == null) button.text = button.tooltip;
                 else icon.MarkDirtyRepaint();
             }
@@ -635,7 +636,7 @@ namespace BaseGame.UI
                 pen.lineCap = LineCap.Round;
                 pen.BeginPath();
                 // Four corners point inward when the next tap will shrink the page.
-                bool exit = previous == WebPage.FullscreenState.Fullscreen;
+                bool exit = previous == WebPage.FullscreenState.Fullscreen || previous == WebPage.FullscreenState.BarsCollapsed;
                 float corner = exit ? 4 : 12;
                 float end = exit ? 12 : 4;
                 var center = icon.contentRect.center;
@@ -648,12 +649,7 @@ namespace BaseGame.UI
                 }
                 pen.Stroke();
             };
-            button.clicked += () =>
-            {
-                if (previous == WebPage.FullscreenState.HomeScreenHelp)
-                    Dialog.Show("Play without browser bars", "In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, tap Add, then open Board Box from your Home Screen.", null, null, "Got it");
-                else WebPage.BoardBoxPageToggleFullscreen();
-            };
+            button.clicked += WebPage.BoardBoxPageToggleFullscreen;
             Refresh();
             // Browser gestures can exit fullscreen independently of either button.
             button.schedule.Execute(() =>

@@ -5,8 +5,8 @@ import vm from "node:vm";
 
 const script = readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/RoomBridge.jslib", import.meta.url), "utf8");
 
-function fullscreenPage(document, navigator = {}) {
-  const context = { document, navigator, window: { matchMedia: () => ({ matches: false }) },
+function fullscreenPage(document, navigator = {}, overrides = {}) {
+  const context = { document, navigator, window: { matchMedia: () => ({ matches: false }), ...overrides },
     LibraryManager: { library: {} }, mergeInto: Object.assign, autoAddDeps() {} };
   vm.runInNewContext(readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/BrowserPage.jslib", import.meta.url), "utf8"), context);
   context.BoardBoxPage = context.BrowserPage.$BoardBoxPage;
@@ -36,10 +36,24 @@ test("fullscreen follows the browser, including an exit by gesture and a rejecte
   assert.equal(page.BoardBoxPageFullscreenFailed(), false);
 });
 
-test("unsupported iPhone browsers offer help until launched from the Home Screen", () => {
-  const device = { userAgent: "iPhone" };
-  const page = fullscreenPage({}, device);
+test("Chrome on iPhone uses the toolbar swipe only when native fullscreen is unavailable", () => {
+  const device = { userAgent: "iPhone CriOS" };
+  let active = false;
+  const document = { documentElement: { classList: { contains: () => active } } };
+  const page = fullscreenPage(document, device, { toggleBoardBoxBars() { active = !active; } });
   assert.equal(page.BoardBoxPageFullscreen(), -2);
+  page.BoardBoxPageToggleFullscreen();
+  assert.equal(page.BoardBoxPageFullscreen(), 2);
+  page.BoardBoxPageToggleFullscreen();
+  assert.equal(page.BoardBoxPageFullscreen(), -2);
+  document.fullscreenEnabled = true;
+  document.documentElement.requestFullscreen = options => {
+    assert.equal(options.navigationUI, "hide");
+    document.fullscreenElement = document.documentElement;
+  };
+  page.BoardBoxPageToggleFullscreen();
+  assert.equal(page.BoardBoxPageFullscreen(), 1);
+  document.fullscreenElement = null;
   device.standalone = true;
   assert.equal(page.BoardBoxPageFullscreen(), -1);
   assert.equal(fullscreenPage({}).BoardBoxPageFullscreen(), -1);

@@ -4,6 +4,11 @@ var BrowserPage = {
   $BoardBoxPage: {
     answer: 0,
     fullscreenFailed: false,
+    canFullscreen: function () {
+      var root = document.documentElement;
+      return (document.fullscreenEnabled && root.requestFullscreen) ||
+             (document.webkitFullscreenEnabled && root.webkitRequestFullscreen);
+    },
 
     // For browsers that refuse the clipboard, for example on a page without https.
     copyByHand: function (text) {
@@ -29,18 +34,25 @@ var BrowserPage = {
   BoardBoxPageFullscreen: function () {
     if (document.fullscreenElement || document.webkitFullscreenElement) return 1;
     if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) return -1;
-    if ((document.fullscreenEnabled && document.documentElement.requestFullscreen) ||
-        (document.webkitFullscreenEnabled && document.documentElement.webkitRequestFullscreen)) return 0;
-    return /iPhone|iPad|iPod/.test(navigator.userAgent) ? -2 : -1;
+    if (BoardBoxPage.canFullscreen()) return 0;
+    if (/iPhone|iPod/.test(navigator.userAgent) && window["toggleBoardBoxBars"])
+      return document.documentElement.classList.contains("toolbar-scroll") ? 2 : -2;
+    return -1;
   },
   BoardBoxPageToggleFullscreen: function () {
     // Keep the page's safe-area padding and HTML text fields inside fullscreen.
     var root = document.documentElement;
+    if (window["toggleBoardBoxBars"] && !BoardBoxPage.canFullscreen() &&
+        !(document.fullscreenElement || document.webkitFullscreenElement)) {
+      window["toggleBoardBoxBars"]();
+      return;
+    }
     var failed = function () { BoardBoxPage.fullscreenFailed = true; };
     try {
       var result = document.fullscreenElement || document.webkitFullscreenElement
         ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
-        : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+        : document.fullscreenEnabled && root.requestFullscreen
+          ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen();
       if (result) result.catch(failed);
     } catch (error) { failed(); }
   },
