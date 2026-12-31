@@ -610,6 +610,61 @@ namespace BaseGame.UI
 
         public void ShowSettings() => settingsPanel.Show();
 
+        internal void BindFullscreen(Button button)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var icon = button.Q(className: "icon");
+            WebPage.FullscreenState? previous = null;
+            void Refresh()
+            {
+                if (WebPage.BoardBoxPageFullscreenFailed()) Toast("Your browser blocked the full screen change.");
+                var state = WebPage.BoardBoxPageFullscreen();
+                if (state == previous) return;
+                previous = state;
+                button.style.display = state == WebPage.FullscreenState.Unavailable ? DisplayStyle.None : StyleKeyword.Null;
+                button.tooltip = state == WebPage.FullscreenState.Fullscreen ? "Exit full screen" :
+                    state == WebPage.FullscreenState.HomeScreenHelp ? "Full screen help" : "Full screen";
+                if (icon == null) button.text = button.tooltip;
+                else icon.MarkDirtyRepaint();
+            }
+            if (icon != null) icon.generateVisualContent += context =>
+            {
+                var pen = context.painter2D;
+                pen.strokeColor = button.resolvedStyle.color;
+                pen.lineWidth = 3.5f;
+                pen.lineCap = LineCap.Round;
+                pen.BeginPath();
+                // Four corners point inward when the next tap will shrink the page.
+                bool exit = previous == WebPage.FullscreenState.Fullscreen;
+                float corner = exit ? 4 : 12;
+                float end = exit ? 12 : 4;
+                var center = icon.contentRect.center;
+                for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                {
+                    pen.MoveTo(center + new Vector2(x * corner, y * end));
+                    pen.LineTo(center + new Vector2(x * corner, y * corner));
+                    pen.LineTo(center + new Vector2(x * end, y * corner));
+                }
+                pen.Stroke();
+            };
+            button.clicked += () =>
+            {
+                if (previous == WebPage.FullscreenState.HomeScreenHelp)
+                    Dialog.Show("Play without browser bars", "In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, tap Add, then open Board Box from your Home Screen.", null, null, "Got it");
+                else WebPage.BoardBoxPageToggleFullscreen();
+            };
+            Refresh();
+            // Browser gestures can exit fullscreen independently of either button.
+            button.schedule.Execute(() =>
+            {
+                if (icon == null ? settingsPanel.IsOpen : Current == ScreenId.Home) Refresh();
+            }).Every(250);
+#else
+            button.style.display = DisplayStyle.None;
+#endif
+        }
+
         /// <summary>How to play: the game of the room, or on Home every game.</summary>
         public void ShowGuide()
         {

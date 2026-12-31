@@ -37,6 +37,7 @@ namespace BaseGame.UI
             veil.Add(content);
             close = veil.Q<Button>("close");
             close.clicked += Hide;
+            ui.BindFullscreen(veil.Q<Button>("fullscreen"));
             // Tapping beside the panel closes it.
             veil.RegisterCallback<ClickEvent>(click => { if (click.target == veil) Hide(); });
 

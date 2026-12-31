@@ -208,13 +208,16 @@
 .upright .home__buttons { width: 100%; }
 .upright .home__buttons > .btn { min-width: 0; margin: 0 5px; padding: 0 12px; font-size: 21px; min-height: 62px; }
 .phone.upright .home { padding: 90px 0 22px; }
-.phone.upright .home__profile { max-width: 52%; }
-.phone.upright .home__logo { top: 60px; height: 50px; }
+.phone.upright .home__profile { max-width: 52%; flex-shrink: 1; }
+.home__top > .row { flex-shrink: 0; }
+.phone.upright .home__logo { top: 72px; height: 50px; }
 .phone.upright .home__logo .display { font-size: 34px; }
 .phone.upright .home__stage { margin-top: 28px; }
 .phone.upright .game-tile__name { font-size: 17px; }
 .phone.upright .home__buttons > .btn { font-size: 17px; padding: 0 10px; margin: 0 3px; }
 .home__top .icon-button { margin-left: 10px; }
+.home__top #home-fullscreen { color: var(--ink); }
+.desktop #home-fullscreen { display: none; }
 .home__help-label { display: none; margin-left: 10px; -unity-font-definition: var(--heavy-font); font-size: 20px; color: var(--ink); }
 .desktop .home__help { flex-direction: row; width: auto; padding: 0 20px; }
 .desktop .home__help-label { display: flex; }

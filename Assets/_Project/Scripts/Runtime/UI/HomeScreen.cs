@@ -63,6 +63,7 @@ namespace BaseGame.UI
             root.Q<Button>("profile").clicked += ui.ChangeProfile;
             root.Q<Button>("home-help").clicked += ui.ShowGuide;
             root.Q<Button>("home-settings").clicked += ui.ShowSettings;
+            ui.BindFullscreen(root.Q<Button>("home-fullscreen"));
             root.Q<Button>("browse").clicked += Browse;
             root.Q<Button>("create").clicked += () => ui.CreateRoom(DraftRoom.Games[selected]);
             foreach (BoardGame game in DraftRoom.Games)

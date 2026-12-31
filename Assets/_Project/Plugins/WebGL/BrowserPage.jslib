@@ -3,6 +3,7 @@
 var BrowserPage = {
   $BoardBoxPage: {
     answer: 0,
+    fullscreenFailed: false,
 
     // For browsers that refuse the clipboard, for example on a page without https.
     copyByHand: function (text) {
@@ -24,6 +25,29 @@ var BrowserPage = {
   },
   BoardBoxPageReducesMotion: function () {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  },
+  BoardBoxPageFullscreen: function () {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return 1;
+    if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) return -1;
+    if ((document.fullscreenEnabled && document.documentElement.requestFullscreen) ||
+        (document.webkitFullscreenEnabled && document.documentElement.webkitRequestFullscreen)) return 0;
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) ? -2 : -1;
+  },
+  BoardBoxPageToggleFullscreen: function () {
+    // Keep the page's safe-area padding and HTML text fields inside fullscreen.
+    var root = document.documentElement;
+    var failed = function () { BoardBoxPage.fullscreenFailed = true; };
+    try {
+      var result = document.fullscreenElement || document.webkitFullscreenElement
+        ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+        : (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      if (result) result.catch(failed);
+    } catch (error) { failed(); }
+  },
+  BoardBoxPageFullscreenFailed: function () {
+    var failed = BoardBoxPage.fullscreenFailed;
+    BoardBoxPage.fullscreenFailed = false;
+    return failed;
   },
   // Computers have a share menu too, but there a copied link is what people expect.
   BoardBoxPageCanShare: function () {

@@ -12,6 +12,10 @@ namespace BaseGame.Core
         [DllImport("__Internal")] private static extern string BoardBoxPageRoom();
         [DllImport("__Internal")] private static extern bool BoardBoxPageReducesMotion();
         [DllImport("__Internal")] private static extern bool BoardBoxPageCanShare();
+        public enum FullscreenState { HomeScreenHelp = -2, Unavailable = -1, Windowed = 0, Fullscreen = 1 }
+        [DllImport("__Internal")] internal static extern FullscreenState BoardBoxPageFullscreen();
+        [DllImport("__Internal")] internal static extern void BoardBoxPageToggleFullscreen();
+        [DllImport("__Internal")] internal static extern bool BoardBoxPageFullscreenFailed();
         [DllImport("__Internal")] private static extern string BoardBoxPageLink(string code);
         [DllImport("__Internal")] private static extern void BoardBoxPageShowRoom(string code);
         [DllImport("__Internal")] private static extern void BoardBoxPageCopy(string text);

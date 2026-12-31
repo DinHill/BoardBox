@@ -57,6 +57,7 @@
             <ui:Button name="profile" class="home__profile"><bb:AvatarView name="profile-avatar" class="home__profile-avatar" /><ui:VisualElement class="home__profile-words" picking-mode="Ignore"><ui:Label name="profile-name" class="home__profile-name" picking-mode="Ignore" /><ui:Label text="Edit profile" class="caption home__profile-hint" picking-mode="Ignore" /></ui:VisualElement></ui:Button>
             <ui:VisualElement class="row" picking-mode="Ignore">
                 <ui:Button name="home-help" class="icon-button home__help" tooltip="How to play"><ui:Label text="?" class="help__mark" picking-mode="Ignore" /><ui:Label text="How to play" class="home__help-label" picking-mode="Ignore" /></ui:Button>
+                <ui:Button name="home-fullscreen" class="icon-button" tooltip="Full screen"><ui:VisualElement class="icon" picking-mode="Ignore" /></ui:Button>
                 <ui:Button name="home-settings" class="icon-button" tooltip="Settings"><ui:VisualElement class="icon icon-gear" /></ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>

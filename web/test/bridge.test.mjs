@@ -5,6 +5,46 @@ import vm from "node:vm";
 
 const script = readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/RoomBridge.jslib", import.meta.url), "utf8");
 
+function fullscreenPage(document, navigator = {}) {
+  const context = { document, navigator, window: { matchMedia: () => ({ matches: false }) },
+    LibraryManager: { library: {} }, mergeInto: Object.assign, autoAddDeps() {} };
+  vm.runInNewContext(readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/BrowserPage.jslib", import.meta.url), "utf8"), context);
+  context.BoardBoxPage = context.BrowserPage.$BoardBoxPage;
+  return context.BrowserPage;
+}
+
+test("fullscreen follows the browser, including an exit by gesture and a rejected tap", async () => {
+  const document = {
+    fullscreenEnabled: true,
+    documentElement: { requestFullscreen() { document.fullscreenElement = this; } },
+    exitFullscreen() { this.fullscreenElement = null; },
+  };
+  const page = fullscreenPage(document);
+  assert.equal(page.BoardBoxPageFullscreen(), 0);
+  page.BoardBoxPageToggleFullscreen();
+  assert.equal(document.fullscreenElement, document.documentElement);
+  assert.equal(page.BoardBoxPageFullscreen(), 1);
+  page.BoardBoxPageToggleFullscreen();
+  assert.equal(page.BoardBoxPageFullscreen(), 0);
+  page.BoardBoxPageToggleFullscreen();
+  document.exitFullscreen();
+  assert.equal(page.BoardBoxPageFullscreen(), 0);
+  document.documentElement.requestFullscreen = () => Promise.reject(new Error("blocked"));
+  page.BoardBoxPageToggleFullscreen();
+  await Promise.resolve();
+  assert.equal(page.BoardBoxPageFullscreenFailed(), true);
+  assert.equal(page.BoardBoxPageFullscreenFailed(), false);
+});
+
+test("unsupported iPhone browsers offer help until launched from the Home Screen", () => {
+  const device = { userAgent: "iPhone" };
+  const page = fullscreenPage({}, device);
+  assert.equal(page.BoardBoxPageFullscreen(), -2);
+  device.standalone = true;
+  assert.equal(page.BoardBoxPageFullscreen(), -1);
+  assert.equal(fullscreenPage({}).BoardBoxPageFullscreen(), -1);
+});
+
 test("Forget me removes room keys even before the first connection", () => {
   const keys = ["boardbox.room.ABC234", "unrelated", "boardbox.room.DEF234"];
   const sessionStorage = {
