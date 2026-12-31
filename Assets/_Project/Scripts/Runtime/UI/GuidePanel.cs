@@ -24,6 +24,7 @@ namespace BaseGame.UI
         private readonly VisualElement roomRules;
         private readonly ScrollView body;
         private readonly Button close;
+        private readonly VisualElement installGuide;
         private VisualElement opener;
         private readonly Dictionary<BoardGame, Button> tabs = new Dictionary<BoardGame, Button>();
 
@@ -42,6 +43,8 @@ namespace BaseGame.UI
             body = content.Q<ScrollView>("guide-body");
             close = content.Q<Button>("guide-close");
             close.clicked += Hide;
+            installGuide = content.Q("install-guide");
+            content.Q<Button>("install-toggle").clicked += () => installGuide.ToggleInClassList("guide__install--open");
             // Tapping beside the panel closes it.
             veil.RegisterCallback<ClickEvent>(click => { if (click.target == veil) Hide(); });
 
@@ -89,6 +92,7 @@ namespace BaseGame.UI
 
         private void Fill(BoardGame game, DraftRoom room)
         {
+            installGuide.RemoveFromClassList("guide__install--open");
             ui.Settings.KnowGame(game.ToString());
             foreach (KeyValuePair<BoardGame, Button> tab in tabs) tab.Value.EnableInClassList(TabOnClass, tab.Key == game);
             title.text = UiText.GameName(game);

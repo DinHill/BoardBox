@@ -7,6 +7,9 @@
     <meta name="description" content="Board and card games with friends, in your browser. Send a link and play.">
     <meta name="theme-color" content="#2B1A33">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/board-box-180.png">
     <meta name="apple-mobile-web-app-title" content="{{{ PRODUCT_NAME }}}">
     <meta property="og:title" content="{{{ PRODUCT_NAME }}}">
     <meta property="og:description" content="Board and card games with friends, in your browser. Send a link and play.">
@@ -14,19 +17,11 @@
     <style>
       html, body { height: 100%; margin: 0; overflow: hidden; background: #2B1A33; overscroll-behavior: none; }
       body { font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif; color: #FFF4E2; }
-      /* Give iPhone browsers a real page scroll without scrolling the board. */
-      html.toolbar-scroll { overflow-y: auto; }
-      .toolbar-scroll body { height: 200vh; }
-      #toolbar-swipe {
-        position: fixed; inset: 0; z-index: 10; background: #1d1024bd; text-align: center;
-        touch-action: pan-y; user-select: none; -webkit-user-select: none;
-      }
-      #toolbar-swipe:not([hidden]) { display: grid; place-content: center; }
-      #toolbar-swipe strong { font-size: 22px; }
-      #toolbar-swipe svg { margin: 0 auto 12px; color: #FFB938; }
-      #toolbar-cancel { margin: 20px auto 0; padding: 12px 24px; background: #FFF4E2; color: #2B1A33; border: 0; border-radius: 24px; font: inherit; font-weight: 700; }
-      /* Clear of notches and the home bar. */
-      #game { position: fixed; top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+      /* Paint to the edges. Unity applies the safe area only to interactive layers. */
+      #game { position: absolute; inset: 0; }
+      #safe-start, #safe-end { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+      #safe-start { width: env(safe-area-inset-left, 0px); height: env(safe-area-inset-top, 0px); }
+      #safe-end { width: env(safe-area-inset-right, 0px); height: env(safe-area-inset-bottom, 0px); }
       #canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       #loading {
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center;
@@ -49,37 +44,30 @@
   </head>
   <body>
     <div id="game"><canvas id="canvas" tabindex="-1"></canvas></div>
-    <div id="toolbar-swipe" hidden role="dialog" aria-labelledby="swipe-title">
-      <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M8 22L22 8L36 22M22 8V37"/>
-      </svg>
-      <strong id="swipe-title">Swipe up to shrink browser bars</strong>
-      <button id="toolbar-cancel" type="button">Cancel</button>
-    </div>
+    <div id="safe-start" aria-hidden="true"></div>
+    <div id="safe-end" aria-hidden="true"></div>
     <script>
-      // The game canvas captures drags. Only this temporary layer accepts a page swipe.
-      const swipe = document.getElementById("toolbar-swipe");
-      const pageRoot = document.documentElement;
-      let swipeTimer;
-      function finishSwipe(keepScroll) {
-        clearTimeout(swipeTimer);
-        swipe.hidden = true;
-        pageRoot.classList.toggle("toolbar-scroll", keepScroll);
-        if (!keepScroll) window.scrollTo(0, 0);
-        document.getElementById("canvas").focus({ preventScroll: true });
+      // The notch can switch sides without changing the viewport size.
+      const game = document.getElementById("game");
+      const startInset = document.getElementById("safe-start");
+      const endInset = document.getElementById("safe-end");
+      function measureSafeArea() {
+        const width = game.clientWidth, height = game.clientHeight;
+        if (!width || !height) return;
+        window.boardBoxInsets = [startInset.offsetWidth / width, startInset.offsetHeight / height,
+          endInset.offsetWidth / width, endInset.offsetHeight / height];
       }
-      window.toggleBoardBoxBars = () => {
-        if (pageRoot.classList.contains("toolbar-scroll")) return finishSwipe(false);
-        pageRoot.classList.add("toolbar-scroll");
-        swipe.hidden = false;
-        document.getElementById("toolbar-cancel").focus({ preventScroll: true });
-      };
-      document.getElementById("toolbar-cancel").onclick = () => finishSwipe(false);
-      window.addEventListener("scroll", () => {
-        if (swipe.hidden) return;
-        clearTimeout(swipeTimer);
-        if (window.scrollY > 40) swipeTimer = setTimeout(() => finishSwipe(true), 180);
-      }, { passive: true });
+      measureSafeArea();
+      if (window.ResizeObserver) {
+        const observer = new ResizeObserver(measureSafeArea);
+        for (const element of [game, startInset, endInset]) observer.observe(element);
+      } else window.addEventListener("resize", measureSafeArea);
+      window.addEventListener("orientationchange", () => {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, 0);
+          measureSafeArea();
+        });
+      });
     </script>
     <div id="loading">
       <img id="logo" src="icon.svg" alt="">

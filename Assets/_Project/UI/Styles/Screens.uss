@@ -827,6 +827,15 @@
 .guide__tab--on, .guide__tab--on:hover { opacity: 1; border-color: var(--ink); }
 .guide__tab > .icon { -unity-background-image-tint-color: var(--cream); }
 .guide__body { padding: 18px 24px 20px 24px; }
+.guide__install { flex-shrink: 0; margin-bottom: 10px; }
+.guide__install .guide__install-toggle { margin: 0; min-height: 56px; padding: 0 16px; }
+.guide__install-toggle .guide__heading { margin: 0 10px; -unity-text-align: middle-left; }
+.guide__caret { width: 24px; height: 24px; }
+.guide__install-steps { display: none; padding: 8px 16px 16px; }
+.guide__install-steps .guide__heading { margin-top: 14px; }
+.guide__install-steps .guide__text { margin-top: 5px; }
+.guide__install--open .guide__install-steps { display: flex; }
+.guide__install--open .guide__caret { rotate: 90deg; }
 .guide__top { flex-direction: row; align-items: center; margin-bottom: 10px; }
 .guide__cover { width: 230px; height: 132px; flex-shrink: 0; margin-right: 22px; border-radius: 20px; overflow: hidden; }
 .guide__words { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }

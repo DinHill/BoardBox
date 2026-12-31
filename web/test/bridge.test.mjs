@@ -5,8 +5,8 @@ import vm from "node:vm";
 
 const script = readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/RoomBridge.jslib", import.meta.url), "utf8");
 
-function fullscreenPage(document, navigator = {}, overrides = {}) {
-  const context = { document, navigator, window: { matchMedia: () => ({ matches: false }), ...overrides },
+function fullscreenPage(document, navigator = {}) {
+  const context = { document, navigator, window: { matchMedia: () => ({ matches: false }) },
     LibraryManager: { library: {} }, mergeInto: Object.assign, autoAddDeps() {} };
   vm.runInNewContext(readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/BrowserPage.jslib", import.meta.url), "utf8"), context);
   context.BoardBoxPage = context.BrowserPage.$BoardBoxPage;
@@ -36,16 +36,11 @@ test("fullscreen follows the browser, including an exit by gesture and a rejecte
   assert.equal(page.BoardBoxPageFullscreenFailed(), false);
 });
 
-test("Chrome on iPhone uses the toolbar swipe only when native fullscreen is unavailable", () => {
+test("iPhone hides the button unless native fullscreen is available", () => {
   const device = { userAgent: "iPhone CriOS" };
-  let active = false;
-  const document = { documentElement: { classList: { contains: () => active } } };
-  const page = fullscreenPage(document, device, { toggleBoardBoxBars() { active = !active; } });
-  assert.equal(page.BoardBoxPageFullscreen(), -2);
-  page.BoardBoxPageToggleFullscreen();
-  assert.equal(page.BoardBoxPageFullscreen(), 2);
-  page.BoardBoxPageToggleFullscreen();
-  assert.equal(page.BoardBoxPageFullscreen(), -2);
+  const document = { documentElement: {} };
+  const page = fullscreenPage(document, device);
+  assert.equal(page.BoardBoxPageFullscreen(), -1);
   document.fullscreenEnabled = true;
   document.documentElement.requestFullscreen = options => {
     assert.equal(options.navigationUI, "hide");

@@ -6,6 +6,26 @@
             <ui:Button name="guide-close" class="icon-button guide__close" tooltip="Close"><ui:VisualElement class="icon icon-x" /></ui:Button>
         </ui:VisualElement>
         <ui:ScrollView name="guide-body" class="grow guide__body" horizontal-scroller-visibility="Hidden">
+            <ui:VisualElement name="install-guide" class="guide__install">
+                <ui:Button name="install-toggle" class="btn btn--secondary guide__install-toggle">
+                    <ui:VisualElement class="icon icon-package" picking-mode="Ignore" />
+                    <ui:Label text="Add to Home Screen" class="guide__heading grow" picking-mode="Ignore" />
+                    <ui:VisualElement class="icon icon-caret-right guide__caret" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement class="guide__install-steps">
+                    <ui:Label text="Open Board Box from its own icon for more room to play without browser bars." class="guide__text" />
+                    <ui:Label text="iPhone or iPad" class="guide__heading" />
+                    <ui:Label text="1. In Safari, Chrome or Brave, tap Share. Look in the browser menu if needed." class="guide__text" />
+                    <ui:Label text="2. Tap Add to Home Screen. Turn on Open as Web App if shown, then tap Add." class="guide__text" />
+                    <ui:Label text="Missing that option? Open the site in Safari and check Edit Actions in the Share menu." class="guide__rule" />
+                    <ui:Label text="Android" class="guide__heading" />
+                    <ui:Label text="1. In Chrome, Brave or Firefox, open the menu. Look for Install app, Add to Home screen or Install and create shortcut." class="guide__text" />
+                    <ui:Label text="2. Tap Install and confirm when prompted." class="guide__text" />
+                    <ui:Label text="Only see a shortcut? It may open a browser tab. Try installing from Chrome instead." class="guide__rule" />
+                    <ui:Label text="Ready to play?" class="guide__heading" />
+                    <ui:Label text="Tap the new Board Box icon on your Home Screen. Keep your room code handy if you’re joining friends." class="guide__text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="guide__top">
                 <bb:GameCover name="guide-cover" class="guide__cover" />
                 <ui:VisualElement class="guide__words"><ui:Label name="guide-title" class="h2" /><ui:Label name="guide-line" class="caption" /><ui:Label name="guide-goal" class="guide__goal" /></ui:VisualElement>

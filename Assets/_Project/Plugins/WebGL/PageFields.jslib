@@ -76,7 +76,7 @@ var PageFields = {
     // The keyboard is gone: phones may leave the page pushed up, and the game takes the keys again.
     closed: function () {
       if (document.activeElement && document.activeElement !== document.body) return;
-      if (!document.documentElement.classList.contains("toolbar-scroll")) window.scrollTo(0, 0);
+      window.scrollTo(0, 0);
       Module["canvas"].focus({ preventScroll: true });
     }
   },

@@ -622,9 +622,7 @@ namespace BaseGame.UI
                 if (state == previous) return;
                 previous = state;
                 button.style.display = state == WebPage.FullscreenState.Unavailable ? DisplayStyle.None : StyleKeyword.Null;
-                button.tooltip = state == WebPage.FullscreenState.Fullscreen ? "Exit full screen" :
-                    state == WebPage.FullscreenState.SwipeToExpand ? "Shrink browser bars" :
-                    state == WebPage.FullscreenState.BarsCollapsed ? "Restore browser bars" : "Full screen";
+                button.tooltip = state == WebPage.FullscreenState.Fullscreen ? "Exit full screen" : "Full screen";
                 if (icon == null) button.text = button.tooltip;
                 else icon.MarkDirtyRepaint();
             }
@@ -636,7 +634,7 @@ namespace BaseGame.UI
                 pen.lineCap = LineCap.Round;
                 pen.BeginPath();
                 // Four corners point inward when the next tap will shrink the page.
-                bool exit = previous == WebPage.FullscreenState.Fullscreen || previous == WebPage.FullscreenState.BarsCollapsed;
+                bool exit = previous == WebPage.FullscreenState.Fullscreen;
                 float corner = exit ? 4 : 12;
                 float end = exit ? 12 : 4;
                 var center = icon.contentRect.center;
@@ -1505,8 +1503,17 @@ namespace BaseGame.UI
             ? new Vector2(panel.targetTexture.width, panel.targetTexture.height)
             : new Vector2(Screen.width, Screen.height);
 
-        // The part of the window without a notch or rounded corners. A browser page already leaves those out.
-        private Rect SafeArea(Vector2 view) => panel.targetTexture != null ? new Rect(Vector2.zero, view) : Screen.safeArea;
+        private Rect SafeArea(Vector2 view)
+        {
+            if (panel.targetTexture != null) return new Rect(Vector2.zero, view);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Convert browser fractions to framebuffer pixels, with Unity's origin at bottom left.
+            WebPage.BoardBoxPageInsets(out float left, out float top, out float right, out float bottom);
+            return Rect.MinMaxRect(left * view.x, bottom * view.y, (1f - right) * view.x, (1f - top) * view.y);
+#else
+            return Screen.safeArea;
+#endif
+        }
 
         // The window in browser pixels. Phones have 2 or 3 real pixels for each one.
         private Vector2 CssView()

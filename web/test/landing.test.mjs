@@ -19,6 +19,63 @@ test("root serves Unity assets internally without changing the address", async (
   assert.ok(template.indexOf("await profileReady;") < template.indexOf("createUnityInstance("));
 });
 
+test("the board fills the first landscape viewport and both notch directions", async t => {
+  const browser = await chromium.launch({ channel: process.env.VOICE_BROWSER || "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const template = readFileSync(new URL("../../Assets/WebGLTemplates/BoardBox/index.html", import.meta.url), "utf8");
+  await page.setContent(template.split('<div id="loading">')[0]);
+  const cdp = await page.context().newCDPSession(page);
+  const bridge = readFileSync(new URL("../../Assets/_Project/Plugins/WebGL/BrowserPage.jslib", import.meta.url), "utf8");
+  await page.addScriptTag({ content: "var LibraryManager={library:{}},mergeInto=Object.assign,autoAddDeps=()=>{},HEAPF32=new Float32Array(4);" + bridge });
+  async function check(width, height, left, top, right, bottom) {
+    await page.setViewportSize({ width, height });
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { left, top, right, bottom } });
+    await page.waitForFunction(expected => {
+      BrowserPage.BoardBoxPageInsets(0, 4, 8, 12);
+      return HEAPF32.every((n, i) => Math.abs(n - expected[i]) < 0.00001);
+    }, [left / width, top / height, right / width, bottom / height], { timeout: 3000 });
+    assert.deepEqual(await page.locator("#canvas").boundingBox(), { x: 0, y: 0, width, height });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), height);
+  }
+  await check(390, 844, 0, 47, 0, 34);
+  await check(844, 390, 59, 0, 0, 21);
+  await check(844, 390, 0, 0, 59, 21);
+  await check(844, 390, 59, 0, 0, 21);
+  await check(390, 844, 0, 47, 0, 34);
+});
+
+test("the phone install uses the Board Box icon and launches at Home without a room code", async t => {
+  const server = await startServer({ forceLocal: true, persist: false });
+  t.after(() => server.close());
+  const browser = await chromium.launch({ channel: process.env.VOICE_BROWSER || "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ isMobile: true, hasTouch: true });
+  const template = readFileSync(new URL("../../Assets/WebGLTemplates/BoardBox/index.html", import.meta.url), "utf8");
+  await page.route(server.url + "/?room=KTM482", route => route.fulfill({
+    contentType: "text/html", body: template.split("<body>")[0] + "<body></body></html>",
+  }));
+  await page.goto(server.url + "/?room=KTM482");
+  const cdp = await page.context().newCDPSession(page);
+  const { data, errors } = await cdp.send("Page.getAppManifest");
+  assert.deepEqual(errors, []);
+  const manifest = JSON.parse(data);
+  assert.equal(manifest.start_url, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.display, "standalone");
+  const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+  for (const size of [180, 192, 512]) {
+    const src = size === 180 ? appleIcon : manifest.icons.find(icon => icon.sizes === size + "x" + size).src;
+    const dimensions = await page.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, src);
+    assert.deepEqual(dimensions, [size, size]);
+  }
+});
+
 test("legacy links retain the intended room or game", async t => {
   const server = await startServer({ forceLocal: true, persist: false });
   t.after(() => server.close());

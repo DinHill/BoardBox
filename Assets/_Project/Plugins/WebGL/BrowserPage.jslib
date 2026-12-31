@@ -31,22 +31,21 @@ var BrowserPage = {
   BoardBoxPageReducesMotion: function () {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   },
+  BoardBoxPageInsets: function (left, top, right, bottom) {
+    var insets = window["boardBoxInsets"];
+    HEAPF32[left >> 2] = insets ? insets[0] : 0;
+    HEAPF32[top >> 2] = insets ? insets[1] : 0;
+    HEAPF32[right >> 2] = insets ? insets[2] : 0;
+    HEAPF32[bottom >> 2] = insets ? insets[3] : 0;
+  },
   BoardBoxPageFullscreen: function () {
     if (document.fullscreenElement || document.webkitFullscreenElement) return 1;
     if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) return -1;
-    if (BoardBoxPage.canFullscreen()) return 0;
-    if (/iPhone|iPod/.test(navigator.userAgent) && window["toggleBoardBoxBars"])
-      return document.documentElement.classList.contains("toolbar-scroll") ? 2 : -2;
-    return -1;
+    return BoardBoxPage.canFullscreen() ? 0 : -1;
   },
   BoardBoxPageToggleFullscreen: function () {
     // Keep the page's safe-area padding and HTML text fields inside fullscreen.
     var root = document.documentElement;
-    if (window["toggleBoardBoxBars"] && !BoardBoxPage.canFullscreen() &&
-        !(document.fullscreenElement || document.webkitFullscreenElement)) {
-      window["toggleBoardBoxBars"]();
-      return;
-    }
     var failed = function () { BoardBoxPage.fullscreenFailed = true; };
     try {
       var result = document.fullscreenElement || document.webkitFullscreenElement
